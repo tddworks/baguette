@@ -586,13 +586,7 @@ and the phone encodes only that screen as H.264. Nothing is cropped,
 because there is no window. It is a JVM port of
 [DiPlay](https://github.com/shihabal3amri/DiPlay) / xcertplay;
 [LoopLink](https://github.com/umarz317/LoopLink) is the same receiver as an
-Android head-unit app. All of them are GPL-3.0. So is
-[HomePlay](https://github.com/surfine/HomePlay) (checked 2026-11-29): a
-native Swift receiver (iAP2 over Bluetooth/USB, AirPlay screen stream,
-HEVC, audio, now-playing) under a 3D HomeView desk pet. Its [NOTICE](https://github.com/surfine/HomePlay/blob/main/NOTICE)
-distinguishes the public source (no identity) from signed binaries (which may
-bundle an experimental identity). Its signer uses the same `identity.pk8` /
-`certificate.p7b` pair; bundling changes provisioning, not authentication.
+Android head-unit app. All of them are GPL-3.0.
 
 **They can't help the simulator.** A receiver needs a phone that sends
 AirPlay, and the simulator runtime has no AirPlay sender (carkitd's
@@ -674,9 +668,8 @@ which streams the whole window, the car's controls included.
 ## Baguette as a physical iPhone's car (native USB)
 
 The native receiver lives entirely in the iPhone family, behind the existing
-`CarPlay` / `Display` / `Screen` and `Digitizer` roles. Its implementation does
-not load or execute HomePlay. The external USB/TLS calls are dynamically bound
-to the user's libimobiledevice; Baguette implements the accessory link,
+`CarPlay` / `Display` / `Screen` and `Digitizer` roles. The external USB/TLS calls are dynamically bound
+to libimobiledevice; Baguette implements the accessory link,
 authentication, pairing, encrypted control, video framing and HID messages.
 
 The native route is explicit: `BAGUETTE_CARPLAY_RECEIVER=native`, with
@@ -738,10 +731,10 @@ attachment paths and display binding explain the permission requirement;
 attachment refuses before quitting or relaunching the working app. Native USB
 does not capture a Mac window and needs no Screen Recording permission.
 
-Reconnect preserves an already connected car. During a pending connection,
-the app can restore its window position after the first window-server entry
-appears; a frame captured at launch then stops matching its accessibility
-window. Connection checks must use the car's current frame on each attempt.
+Connection checks use the car’s current window frame on each attempt.
+Connect refreshes the selected phone’s session through its own connection
+button and waits for disconnection before reconnecting. The app and its other
+windows stay running.
 
 `AccessoryIdentity` owns custom-over-bundled precedence. `HostAccessoryIdentity`
 only resolves the resource directory beside the actual executable (following
@@ -751,7 +744,6 @@ for bundled identity; clearing the field removes a saved custom override.
 The existing `ReceivingCars` factory still loads identities lazily when the
 selected native receiver connects. Device listing does not read keys.
 
-Baguette uses its own receiver and domain roles, without importing HomePlay
-code. Build provisioning copies a supplied identity into the existing resource
-bundle; release credentials come from the build environment. Details and
-provisioning commands live in [identity.md](identity.md).
+Build provisioning copies a supplied identity into the resource bundle;
+release credentials come from the build environment. Provisioning commands
+live in [identity.md](identity.md).

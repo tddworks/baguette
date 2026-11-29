@@ -63,20 +63,8 @@ build contains no identity and users must supply a custom folder. Configure the
 secrets before publishing a provisioned build. The release archive and Homebrew
 install already keep the resource bundle beside the executable.
 
-## How HomePlay handles identities
+## Bundled credentials
 
-HomePlay's [NOTICE](https://github.com/surfine/HomePlay/blob/a34e9fedea804b8922cbf9818c203546110ec324/NOTICE)
-states that its public source has no identity, while binaries may bundle one.
-Its [packaging script](https://github.com/surfine/HomePlay/blob/a34e9fedea804b8922cbf9818c203546110ec324/tooling/make-app.sh)
-copies a local `identity/` folder into the app's `Contents/Resources/identity/`.
-The [receiver](https://github.com/surfine/HomePlay/blob/a34e9fedea804b8922cbf9818c203546110ec324/Sources/homeplay-receiver/main.swift)
-prefers `--identity-dir`, then `HOMEPLAY_IDENTITY_DIR`, then searches build,
-app-resource, executable, current-directory and home-directory locations.
-Its [identity loader](https://github.com/surfine/HomePlay/blob/a34e9fedea804b8922cbf9818c203546110ec324/Sources/IAP2/Iap2MfiIdentity.swift)
-bounds each file to 16 KiB and checks that the key matches the certificate.
-
-The packaging script copies ordinary files. Bundling supplies the identity to
-the receiver; it does not conceal it from someone who has the release.
-GitHub Secrets keeps build inputs out of source, while a provisioned release
-deliberately includes their decoded bytes. Baguette follows this provisioning
-pattern with its own receiver and device domain.
+A provisioned release includes both identity files in its resource bundle.
+GitHub Secrets keeps the build inputs out of source; the distributed bundle
+contains the decoded files so the receiver can authenticate without setup.
