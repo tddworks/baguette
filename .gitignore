@@ -2,6 +2,7 @@
 .swiftpm/
 DerivedData/
 .DS_Store
+*.profraw
 *.xcodeproj
 *.xcworkspace
 /Baguette
