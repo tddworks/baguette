@@ -156,10 +156,10 @@ struct DeepLinkRoutesTests {
     }
 
     @Test func `should refuse to open a link on a device that can't, naming it`() async {
-        let phone = routeDevices(name: "han's iPhone")
+        let phone = routeDevices(name: "Test iPhone")
 
         #expect(await Server.openURL(udid: "U", url: "myapp://x", devices: phone)
-            == .refused(.unable(ability: "apps", device: "han's iPhone")))
+            == .refused(.unable(ability: "apps", device: "Test iPhone")))
     }
 
     @Test func `should answer the deep-link routes under the devices tree and a simulator's old one`() {

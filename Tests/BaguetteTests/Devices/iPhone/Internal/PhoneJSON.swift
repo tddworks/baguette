@@ -17,7 +17,7 @@ enum PhoneJSON {
             {"info":{"outcome":"success"},"result":{"devices":[
             {"identifier":"\#(identifier.uuidString)",
              "connectionProperties":{"pairingState":"paired","tunnelState":"\#(tunnelAddress == nil ? "disconnected" : "connected")","transportType":"wired"\#(address)},
-             "deviceProperties":{"name":"han's iPhone","bootState":"booted","developerModeStatus":"enabled","osVersionNumber":"27.0.1"},
+             "deviceProperties":{"name":"Test iPhone","bootState":"booted","developerModeStatus":"enabled","osVersionNumber":"27.0.1"},
              "hardwareProperties":{"udid":"00008160-001239C43AA0000A","reality":"physical","productType":"iPhone19,7",
                "marketingName":"iPhone 18 Pro Max","platform":"iOS","deviceType":"iPhone"}}]}}
             """#.utf8)

@@ -303,10 +303,10 @@ struct DefaultsRoutesTests {
     }
 
     @Test func `should refuse to read the defaults of a device that has none, naming it`() async {
-        let phone = routeDevices(name: "han's iPhone")
+        let phone = routeDevices(name: "Test iPhone")
 
         #expect(await Server.readDefaults(udid: "U", query: ["bundleId": "com.x"], devices: phone)
-            == .refused(.unable(ability: "defaults", device: "han's iPhone")))
+            == .refused(.unable(ability: "defaults", device: "Test iPhone")))
     }
 
     @Test func `should answer the defaults routes under the devices tree and a simulator's old one`() {

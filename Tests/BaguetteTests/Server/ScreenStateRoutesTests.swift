@@ -20,10 +20,10 @@ struct ScreenStateRoutesTests {
     }
 
     @Test func `should refuse to rotate a device that can't turn, naming it`() {
-        let host = routeDevices(name: "han's iPhone")
+        let host = routeDevices(name: "Test iPhone")
 
         #expect(Server.applyOrientation(udid: "U", value: "portrait", devices: host)
-            == .refused(.unable(ability: "orientation", device: "han's iPhone")))
+            == .refused(.unable(ability: "orientation", device: "Test iPhone")))
     }
 
     @Test func `should refuse to shake a device that isn't running, saying so`() async {

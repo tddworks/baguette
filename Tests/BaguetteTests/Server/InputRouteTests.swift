@@ -64,11 +64,11 @@ struct InputRouteTests {
 
     @Test func `should refuse a key for a device on a cable that has only a touchscreen, naming it`() async throws {
         let touch = MockTouch()
-        let phone = routeDevices(name: "han's iPhone") { $0.register(.touch) { touch } }
+        let phone = routeDevices(name: "Test iPhone") { $0.register(.touch) { touch } }
 
         let outcome = await Server.dispatchInput(udid: "U", body: #"{"type":"key","code":"KeyA"}"#, devices: phone)
 
-        #expect(outcome == .ok(#"{"ok":false,"error":"han's iPhone can't do key"}"#))
+        #expect(outcome == .ok(#"{"ok":false,"error":"Test iPhone can't do key"}"#))
     }
 
     @Test func `should answer input and describe-ui under the devices tree and a simulator's old one`() {

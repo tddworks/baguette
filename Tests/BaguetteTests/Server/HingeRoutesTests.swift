@@ -157,8 +157,8 @@ private func bootedSimulator(_ sim: MockSimulator) {
 struct HingeDeviceRoutesTests {
     @Test func `should refuse to fold a device with no hinge, naming it`() {
         #expect(Server.driveHinge(udid: "U", pose: "open", angle: nil, duration: nil,
-                                  devices: routeDevices(name: "han's iPhone"))
-            == .refused(.unable(ability: "hinge", device: "han's iPhone")))
+                                  devices: routeDevices(name: "Test iPhone"))
+            == .refused(.unable(ability: "hinge", device: "Test iPhone")))
     }
 
     @Test func `should answer the hinge under the devices tree and a simulator's old one`() {

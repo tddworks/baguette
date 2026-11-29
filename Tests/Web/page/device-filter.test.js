@@ -5,7 +5,7 @@ import { DeviceFilter } from '../../../Sources/Baguette/Resources/Web/page/inter
 // The devices of every family, as `/devices.json` lists them.
 const SIMULATOR = { id: 'S', name: 'iPhone 17 Pro', platform: 'iOS', reality: 'simulated', model: 'iPhone 17 Pro', os: 'iOS 26.4', state: 'ready' };
 const OLD_SIMULATOR = { id: 'O', name: 'iPhone 15', platform: 'iOS', reality: 'simulated', model: 'iPhone 15', os: 'iOS 18.2', state: 'off' };
-const PHONE = { id: 'P', name: 'han’s iPhone', platform: 'iOS', reality: 'physical', model: 'iPhone 18 Pro Max', os: 'iOS 27.0.1', state: 'ready' };
+const PHONE = { id: 'P', name: 'Test iPhone', platform: 'iOS', reality: 'physical', model: 'iPhone 18 Pro Max', os: 'iOS 27.0.1', state: 'ready' };
 const EMULATOR = { id: 'baguette_pixel', name: 'sdk gphone64 arm64', platform: 'android', reality: 'emulated', model: 'sdk_gphone64_arm64', state: 'ready' };
 const ALL = [SIMULATOR, OLD_SIMULATOR, PHONE, EMULATOR];
 

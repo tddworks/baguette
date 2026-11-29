@@ -33,14 +33,14 @@ struct InputSessionTests {
     }
 
     @Test func `should answer a describe line in the device's own words when it can't read its screen`() async {
-        let device = commandDevice(name: "han's iPhone")
+        let device = commandDevice(name: "Test iPhone")
         let accessibility = InputSession.accessibility(of: device)
 
         let answer = await session(InputMocks(), accessibility: accessibility)
             .answer(#"{"type":"describe_ui"}"#)
 
         #expect(answer.contains(#""type":"describe_ui_result","ok":false"#))
-        #expect(answer.contains("han's iPhone"))
+        #expect(answer.contains("Test iPhone"))
     }
 
     @Test func `should read the screen with the device's own accessibility when it has one`() {

@@ -191,9 +191,9 @@ struct GestureCommandsTests {
     }
 
     @Test func `should refuse a gesture when its device can't take it, naming the device`() {
-        let device = commandDevice(name: "han's iPhone")
+        let device = commandDevice(name: "Test iPhone")
 
-        #expect(throws: DeviceError.unable(ability: "touch", device: "han's iPhone")) {
+        #expect(throws: DeviceError.unable(ability: "touch", device: "Test iPhone")) {
             try device.role(for: Tap(at: Point(x: 1, y: 1), size: Size(width: 2, height: 2), duration: 0))
         }
     }

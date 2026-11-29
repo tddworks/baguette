@@ -11,7 +11,7 @@ struct DeviceRoutesTests {
     }
 
     @Test func `should answer an ability the device lacks as unprocessable`() {
-        #expect(Server.status(for: DeviceError.unable(ability: "screen", device: "han's iPhone")) == .unprocessableContent)
+        #expect(Server.status(for: DeviceError.unable(ability: "screen", device: "Test iPhone")) == .unprocessableContent)
     }
 
     @Test func `should answer a device that isn't ready, or is claimed twice, as a conflict`() {

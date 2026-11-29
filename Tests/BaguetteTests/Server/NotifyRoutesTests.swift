@@ -78,9 +78,9 @@ struct NotifyRoutesTests {
     @Test func `should refuse a notification for a device that can't be sent one, naming it`() async {
         let outcome = await Server.notify(
             udid: "U", app: "com.x", payload: Data(#"{"aps":{"alert":"hi"}}"#.utf8),
-            devices: routeDevices(name: "han's iPhone"))
+            devices: routeDevices(name: "Test iPhone"))
 
-        #expect(outcome == .refused(.unable(ability: "notify", device: "han's iPhone")))
+        #expect(outcome == .refused(.unable(ability: "notify", device: "Test iPhone")))
     }
 
     @Test func `should answer notify under the devices tree and a simulator's old one`() {

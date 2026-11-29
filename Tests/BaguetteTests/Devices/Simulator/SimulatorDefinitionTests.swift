@@ -466,13 +466,13 @@ extension SimulatorDefinitionTests {
         )
         let def = SimulatorDefinition.compose(
             identity: SimulatorDefinition.Identity(
-                udid: "U1", name: "han's iPhone", model: "iPhone14,3"
+                udid: "U1", name: "Test iPhone", model: "iPhone14,3"
             ),
             chrome: assets,
             urlPrefix: "/devices/U1"
         )
         #expect(def.identity.udid == "U1")
-        #expect(def.identity.name == "han's iPhone")
+        #expect(def.identity.name == "Test iPhone")
         #expect(def.identity.model == "iPhone14,3")
         #expect(def.screen.bezelImage.rest == "/devices/U1/bezel.png?panel=primary")
         #expect(def.screen.viewport == Size(width: 400, height: 800))

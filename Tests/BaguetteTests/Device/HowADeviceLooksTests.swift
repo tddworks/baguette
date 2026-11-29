@@ -73,7 +73,7 @@ struct HowADeviceLooksTests {
         given(models).match(hardware: .value("iPhone19,7")).willReturn(nil)
         given(models).match(deviceType: .any, deviceName: .any).willReturn(nil)
         let phone = MockDevice()
-        given(phone).name.willReturn("han's iPhone")
+        given(phone).name.willReturn("Test iPhone")
         given(phone).kind.willReturn(DeviceKind(platform: .iOS, reality: .physical, model: "iPhone 18 Pro Max", hardware: "iPhone19,7"))
 
         _ = try phone.model3D(in: models)

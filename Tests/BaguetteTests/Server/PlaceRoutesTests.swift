@@ -17,31 +17,31 @@ struct PlaceRoutesTests {
     }
 
     @Test func `should refuse to place a device that can't be placed, naming it`() async {
-        let host = routeDevices(name: "han's iPhone")
+        let host = routeDevices(name: "Test iPhone")
 
         #expect(await Server.applyLocation(udid: "U", body: #"{"latitude":1,"longitude":2}"#, devices: host)
-            == .refused(.unable(ability: "location", device: "han's iPhone")))
+            == .refused(.unable(ability: "location", device: "Test iPhone")))
     }
 
     @Test func `should refuse to arm motion on a device that has none, naming it`() async {
-        let host = routeDevices(name: "han's iPhone")
+        let host = routeDevices(name: "Test iPhone")
 
         #expect(await Server.applyMotion(udid: "U", body: #"{"activity":"walking"}"#,
                                          devices: host, sessions: MotionSessions())
-            == .refused(.unable(ability: "motion", device: "han's iPhone")))
+            == .refused(.unable(ability: "motion", device: "Test iPhone")))
     }
 
     @Test func `should refuse to condition the network of a device that can't be conditioned, naming it`() async {
-        let host = routeDevices(name: "han's iPhone")
+        let host = routeDevices(name: "Test iPhone")
 
         #expect(await Server.applyNetwork(udid: "U", body: #"{"profile":"edge"}"#, devices: host)
-            == .refused(.unable(ability: "network", device: "han's iPhone")))
+            == .refused(.unable(ability: "network", device: "Test iPhone")))
     }
 
     @Test func `should refuse to read the network of a device that can't be conditioned, naming it`() async {
-        let host = routeDevices(name: "han's iPhone")
+        let host = routeDevices(name: "Test iPhone")
 
-        await #expect(throws: DeviceError.unable(ability: "network", device: "han's iPhone")) {
+        await #expect(throws: DeviceError.unable(ability: "network", device: "Test iPhone")) {
             try await Server.networkStateJSON(udid: "U", devices: host)
         }
     }

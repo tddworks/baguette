@@ -13,7 +13,7 @@ rest by name. Every flag: [commands.md](../../commands.md).
 
 ```bash
 baguette list                     # simulators, then physical devices:
-# {"udid":"00008160-…","name":"han's iPhone","state":"ready","runtime":"","reality":"physical","model":"iPhone19,7"}
+# {"udid":"00008160-…","name":"Test iPhone","state":"ready","runtime":"","reality":"physical","model":"iPhone19,7"}
 
 baguette tap        --udid 00008160-… --x 220 --y 478 --width 440 --height 956
 baguette swipe      --udid 00008160-… --start-x 380 --start-y 478 --end-x 60 --end-y 478 --width 440 --height 956
@@ -46,7 +46,7 @@ Anything else answers with what's missing and exits 1:
 
 ```
 $ baguette boot --udid 00008160-…
-[baguette] han's iPhone can't do lifecycle
+[baguette] Test iPhone can't do lifecycle
 ```
 
 ## HTTP and WebSocket
@@ -66,10 +66,10 @@ WS  /devices/<udid>/stream?format=mjpeg|avcc → frames down; stream controls an
 - **The developer disk image must be mounted** for touches to land. Xcode
   mounts it; so does `xcrun devicectl device info ddiServices --device <udid>`.
 - **Ready means paired, Developer Mode on, and attached.** A phone off the
-  cable lists as `unavailable` with the reason: `Device han's iPhone is
+  cable lists as `unavailable` with the reason: `Device Test iPhone is
   unavailable: not connected`.
 - **`press`, `key`, `type` and scroll are refused, naming what's missing**
-  (`han's iPhone can't do key`). They are other HID services; the phone has
+  (`Test iPhone can't do key`). They are other HID services; the phone has
   only its touchscreen. `paste --no-press` puts text on its pasteboard.
 - **No orientation.** `devicectl device orientation set` exits 0 on a phone
   and leaves it as its sensors hold it, so a phone doesn't claim it: turn the

@@ -9,23 +9,23 @@ struct InputAbilitiesTests {
 
     @Test func `should refuse a key for a device without one, naming it`() {
         let touch = MockTouch()
-        let dispatcher = GestureDispatcher(input: .input(of: "han's iPhone", touch: touch))
+        let dispatcher = GestureDispatcher(input: .input(of: "Test iPhone", touch: touch))
 
         let ack = dispatcher.dispatch(line: #"{"type":"key","code":"KeyA"}"#)
 
-        #expect(ack == #"{"ok":false,"error":"han's iPhone can't do key"}"#)
+        #expect(ack == #"{"ok":false,"error":"Test iPhone can't do key"}"#)
     }
 
     @Test func `should refuse a button for a device without one, naming it`() {
-        let dispatcher = GestureDispatcher(input: .input(of: "han's iPhone", touch: MockTouch()))
+        let dispatcher = GestureDispatcher(input: .input(of: "Test iPhone", touch: MockTouch()))
 
         let ack = dispatcher.dispatch(line: #"{"type":"button","button":"home"}"#)
 
-        #expect(ack == #"{"ok":false,"error":"han's iPhone can't do press"}"#)
+        #expect(ack == #"{"ok":false,"error":"Test iPhone can't do press"}"#)
     }
 
     @Test func `should list only the input a device has`() {
-        let phone = Abilities.input(of: "han's iPhone", touch: MockTouch())
+        let phone = Abilities.input(of: "Test iPhone", touch: MockTouch())
         let sim = Abilities.input(of: "iPhone 17", all: AllInput())
 
         #expect(phone.names == ["touch"])

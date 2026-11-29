@@ -10,7 +10,7 @@ struct PhysicalPhoneTests {
         let phones = try PhysicalPhone.list(fromDevicectlJSON: listing([phone()]))
 
         #expect(phones == [PhysicalPhone(
-            udid: "00008160-001239C43AA0000A", name: "han's iPhone",
+            udid: "00008160-001239C43AA0000A", name: "Test iPhone",
             productType: "iPhone19,7", marketingName: "iPhone 18 Pro Max",
             platform: .iOS, state: .ready,
             coreDeviceIdentifier: UUID(uuidString: "30546CC9-90DC-5F06-87D3-42D2C2E913D1"),
@@ -87,7 +87,7 @@ extension PhysicalPhoneTests {
         #"""
         {"identifier":"30546CC9-90DC-5F06-87D3-42D2C2E913D1",
          "connectionProperties":{"pairingState":"\#(pairing)","tunnelState":"\#(tunnel)","transportType":"wired"\#(tunnelAddress.map { #","tunnelIPAddress":"\#($0)""# } ?? "")},
-         "deviceProperties":{"name":"han's iPhone","bootState":"\#(boot)","developerModeStatus":"\#(developerMode)","osVersionNumber":"27.0.1"},
+         "deviceProperties":{"name":"Test iPhone","bootState":"\#(boot)","developerModeStatus":"\#(developerMode)","osVersionNumber":"27.0.1"},
          "hardwareProperties":{"udid":"\#(udid)","reality":"physical","productType":"iPhone19,7",
            "marketingName":"iPhone 18 Pro Max","platform":"\#(platform)","deviceType":"iPhone"}}
         """#
