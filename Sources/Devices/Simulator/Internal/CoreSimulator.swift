@@ -126,8 +126,13 @@ final class CoreSimulator: Simulator, @unchecked Sendable {
             presenting: { [udid] in CoreDeviceDisplays.presentingPanel(udid: udid) })
     }
 
-    func externalDisplays() -> any ExternalDisplays {
-        SimulatorCarPlay.externalDisplays(of: self, host: host, deviceSetPath: deviceSetPath)
+    func carPlay() -> any CarPlay {
+        let (udid, deviceSetPath) = (self.udid, self.deviceSetPath)
+        let display = SimulatorKitDisplay(
+            kind: .carPlay, udid: udid, deviceSetPath: deviceSetPath, host: host,
+            enumerateIO: { try SimctlCapture.enumerate(udid: udid, deviceSetPath: deviceSetPath) },
+            hinge: hinge())
+        return SimulatorCarPlay.of(self, host: host, deviceSetPath: deviceSetPath, display: display)
     }
 
     func accessibility() -> any Accessibility {

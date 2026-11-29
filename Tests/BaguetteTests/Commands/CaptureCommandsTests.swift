@@ -63,16 +63,14 @@ struct CaptureCommandsTests {
     @Test func `should exit 1 when no CarPlay screen is attached to capture`() async throws {
         let display = MockDisplay()
         given(display).resolve().willThrow(FramebufferSelectionError.noMatchingFramebuffer(.carPlay))
-        let displays = MockDisplays()
-        given(displays).carPlay.willReturn(display)
-        let external = MockExternalDisplays()
-        given(external).enableCarPlay().willReturn()
+        let carPlayRole = MockCarPlay()
+        given(carPlayRole).display.willReturn(display)
+        given(carPlayRole).attach().willReturn()
 
         let ran = try await run(
             try ScreenshotCommand.parse(["--udid", "U", "--display", "carplay", "-o", temporary("x.png").path]),
             on: routeDevices {
-                $0.register(.displays) { displays }
-                $0.register(.externalDisplays) { external }
+                $0.register(.carPlay) { carPlayRole }
             })
 
         #expect(ran.exit == 1)

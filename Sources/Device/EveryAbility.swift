@@ -17,7 +17,7 @@ public extension Ability where Role == any Screen {
 }
 
 public extension Ability where Role == any Displays {
-    /// Every display plane: the phone, a foldable's panels, CarPlay.
+    /// The device's own display planes: the phone and a foldable's panels.
     static var displays: Self { .init(name: "displays", needsReady: true) }
 }
 
@@ -25,8 +25,9 @@ public extension Ability where Role == any Hinge {
     static var hinge: Self { .init(name: "hinge", needsReady: true) }
 }
 
-public extension Ability where Role == any ExternalDisplays {
-    static var externalDisplays: Self { .init(name: "externalDisplays") }
+public extension Ability where Role == any CarPlay {
+    /// The device's CarPlay, shown on a car the family attaches.
+    static var carPlay: Self { .init(name: "carPlay") }
 }
 
 public extension Ability where Role == any Accessibility {

@@ -12,7 +12,7 @@ and how its touches land is [carplay](../carplay/design.md).
 - Page rail → `GET /devices/:udid/companion-screens.json` → `CompanionScreens`
   (CarPlay probe = the stream's own `Display.resolve()`; watch = one phone's
   side of `simctl list pairs -j`). `POST …/carplay-display` →
-  `ExternalDisplays.reattachCarPlay()` — see [carplay](../carplay/design.md).
+  `CarPlay.reattach()` — see [carplay](../carplay/design.md).
 - `?display=carplay` / `--display carplay` → `StreamDisplayPlan` → bind the
   best external framebuffer port.
 - Gestures on the CarPlay plane → [carplay](../carplay/design.md#hid-targets--the-rule).
@@ -24,7 +24,7 @@ and how its touches land is [carplay](../carplay/design.md).
 
 The CarPlay pane used to mount on every page load. That was worse than
 clutter: `?display=carplay` doesn't only *read* the CarPlay plane, it
-asks the host to **attach one** (`ExternalDisplays.enableCarPlay()`,
+asks the host to **attach one** (`CarPlay.attach()`,
 which plugs in a car and starts CarPlay — [carplay](../carplay/design.md)). So opening
 a device's tab to look at it changed the device.
 
@@ -63,7 +63,7 @@ There are two different questions here and they give different answers:
 
 | Question | Asked by | Answers "yes" when |
 | --- | --- | --- |
-| Is a CarPlay screen listed? | `ExternalDisplays.isCarPlayConnected` | Connected Screens names one |
+| Is a car attached? | `CarPlay.isAttached` | Connected Screens names one |
 | Can we stream it? | `Display.resolve()` | a framebuffer port actually binds |
 
 A device can sit in the gap: **registered, with no framebuffer behind

@@ -84,14 +84,14 @@ extension Server {
     static func reattachCarPlay(
         udid: String, devices: any Devices
     ) -> CarPlayReattachOutcome {
-        let external: any ExternalDisplays
-        switch role(.externalDisplays, of: udid, in: devices) {
+        let carPlay: any CarPlay
+        switch role(.carPlay, of: udid, in: devices) {
         case .unknownDevice: return .unknownDevice
         case .refused(let refusal): return .refused(refusal)
-        case .role(let role): external = role
+        case .role(let role): carPlay = role
         }
         do {
-            try external.reattachCarPlay()
+            try carPlay.reattach()
         } catch {
             return .failed(error.localizedDescription)
         }
@@ -105,7 +105,7 @@ extension Server {
     /// What extra screens this device can show right now.
     ///
     /// CarPlay availability is a **bind**, not a name lookup.
-    /// `ExternalDisplays.isCarPlayConnected` answers the easier question
+    /// `CarPlay.isAttached` answers the easier question
     /// — does Connected Screens list something of that type — and a
     /// device can carry a registered CarPlay screen with no framebuffer
     /// behind it, left over from an enable whose host window has gone.
@@ -131,22 +131,21 @@ extension Server {
         }
         // The device's own abilities, not `require`: a device that is merely
         // off still answers (it resolves no CarPlay screen), as the rail
-        // needs; one that has no displays at all is refused by name.
-        let displays: any Displays
-        let pairing: any WatchPairing
-        do {
-            displays = try device.abilities.require(.displays)
-            pairing = try device.abilities.require(.watchPairing)
-        } catch let refusal as DeviceError {
-            return .refused(refusal)
-        } catch {
+        // needs. Each screen is its own ability — a phone on a cable has
+        // CarPlay but pairs no watch through baguette — so only a device
+        // with neither is refused, by the CarPlay name.
+        let carPlay = try? device.abilities.require(.carPlay)
+        let pairing = try? device.abilities.require(.watchPairing)
+        if carPlay == nil, pairing == nil {
+            do { _ = try device.abilities.require(.carPlay) } catch let refusal as DeviceError {
+                return .refused(refusal)
+            } catch {}
             return .unknownDevice
         }
-        // The binding's own size, so the rail can name what it bound
-        // rather than assume the menu attached a CarPlay-shaped screen.
+        // The binding's own size, so the rail names what it bound.
         let screens = CompanionScreens(
-            externalSize: (try? displays.carPlay.resolve())?.size,
-            watch: pairing.watch
+            externalSize: (try? carPlay?.display.resolve())?.size,
+            watch: pairing?.watch
         )
         return .ok(screens.json)
     }

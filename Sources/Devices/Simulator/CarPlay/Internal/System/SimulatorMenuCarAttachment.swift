@@ -3,10 +3,10 @@ import Foundation
 
 /// AppleScript click of Simulator → I/O → External Displays → CarPlay —
 /// the fallback for a CoreSimulator that can't start a CarPlay session
-/// itself (see `CarPlayAttachment`). Raises the phone window first so the
+/// itself (see `TVOutCarAttachment`). Raises the phone window first so the
 /// menu targets the right device. Xcode 27 ships no Simulator.app, so
 /// there this fails with `Can't get application "Simulator"`.
-final class SimulatorMenuExternalDisplayPanel: ExternalDisplayPanel, @unchecked Sendable {
+final class SimulatorMenuCarAttachment: CarAttachment, @unchecked Sendable {
     private let osascript: URL
     private let enumerate: () throws -> String
 
@@ -19,11 +19,11 @@ final class SimulatorMenuExternalDisplayPanel: ExternalDisplayPanel, @unchecked 
     }
 
     /// Simulator.app's menu leaves a screen listed while its window lives.
-    var hasCarPlay: Bool {
+    var hasCar: Bool {
         (try? enumerate()).map(SimctlIOEnumerate.isCarPlayConnected) ?? false
     }
 
-    func enableCarPlay() throws {
+    func attach() throws {
         try run(menu: """
             click menu item "CarPlay" of menu 1 of extItem
             delay 1.0
@@ -31,7 +31,7 @@ final class SimulatorMenuExternalDisplayPanel: ExternalDisplayPanel, @unchecked 
     }
 
     /// Disabled → CarPlay, for a persistent black TVOut surface.
-    func recoverCarPlay() throws {
+    func reattach() throws {
         try run(menu: """
             click menu item "Disabled" of menu 1 of extItem
             delay 1.2

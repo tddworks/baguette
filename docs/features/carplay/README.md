@@ -40,7 +40,7 @@ baguette input --udid <UDID> --display carplay --require-existing-display < gest
 
 ### Tap a CarPlay map template's nav-bar button
 
-`CPMapTemplate`'s nav-bar `CPBarButton`s sit in the top band of the head unit
+`CPMapTemplate`'s nav-bar `CPBarButton`s sit in the top band of the car's screen
 and can swallow a plain wire `tap` ([#75](https://github.com/tddworks/baguette/issues/75))
 — the handler never fires and the app only sees the bar auto-hiding — while a
 finger on the browser canvas at the same point presses the button. Everything
@@ -57,7 +57,7 @@ printf '{"type":"tap","x":742,"y":44,"width":800,"height":480,"edge":"top"}\n' \
 
 The bar auto-hides, so expect the first tap to wake it and a second ~700 ms
 later to land. Whether the flag is what CarPlay keys on has not been confirmed
-on a head unit — it is the measured difference, not a measured cause. See
+on a real car — it is the measured difference, not a measured cause. See
 [touches](../touches/README.md) for the `edge` field.
 
 ## HTTP
@@ -121,5 +121,4 @@ closes; the pane shows the instructions plus the server's verbatim error
 
 - [design.md](design.md) — how the car is attached on Xcode 27, its HID target and digitizer, why a real iPhone needs an Apple-issued accessory identity
 - [companion-screens](../companion-screens/README.md) — the rail and the paired watch
-- [head-unit](../head-unit/design.md) — real-iPhone CarPlay through Apple's CarPlay Simulator
 - [touches](../touches/README.md) — the `edge` field

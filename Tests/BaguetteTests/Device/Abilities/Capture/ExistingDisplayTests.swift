@@ -14,7 +14,7 @@ struct ExistingDisplayTests {
         let plan = try StreamDisplayPlan.from(
             cliFlag: command.display, requireExistingDisplay: command.requireExistingDisplay)
         #expect(plan.kind == .carPlay)
-        #expect(!plan.enableCarPlay)
+        #expect(!plan.attachCarPlay)
     }
 
     @Test func `should accept only a single 1 for the existing-display query and keep CarPlay attachment by default`() throws {
@@ -22,20 +22,20 @@ struct ExistingDisplayTests {
         #expect(try StreamDisplayPlan.requireExistingDisplay(query: ["1"]))
         #expect(throws: (any Error).self) { try StreamDisplayPlan.requireExistingDisplay(query: ["true"]) }
         #expect(throws: (any Error).self) { try StreamDisplayPlan.requireExistingDisplay(query: ["1", "1"]) }
-        #expect(StreamDisplayPlan.from(query: "carplay", requireExistingDisplay: true).enableCarPlay == false)
-        #expect(StreamDisplayPlan.from(query: "carplay").enableCarPlay == true)
+        #expect(StreamDisplayPlan.from(query: "carplay", requireExistingDisplay: true).attachCarPlay == false)
+        #expect(StreamDisplayPlan.from(query: "carplay").attachCarPlay == true)
     }
 
-    @Test func `should fail without opening Simulator menus or substituting the phone when a required CarPlay screen is absent`() throws {
+    @Test func `should fail without attaching a car or substituting the phone when a required CarPlay screen is absent`() throws {
         let sim = MockSimulator()
-        let displays = MockDisplays()
+        let carPlayRole = MockCarPlay()
         let display = MockDisplay()
-        given(sim).displays().willReturn(displays)
-        given(displays).carPlay.willReturn(display)
+        given(sim).carPlay().willReturn(carPlayRole)
+        given(carPlayRole).display.willReturn(display)
         given(display).resolve().willThrow(FramebufferSelectionError.noMatchingFramebuffer(.carPlay))
         let plan = try StreamDisplayPlan.from(cliFlag: "carplay", requireExistingDisplay: true)
         #expect(throws: FramebufferSelectionError.noMatchingFramebuffer(.carPlay)) { try plan.bind(to: sim) }
-        verify(sim).externalDisplays().called(0)
+        verify(carPlayRole).attach().called(0)
         verify(display).screen().called(0)
         verify(display).input().called(0)
         verify(sim).screen().called(0)

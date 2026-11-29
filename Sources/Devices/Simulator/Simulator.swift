@@ -52,15 +52,15 @@ public protocol Simulator: Sendable {
     /// once Infra wires the display aggregate.
     func input() -> any HID
 
-    /// Display planes for this simulator (phone + CarPlay aggregates).
+    /// This simulator's own display planes: the phone and a foldable's panels.
     func displays() -> any Displays
 
     /// The device's hinge — meaningful on a foldable, where its angle
     /// decides which panel the phone plane binds. Read-only today.
     func hinge() -> any Hinge
 
-    /// Host external-display panel (CarPlay enablement).
-    func externalDisplays() -> any ExternalDisplays
+    /// This simulator's CarPlay — its TVOut screen as the car.
+    func carPlay() -> any CarPlay
 
     /// Read this simulator's on-screen UI tree (labels, frames,
     /// traits). Each call returns a fresh handle; the underlying

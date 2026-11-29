@@ -10,14 +10,14 @@ import Foundation
 /// `stark` set it becomes a car display, otherwise a plain TV out. The
 /// `Wireless` screen always connects as AirPlay. See
 /// docs/features/carplay/design.md.
-struct CarDisplay: Equatable, Sendable {
+struct TVOutCar: Equatable, Sendable {
     let screenId: UInt32
     let size: Size
 
     /// The device's TVOut screen as a car, if it has one.
-    static func among(_ screens: [ConnectedScreenRecord]) -> CarDisplay? {
+    static func among(_ screens: [ConnectedScreenRecord]) -> TVOutCar? {
         screens.first { $0.screenType == .tvOut }
-            .map { CarDisplay(screenId: $0.screenId, size: $0.size) }
+            .map { TVOutCar(screenId: $0.screenId, size: $0.size) }
     }
 
     /// What the guest reads to make TVOut a touch-screen car of this size.

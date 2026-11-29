@@ -1,7 +1,7 @@
 import BaguetteDevice
 import Foundation
 
-enum CarPlayAttachmentError: Error, Equatable, LocalizedError {
+enum TVOutCarAttachmentError: Error, Equatable, LocalizedError {
     case noCarScreen
 
     var errorDescription: String? {
@@ -19,14 +19,14 @@ enum CarPlayAttachmentError: Error, Equatable, LocalizedError {
 /// exist, and the description goes once both have read it. Nothing is ever killed or restarted — a CarPlay app killed while
 /// it waits on carkitd shows the user a crash dialog. Where this
 /// CoreSimulator can't start a session, the Simulator menu does it instead.
-final class CarPlayAttachment: ExternalDisplayPanel, Sendable {
+final class TVOutCarAttachment: CarAttachment, Sendable {
     private let connection: any CarConnection
-    private let fallback: any ExternalDisplayPanel
+    private let fallback: any CarAttachment
     private let pause: @Sendable (TimeInterval) -> Void
 
     init(
         connection: any CarConnection,
-        fallback: any ExternalDisplayPanel,
+        fallback: any CarAttachment,
         pause: @escaping @Sendable (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) }
     ) {
         self.connection = connection
@@ -34,29 +34,29 @@ final class CarPlayAttachment: ExternalDisplayPanel, Sendable {
         self.pause = pause
     }
 
-    var hasCarPlay: Bool {
-        guard connection.supportsSession else { return fallback.hasCarPlay }
-        guard let screens = try? connection.screens(), let car = CarDisplay.among(screens) else { return false }
+    var hasCar: Bool {
+        guard connection.supportsSession else { return fallback.hasCar }
+        guard let screens = try? connection.screens(), let car = TVOutCar.among(screens) else { return false }
         return connection.isPowered(car)
     }
 
-    func enableCarPlay() throws {
-        guard connection.supportsSession else { return try fallback.enableCarPlay() }
-        try attach()
+    func attach() throws {
+        guard connection.supportsSession else { return try fallback.attach() }
+        try plugIn()
     }
 
     /// Attaching again, from scratch. It never ends the session: asking the
     /// guest's bridge to end one that isn't running poisons it — it then
     /// refuses every request, a start included, as "already inactive" —
     /// and starting one that is running is harmless.
-    func recoverCarPlay() throws {
-        guard connection.supportsSession else { return try fallback.recoverCarPlay() }
-        try attach()
+    func reattach() throws {
+        guard connection.supportsSession else { return try fallback.reattach() }
+        try plugIn()
     }
 
-    private func attach() throws {
-        guard let car = CarDisplay.among(try connection.screens()) else {
-            throw CarPlayAttachmentError.noCarScreen
+    private func plugIn() throws {
+        guard let car = TVOutCar.among(try connection.screens()) else {
+            throw TVOutCarAttachmentError.noCarScreen
         }
         log("[carplay] attaching a \(Int(car.size.width))x\(Int(car.size.height)) car on screen \(car.screenId)")
         try connection.describe(car)

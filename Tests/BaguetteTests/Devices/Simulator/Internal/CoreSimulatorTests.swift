@@ -143,7 +143,7 @@ struct CoreSimulatorTests {
         #expect(simulator.photos() is SimctlPhotoLibrary)
         #expect(simulator.watchPairing() is SimctlWatchPairing)
         #expect(simulator.logs() is SimDeviceLogStream)
-        #expect(simulator.externalDisplays() is HostExternalDisplays)
+        #expect(simulator.carPlay() is SimulatorCarPlay)
         #expect(simulator.inputSurface() is SimctlInputSurface)
         #expect(simulator.camera() is SimulatorCamera)
         #expect(simulator.accessibility() is AXPTranslatorAccessibility)

@@ -1,5 +1,5 @@
 ---
-description: How a simulator gets a CarPlay car without Simulator.app on Xcode 27, why the car is the TVOut screen and a plist decides it, the guest patch, CarPlay's HID target and digitizer, why a real iPhone needs an Apple-issued accessory identity, and the dead ends.
+description: How a simulator gets a CarPlay car without Simulator.app on Xcode 27, how a cabled iPhone's CarPlay reaches the page through Apple's CarPlay Simulator, why the car is the TVOut screen and a plist decides it, the guest patch, CarPlay's HID target and digitizer, why a real iPhone needs an Apple-issued accessory identity, and the dead ends.
 ---
 
 # CarPlay — design
@@ -8,6 +8,27 @@ The [rail](../companion-screens/design.md) shows a CarPlay pane; this is
 what's behind it. Code: `Sources/Devices/Simulator/CarPlay/`, the guest
 patch in `Injected/CarPlaySupport/`.
 
+
+## The domain: one CarPlay, two cars
+
+A device's **CarPlay** is one ability, `carPlay` → `CarPlay`: `isAttached`,
+`attach()`, `reattach()`, and `display` — the car's screen and touch, the
+`carPlay` plane `?display=carplay` streams. CarPlay is shown on a **car**,
+and only what plays the car differs by family:
+
+```
+CarPlay ◆ (Device/Abilities/CarPlay)        isAttached · attach() · reattach() · display: Display
+├── Simulator/CarPlay — SimulatorCarPlay     the car is the TVOut screen: TVOutCar ◇,
+│                                            TVOutCarAttachment ◆ (the order), CarConnection ◆ (the calls)
+└── iPhone/CarPlay    — PhoneCarPlay          the car is Apple's CarPlay Simulator window for the
+                                             phone: CarPlaySimulatorCar ◇, CarPlaySimulator ◆, Mouse ◆
+```
+
+The wire, the CLI and the page don't know which: `--display carplay`,
+`POST …/carplay-display` and the rail's CarPlay slot work wherever a device
+registers `carPlay`. The laws `StreamDisplayPlan` keeps — fail closed, never
+stream the phone, never attach when told not to — are written once, against
+`CarPlay`.
 ## HID targets — the rule
 
 **A HID target is only ever a constant some create-service message registered —
@@ -69,7 +90,7 @@ msg = IndigoHIDMessageToCreateCarPlayService(hasTouch);
 ```
 
 baguette passes `true`: nothing reaches that path without wanting touch.
-A knob-driven head unit would pass `false`.
+A knob-driven car would pass `false`.
 
 `deinit` removes the service, so a display that goes away doesn't leave a
 digitizer behind for the next session to inherit.
@@ -289,7 +310,7 @@ CarPlay Simulator for **real iPhones**: it links MobileDevice, CoreDevice,
 MobileBluetooth and iAP2MessageKit and no CoreSimulator; on a simulator the
 menu item is greyed out and the plug-in says `CarPlay requires a physical
 iPhone.` (27.0, 27.1 beta, 27.2 alike). That route is
-[head-unit](../head-unit/design.md).
+[a real iPhone](#a-real-iphone-apples-carplay-simulator-is-the-car).
 
 ### How the guest decides it has a car
 
@@ -359,14 +380,14 @@ SIGKILLs it (`XPC_EXIT_REASON_SIGTERM_TIMEOUT`), and macOS shows the user
 
 ### The order, and where each step lives
 
-`CarPlayAttachment` owns the order; `CarConnection` has one member per
+`TVOutCarAttachment` owns the order; `CarConnection` has one member per
 outside call, played by `System/SimulatorCarConnection` and
 `System/CoreSimulatorCarPlay`.
 
 | Step | Call | Why here |
 | --- | --- | --- |
-| Find the car | `simctl io enumerate` → `CarDisplay.among` (the TVOut screen) | no TVOut, no car |
-| Describe it | write `extended_display.plist` (`CarDisplay.description`) | must exist before the hotplug |
+| Find the car | `simctl io enumerate` → `TVOutCar.among` (the TVOut screen) | no TVOut, no car |
+| Describe it | write `extended_display.plist` (`TVOutCar.description`) | must exist before the hotplug |
 | Build its digitizer | `IndigoHIDMessageToCreateCarPlayService(1)` | touches need the service |
 | Arm the patch | `CarPlaySupport.dylib` into the launchd `DYLD_INSERT_LIBRARIES` | the session launches the CarPlay app |
 | Replug TVOut | `simctl io <udid> screenConfig --display=2 power off`, then `on` | only the hotplug reads the file |
@@ -409,6 +430,121 @@ falls back to Simulator.app's menu.
 - **Screen 2 lit without the file.** backboardd clones the phone onto it
   and the frame stays black on Xcode 27.0 — the "no external screen
   renders" of the first investigation was this, not a capture limit.
+
+## A real iPhone: Apple's CarPlay Simulator is the car
+
+Spiked 2026-10-01 (Xcode 27.0) and again 2026-11-29 (Xcode 27.2, macOS 27,
+an iPhone 18 Pro Max on iOS 27.2.1 on a cable). A phone on a cable has no
+TVOut to plug a car into; the car is **Apple's CarPlay Simulator**
+(Additional Tools for Xcode, bundle `com.apple.CarPlaySimulator`). It
+authenticates as a car with Apple's own credentials, so it needs no
+accessory identity — the thing every third-party receiver below lacks.
+
+### What it does on its own
+
+Launched with a phone on the cable, it **connects without a click**: its
+window is titled `CarPlay Simulator - <phone name>`, shows "Connecting to
+<phone>", then the car's own *Automaker UI* home with a CarPlay icon. A
+driver taps that icon to enter CarPlay; so does the user, in the pane —
+baguette streams the car's screen as it is, Automaker home included, and
+never enters CarPlay for them. Device Hub's built-in CarPlay Simulator
+(right-click a cabled phone) is the same plug-in inside Device Hub's own
+window, among its phone windows; the standalone app's windows are the
+unambiguous ones. On a simulator Device Hub greys the item out — the
+plug-in says `CarPlay requires a physical iPhone.`
+
+The window (760×708 points, the *Standard* configuration) is a toolbar, the
+car's screen, and the car's controls — back, Home, Siri, a rotary knob,
+media keys. The car's screen sits 62 pt from the top, 10 pt from each side
+and 203 pt from the bottom: 740×443 points. Those strips don't scale with
+the window, so the screen is found by inset, against the window's current
+frame.
+
+### The domain
+
+The phone plays the same `carPlay` ability (see [the domain](#the-domain-one-carplay-two-cars)),
+with this car:
+
+```
+iPhone/CarPlay/
+├── PhoneCarPlay ◆                a CarPlay: attach() opens CarPlay Simulator and waits for this phone's car
+├── CarPlaySimulatorCar ◇          its window for one phone — pick(among: [HostWindow], phone:) ·
+│                                 screenFrame (the car's screen, by inset)
+├── HostWindow ◇                  a window on this Mac: number · owner · title · frame
+├── MouseEvent ◇                  down · drag · up at a point on the Mac's screen
+├── CarPlaySimulator ◆            Apple's app — windows() · open()                   @Mockable role
+├── Mouse ◆                       the Mac's pointer — perform([MouseEvent]) → Bool   @Mockable role
+└── Internal/
+    ├── CarPlaySimulatorDigitizer ◆   a Digitizer: fingers as fractions → MouseEvents in screenFrame
+    ├── CarPlaySimulatorDisplay ◆     a Display: resolve() → the car's binding · screen() · input()
+    └── System/                       HostCarPlaySimulator (NSWorkspace, CGWindowList) ·
+                                      HostMouse (CGEvent) · CarPlaySimulatorScreen (ScreenCaptureKit)
+```
+
+`DigitizerTouch` — the phone's own gesture-to-finger translation — is reused
+unchanged: only where the fingers go differs. One finger only; a second one
+answers false, as do presses, keys and scrolls (`{"ok":false}`), since a
+mouse is one pointer. The car's own controls are in the window but outside
+the streamed screen.
+
+Laws, each with one owner:
+
+| Law | Owner |
+| --- | --- |
+| a phone's car is the CarPlay Simulator window titled for **that** phone, never another phone's | `CarPlaySimulatorCar.pick` |
+| a finger lands inside the car's screen, mapped against the window's frame *now* — the user may move it | `CarPlaySimulatorDigitizer` |
+| attaching opens the app and waits for this phone's window; it never clicks into CarPlay for the user | `PhoneCarPlay` |
+
+### Capturing it
+
+An `SCStream` on `SCContentFilter(desktopIndependentWindow:)` delivered ~30
+fps of live CarPlay, **every frame an IOSurface-backed `CVPixelBuffer`** —
+exactly what `Screen.start(onFrame:)` hands the encoders. Two details:
+
+- A command-line process must open its WindowServer connection first
+  (`CGMainDisplayID()`), or ScreenCaptureKit asserts `CGS_REQUIRE_INIT`.
+- Size = window frame × `filter.pointPixelScale`, with
+  `captureResolution = .best`. Asking for 2× without them captured the
+  window at 1× into a corner of a 2× buffer.
+
+Needs **Screen Recording** for the process running baguette (for a
+terminal inside an IDE, the IDE).
+
+### Clicking into it
+
+| Tried | Result |
+| --- | --- |
+| `CGEvent.postToPid` with the window id set on the event | Ignored — 0 pixels changed, with permission granted |
+| Global events (`.cghidEventTap`) at the window's position | Tap opened Music; a 12-step drag scrolled a list; the window's Home button worked |
+| Global events while another app is frontmost | Swallowed: the first click only activates the window (toolbar greys, nothing fires) |
+
+So `HostMouse` does: activate CarPlay Simulator → wait 50 ms → post
+down / drag… / up → wait 50 ms for the queue to drain → warp the cursor
+back → re-activate the app that was frontmost. Measured: focus returns to
+the previous app and the cursor to within a pixel. Without the drain
+wait, the warp ran before the drag finished and the cursor ended ~650 px
+away. Polling `NSWorkspace.frontmostApplication` for the activation doesn't
+work without a run loop — it never updates — so the wait is fixed.
+
+Consequences the user sees: CarPlay Simulator flicks to the front for each
+gesture; it must be on screen (another window covering it is fine,
+activation raises it; minimised or on another Space is not). Needs
+**Accessibility** (`CGPreflightPostEventAccess`); without it events are
+dropped silently, so the rail must report the missing permission.
+
+### Dead ends
+
+- **Getting frames from inside CarPlay Simulator.** `DYLD_INSERT_LIBRARIES`
+  is ignored (Apple-signed with `com.apple.private.*` entitlements), and
+  re-signing strips the entitlements it needs to reach the phone.
+- **Loading its `CarPlaySDK.framework` in baguette.** The iPhone
+  authenticates a car through
+  `com.apple.security.attestation.access`, which only Apple-signed code holds.
+- **DiPlay / xcertplay** (Android CarPlay receivers). They authenticate with
+  an MFi chip, a remote signer, or an accessory key recovered from Carlinkit
+  firmware (DiPlay's release APK), and are GPL-3.0 / AGPL-3.0. Apple's
+  CarPlay Simulator already plays the car with Apple's own authentication.
+  They can't drive the simulator either — see [Being the car](#being-the-car-playport-and-its-family).
 
 ### Being the car: PlayPort and its family
 
@@ -463,7 +599,7 @@ receiver supplies their own and keeps it out of the repo.
 **USB doesn't avoid this.** Wired CarPlay runs the same iAP2 challenge over
 the cable, and the car's port must act as a USB *device* while the phone
 acts as host. A Mac's ports are host-only, which is why PlayPort supports
-only wireless, and why DiPlay's wired mode runs only on Android head units.
+only wireless, and why DiPlay's wired mode runs only on Android car stereos.
 
 The protocol side would port. CryptoKit, CommonCrypto and attaswift/BigInt
 reproduced PlayPort's X25519, Ed25519, HKDF-SHA512, ChaCha20-Poly1305,
@@ -476,7 +612,7 @@ a separate helper process that loads a user-supplied identity.
 **Without an identity**, what works over USB is Apple's CarPlay Simulator, which
 attaches through Apple's own device connection and authenticates with
 Apple-signed credentials. Capturing its window is the
-[head-unit](../head-unit/design.md) design. To get only the CarPlay
+[real-iPhone](#a-real-iphone-apples-carplay-simulator-is-the-car) design. To get only the CarPlay
 screen, crop the capture with `SCStreamConfiguration.sourceRect`. The
 screen has no accessibility element. Accessibility gives the toolbar (top
 52 pt) and the knob strip (from 527 pt), and the screen's exact edges come

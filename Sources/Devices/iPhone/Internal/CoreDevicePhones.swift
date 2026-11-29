@@ -107,6 +107,19 @@ struct CoreDevicePhone: Device {
             abilities.register(.accessibility) { RemoteAXAccessibility(identifier: identifier, tunnel: tunnel) }
         }
         abilities.register(.pasteboard) { DevicectlPasteboard(udid: udid, devicectl: devicectl) }
+        // An iPhone's car is Apple's CarPlay Simulator, which connects to the
+        // phone on the cable by itself. An iPad doesn't do CarPlay.
+        if phone.productType.hasPrefix("iPhone") {
+            let name = phone.name
+            abilities.register(.carPlay) {
+                let simulator = HostCarPlaySimulator()
+                return PhoneCarPlay(
+                    phone: name, simulator: simulator,
+                    display: CarPlaySimulatorDisplay(
+                        phone: name, simulator: simulator, mouse: HostMouse(),
+                        screen: { CarPlaySimulatorScreen(car: $0) }))
+            }
+        }
         return abilities
     }
 }

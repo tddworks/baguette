@@ -4,7 +4,7 @@ import Foundation
 /// `CarConnection` on a booted simulator: `simctl` for the screens and
 /// the guest's launchd, CoreSimulator for the session, the Indigo channel
 /// for the digitizer. Every step is one outside call; the order is
-/// `CarPlayAttachment`'s.
+/// `TVOutCarAttachment`'s.
 final class SimulatorCarConnection: CarConnection, @unchecked Sendable {
     private let simulator: any Simulator
     private let host: any DeviceHost
@@ -26,7 +26,7 @@ final class SimulatorCarConnection: CarConnection, @unchecked Sendable {
             from: try SimctlCapture.enumerate(udid: udid, deviceSetPath: deviceSetPath))
     }
 
-    func describe(_ car: CarDisplay) throws {
+    func describe(_ car: TVOutCar) throws {
         let file = try descriptionFile()
         try FileManager.default.createDirectory(
             at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -39,12 +39,12 @@ final class SimulatorCarConnection: CarConnection, @unchecked Sendable {
         return GuestJobs(listing: listed?.stdout ?? "").isAppRunning("com.apple.CarPlayWallpaper")
     }
 
-    func withdrawDescription(_ car: CarDisplay) throws {
+    func withdrawDescription(_ car: TVOutCar) throws {
         let file = try descriptionFile()
         if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
     }
 
-    func isPowered(_ car: CarDisplay) -> Bool {
+    func isPowered(_ car: TVOutCar) -> Bool {
         device.map { CoreSimulatorCarPlay.isPowered($0, screenID: car.screenId) } ?? false
     }
 
@@ -55,7 +55,7 @@ final class SimulatorCarConnection: CarConnection, @unchecked Sendable {
         else { throw CarConnectionError.unavailable("could not build the CarPlay digitizer") }
     }
 
-    func power(_ car: CarDisplay, on: Bool) throws {
+    func power(_ car: TVOutCar, on: Bool) throws {
         try simctl(["io", udid, "screenConfig", "--display=\(car.screenId)", "power", on ? "on" : "off"])
     }
 
@@ -82,7 +82,7 @@ final class SimulatorCarConnection: CarConnection, @unchecked Sendable {
         guard let device, let data = CoreSimulatorCarPlay.dataDirectory(device) else {
             throw SimulatorError.notFound(udid: udid)
         }
-        return CarDisplay.descriptionFile(inDeviceData: data)
+        return TVOutCar.descriptionFile(inDeviceData: data)
     }
 
     private func simctl(_ arguments: [String]) throws {
