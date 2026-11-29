@@ -20,6 +20,7 @@
 //   GET  /devices/<udid>/companion-screens.json  → what's attached
 //   POST /devices/<udid>/boot                    → boot a paired watch
 import { CompanionScreens } from './companion-screens.js';
+import { carPlayAttachControls } from './carplay.js';
 
 const STORAGE_KEY = 'baguette.companionScreens';
 
@@ -312,7 +313,21 @@ class ScreensRail {
     if (entry.status === 'needs-boot') {
       body.appendChild(this.bootControls(entry));
     } else if (entry.id === 'external') {
-      body.appendChild(this.attachCarPlayControls(entry));
+      body.appendChild(carPlayAttachControls({
+        udid: this.udid,
+        instructions: entry.instructions,
+        // The route answers with the resulting availability, so the rail
+        // can tell "attached" from "attached, and still nothing there".
+        onAttached: (payload) => {
+          this.screens = CompanionScreens.from(payload);
+          const now = this.entry('external');
+          if (!now || !now.canOpen) return false;
+          this.closeCard();
+          this.render();
+          this.openScreen('external');
+          return true;
+        },
+      }));
     } else {
       const list = document.createElement('ol');
       list.className = 'screens-steps';
@@ -334,78 +349,6 @@ class ScreensRail {
     this.mount.appendChild(card);
     this.card = card;
     this.positionCard(card, this.buttons.get(entry.id));
-  }
-
-  /**
-   * Attaching a CarPlay display: a button, then what to do if it fails.
-   *
-   * The answer comes back as a fresh probe, so this can honestly report
-   * "still nothing to stream" instead of claiming success.
-   */
-  attachCarPlayControls(entry) {
-    const wrap = document.createElement('div');
-
-    const button = document.createElement('button');
-    button.className = 'screens-card-btn';
-    button.textContent = 'Attach a CarPlay display';
-    const note = document.createElement('p');
-    note.className = 'screens-card-note';
-    note.style.margin = '9px 0 0';
-
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      button.textContent = 'Attaching…';
-      note.textContent = 'Attaching a CarPlay car — this takes a few seconds.';
-      let payload = null;
-      let failure = null;
-      try {
-        const res = await fetch(
-          '/devices/' + encodeURIComponent(this.udid) + '/carplay-display',
-          { method: 'POST' }
-        );
-        payload = await res.json();
-        if (!res.ok) failure = (payload && payload.error) || ('HTTP ' + res.status);
-      } catch (error) {
-        failure = String((error && error.message) || error);
-      }
-      button.disabled = false;
-      button.textContent = 'Try again';
-
-      if (failure) { note.textContent = failure; return; }
-
-      // The route answers with the resulting availability, so this
-      // can tell "attached" from "clicked, and still nothing there".
-      this.screens = CompanionScreens.from(payload);
-      const now = this.entry('external');
-      if (now && now.canOpen) {
-        this.closeCard();
-        this.render();
-        this.openScreen('external');
-        return;
-      }
-      note.textContent =
-        'CarPlay was attached, but there is nothing to stream yet. '
-        + 'Give it a moment and try again.';
-    });
-
-    wrap.appendChild(button);
-    wrap.appendChild(note);
-
-    const or = document.createElement('p');
-    or.className = 'screens-card-note';
-    or.style.margin = '11px 0 6px';
-    or.textContent = 'If it doesn’t attach:';
-    wrap.appendChild(or);
-
-    const list = document.createElement('ol');
-    list.className = 'screens-steps';
-    for (const step of entry.instructions) {
-      const item = document.createElement('li');
-      item.textContent = step;
-      list.appendChild(item);
-    }
-    wrap.appendChild(list);
-    return wrap;
   }
 
   /// A paired watch that isn't running needs one button, not a page of

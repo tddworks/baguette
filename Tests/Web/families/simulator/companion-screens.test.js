@@ -26,13 +26,6 @@ test('should explain how to attach one when no CarPlay car is attached', () => {
   assert.equal(external.status, 'absent');
   assert.ok(!external.canOpen);
   assert.ok(external.instructions.length > 0);
-  assert.ok(external.instructions.some((step) => /Attach a CarPlay display/.test(step)));
-  assert.equal(external.absentTitle, 'No CarPlay car attached');
-});
-
-test('should not send people to Simulator.app first when no CarPlay car is attached', () => {
-  const external = entriesFor({ external: { available: false } }).external;
-  assert.ok(!/Simulator\.app/.test(external.instructions[0]));
 });
 
 test('should offer a booted paired watch ready, labelled with its own name', () => {

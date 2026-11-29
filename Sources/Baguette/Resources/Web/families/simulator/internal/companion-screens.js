@@ -13,29 +13,16 @@
 //   screens.entries()   // always one per kind, stable order
 //   screens.openable()  // only the ones a click could show right now
 //
-// No DOM, no globals: plain payload in, plain values out.
+// No DOM, no globals: plain payload in, plain values out. What the CarPlay
+// slot says, and how it attaches a car, is `carplay.js`.
+import { CARPLAY_SLOT } from './carplay.js';
+
 // Each screen's fixed identity — everything that doesn't depend on
 // what the host currently reports. `absent` is what the user reads
 // when the screen isn't there, and it is the whole point of the
 // entry existing in that case.
 const KINDS = [
-  {
-    id: 'external',
-    // What people read is CarPlay: baguette attaches a CarPlay car, nothing
-    // else. `id` and the payload key stay `external` — the server's word for
-    // the plane, and the wire contract.
-    label: 'CarPlay',
-    absentTitle: 'No CarPlay car attached',
-    // baguette describes a CarPlay car to the simulator, plugs it into the
-    // device's TVOut screen and starts a CarPlay session on it.
-    // Simulator.app's menu is only the older-Xcode fallback.
-    instructions: [
-      'Press Attach a CarPlay display. baguette plugs a CarPlay car into this simulator’s TVOut screen and starts CarPlay on it — this takes a few seconds.',
-      'The simulator has to be a booted iPhone; other devices have no TVOut screen to attach a car to.',
-      'If the pane stays black, press Try again: it plugs the car in afresh.',
-      'On an Xcode older than 27, baguette uses Simulator.app’s I/O → External Displays → CarPlay instead, which needs Automation and Accessibility access for the terminal running baguette.',
-    ],
-  },
+  CARPLAY_SLOT,
   {
     id: 'watch',
     label: 'Apple Watch',
