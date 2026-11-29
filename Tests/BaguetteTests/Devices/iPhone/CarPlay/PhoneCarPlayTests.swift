@@ -55,7 +55,7 @@ struct PhoneCarPlayTests {
         given(simulator).session(of: .any).willProduce { _ in current.value }
         given(simulator).connect(.any).willProduce { _ in
             presses.count += 1
-            current.value = phoneAnswers ? .connected : .disconnected
+            current.value = current.value == .connected ? .disconnected : (phoneAnswers ? .connected : .disconnected)
         }
         return simulator
     }
@@ -174,6 +174,37 @@ struct PhoneCarPlayTests {
         try car.reattach()
         #expect(car.isAttached)
         #expect(launches.count == 0)
+    }
+
+    @Test func `should refresh the selected car's session when switching back from another receiver`() throws {
+        let presses = Presses()
+        let simulator = carPlaySimulator(running: true, presses: presses)
+        given(simulator).windows().willReturn([carWindow])
+        let car = carPlay(simulator)
+        try car.reattach()
+        #expect(car.isAttached)
+        #expect(presses.count == 2)
+    }
+
+    @Test func `should wait for the previous car's session to end before switching receivers`() throws {
+        let simulator = MockCarPlaySimulator(), state = SessionState(.connected), pending = Presses()
+        given(simulator).windows().willReturn([carWindow])
+        given(simulator).session(of: .any).willProduce { _ in state.value }
+        given(simulator).connect(.any).willProduce { _ in pending.count = 2 }
+        let car = PhoneCarPlay(phone: "Test iPhone", simulator: simulator, display: MockDisplay(), pause: { _ in
+            pending.count -= 1
+            if pending.count == 0 { state.value = .disconnected }
+        })
+        try car.disconnect()
+        #expect(!car.isAttached)
+    }
+
+    @Test func `should refuse to switch cars when the previous CarPlay session does not end`() {
+        let simulator = MockCarPlaySimulator()
+        given(simulator).windows().willReturn([carWindow])
+        given(simulator).session(of: .any).willReturn(.connected)
+        given(simulator).connect(.any).willReturn(())
+        #expect(throws: (any Error).self) { try carPlay(simulator).disconnect() }
     }
 
     @Test func `should follow the car when its window moves while CarPlay connects`() throws {

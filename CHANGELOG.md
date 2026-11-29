@@ -15,7 +15,7 @@ For releases prior to this changelog, see the
 - **Attach a CarPlay display** and `--display carplay` work on Xcode 27 without Simulator.app: baguette plugs a CarPlay car into the iPhone simulator, touch included. A failed attach says what failed instead of asking for Automation access. → [docs](docs/features/carplay/README.md)
 
 ### Fixed
-- CarPlay Simulator recognizes plain iPhone window titles, follows moving windows while connecting, preserves working sessions on Connect, and explains missing Screen Recording permission. → [docs](docs/features/carplay/README.md)
+- CarPlay Simulator recognizes plain iPhone window titles, follows moving windows while connecting, reconnects the selected phone without restarting the app, and explains missing Screen Recording permission. → [docs](docs/features/carplay/README.md)
 
 ### Added
 - Choose Baguette USB or Apple CarPlay Simulator from the CarPlay rail popover; selection and identity folder are remembered per iPhone. → [docs](docs/features/carplay/README.md)

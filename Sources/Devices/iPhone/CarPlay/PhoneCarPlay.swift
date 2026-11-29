@@ -4,6 +4,7 @@ import Foundation
 enum PhoneCarPlayError: Error, Equatable, LocalizedError {
     case noCar(phone: String)
     case notConnected(phone: String)
+    case notDisconnected(phone: String)
 
     var errorDescription: String? {
         switch self {
@@ -11,6 +12,8 @@ enum PhoneCarPlayError: Error, Equatable, LocalizedError {
             return "CarPlay Simulator didn't show a car for \(phone) — is the phone on the cable and unlocked?"
         case .notConnected(let phone):
             return "\(phone) didn't start CarPlay — unlock it, make sure no other car holds its CarPlay, and try again"
+        case .notDisconnected(let phone):
+            return "\(phone)'s previous CarPlay session didn't disconnect — close that car's connection and try again"
         }
     }
 }
@@ -52,9 +55,17 @@ final class PhoneCarPlay: CarPlay, Sendable {
     func disconnect() throws {
         guard let car, simulator.session(of: car) != .disconnected else { return }
         try simulator.connect(car)
+        for _ in 0..<30 {
+            guard let current = self.car else { return }
+            if simulator.session(of: current) == .disconnected { return }
+            pause(0.5)
+        }
+        throw PhoneCarPlayError.notDisconnected(phone: phone)
     }
 
     func reattach() throws {
+        guard simulator.canCapture else { throw CarPlaySimulatorError.screenRecordingRequired }
+        try disconnect()
         try attach()
     }
 
