@@ -306,7 +306,7 @@ Unchanged, and the one home for the layer diagram and the iOS 26 story (the READ
 ## Architecture               ← 3 layers, MainActor rule, points-not-normalized (~15 lines)
 ## Known limits               ← one line each → design.md
 - Xcode 27 Device Hub shadows the legacy input surface; `baguette heal` repairs it → features/device-hub/design.md
-- A HID target is only a constant some create-service message registered, never computed → features/companion-screens/design.md
+- A HID target is only a constant some create-service message registered, never computed → features/carplay/design.md
 - iPhone Duo: the hinge picks the lit panel; keys go through dtuhidd, not Indigo → features/iphone-duo/design.md
 - CoreMotion only by injection; only apps launched after arming see it → features/motion/design.md
 …

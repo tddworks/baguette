@@ -91,8 +91,8 @@ class ScreensRail {
   /**
    * Re-probe when the page regains focus.
    *
-   * Attaching a display happens in Simulator.app, not here, and there
-   * is no event for it — so the moment you come back to the browser is
+   * A display can be attached outside this page — the CLI, another
+   * page, Simulator.app on an older Xcode — and there is no event for it — so the moment you come back to the browser is
    * the moment to look again. Without this the rail is only ever as
    * fresh as the last page load or the last **Check again** press,
    * which is why an attached display "wasn't there" until a reload.
@@ -337,18 +337,10 @@ class ScreensRail {
   }
 
   /**
-   * Attaching a CarPlay display, as a button plus the manual steps.
+   * Attaching a CarPlay display: a button, then what to do if it fails.
    *
-   * The button is the better path: the menu attaches the display to
-   * whichever simulator window is frontmost, and getting that wrong is
-   * the usual reason doing it by hand appears to do nothing. baguette
-   * raises this device's own window first.
-   *
-   * The steps stay underneath rather than being replaced by the
-   * button, because driving another app's menus needs Automation
-   * permission that may not be granted — and because the answer comes
-   * back as a fresh probe, this can honestly report "still nothing to
-   * stream" instead of claiming success.
+   * The answer comes back as a fresh probe, so this can honestly report
+   * "still nothing to stream" instead of claiming success.
    */
   attachCarPlayControls(entry) {
     const wrap = document.createElement('div');
@@ -363,7 +355,7 @@ class ScreensRail {
     button.addEventListener('click', async () => {
       button.disabled = true;
       button.textContent = 'Attaching…';
-      note.textContent = 'Driving Simulator.app’s I/O menu — this takes a few seconds.';
+      note.textContent = 'Attaching a CarPlay car — this takes a few seconds.';
       let payload = null;
       let failure = null;
       try {
@@ -392,9 +384,8 @@ class ScreensRail {
         return;
       }
       note.textContent =
-        'The menu ran, but there is still no framebuffer to stream. '
-        + 'Check that a CarPlay window opened in Simulator.app — if it did not, '
-        + 'this runtime may not support one.';
+        'CarPlay was attached, but there is nothing to stream yet. '
+        + 'Give it a moment and try again.';
     });
 
     wrap.appendChild(button);
@@ -403,11 +394,7 @@ class ScreensRail {
     const or = document.createElement('p');
     or.className = 'screens-card-note';
     or.style.margin = '11px 0 6px';
-    // The button drives the CarPlay entry specifically, and that is
-    // the entry some runtimes attach nothing for — so the manual path
-    // is not just a fallback for missing permission, it is the one
-    // that offers the resolutions that do work.
-    or.textContent = 'Or by hand — and pick a plain resolution if CarPlay does nothing:';
+    or.textContent = 'If it doesn’t attach:';
     wrap.appendChild(or);
 
     const list = document.createElement('ol');

@@ -170,4 +170,4 @@ These ride the same channels but belong to one feature; their shapes and replies
 - **`key` / `type`** cover US-ASCII only; no IME, dead keys or emoji. Use `paste`.
 - **Pinch needs two fingers.** `touch1-*` routes correctly but `UIPinchGestureRecognizer` treats it as a pan; use `touch2-*` or `pinch`.
 - **Xcode 27's Device Hub** can leave every gesture acking `ok` while landing nowhere. `baguette boot` repairs it; otherwise run `baguette heal`. See [device-hub](features/device-hub/README.md).
-- **CarPlay**: `baguette input --display carplay` and `?display=carplay` on the stream socket target the CarPlay plane. See [companion-screens](features/companion-screens/README.md).
+- **CarPlay**: `baguette input --display carplay` and `?display=carplay` on the stream socket target the CarPlay plane. See [carplay](features/carplay/README.md).

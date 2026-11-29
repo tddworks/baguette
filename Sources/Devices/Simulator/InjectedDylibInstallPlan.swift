@@ -49,6 +49,10 @@ public struct InjectedDylib: Equatable, Sendable {
     /// Never armed device-wide: only the app baguette launches loads it.
     static let defaultsLookups = InjectedDylib(
         name: "DefaultsLookups", environmentOverride: "BAGUETTE_DEFAULTSLOOKUPS_DYLIB")
+    /// Patches the guest's CarPlay app for what the simulator's CarKit
+    /// lacks; armed device-wide by `SimulatorCarConnection`.
+    static let carPlaySupport = InjectedDylib(
+        name: "CarPlaySupport", environmentOverride: "BAGUETTE_CARPLAYSUPPORT_DYLIB")
     /// The programs spawned in the guest, one per Apple subsystem they drive
     /// (docs/features/injected-programs/design.md).
     ///

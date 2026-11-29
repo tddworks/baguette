@@ -127,7 +127,7 @@ final class CoreSimulator: Simulator, @unchecked Sendable {
     }
 
     func externalDisplays() -> any ExternalDisplays {
-        HostExternalDisplays(udid: udid, deviceSetPath: deviceSetPath)
+        SimulatorCarPlay.externalDisplays(of: self, host: host, deviceSetPath: deviceSetPath)
     }
 
     func accessibility() -> any Accessibility {

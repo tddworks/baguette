@@ -202,6 +202,10 @@ let package = Package(
                 // looks up. Same build-and-stage path, same installer, but
                 // handed to one launch rather than armed device-wide.
                 .copy("Baguette/Resources/DefaultsLookups"),
+                // Patches the guest's CarPlay app for the methods the
+                // simulator's CarKit lacks. Same build-and-stage path, same
+                // installer; armed device-wide when CarPlay is attached.
+                .copy("Baguette/Resources/CarPlaySupport"),
                 // The programs spawned in the guest (`simctl spawn`), one per
                 // Apple subsystem they drive: not dylibs but executables.
                 // Same build-and-stage path, same installer

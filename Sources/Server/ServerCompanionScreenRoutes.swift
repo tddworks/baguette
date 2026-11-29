@@ -39,9 +39,9 @@ extension Server {
             }
         }
 
-        // Drives Simulator.app's menus, so it stays browser-only and
-        // out of reach of plugins — a capability that can click another
-        // application's UI is not one to hand out with a manifest line.
+        // Reaches into the guest (and, on an older CoreSimulator, drives
+        // Simulator.app's menus), so it stays browser-only and out of reach
+        // of plugins — not a capability to hand out with a manifest line.
         // Three segments, not `…/companion-screens/carplay`: `udidParam`
         // reads the udid positionally as the second-to-last one.
         for path in Self.deviceRoutes("carplay-display") {
@@ -55,15 +55,8 @@ extension Server {
                 case .refused(let refusal):
                     return Self.refusal(refusal)
                 case .failed(let message):
-                    // The overwhelmingly common cause is macOS refusing the
-                    // Apple event, which is a permission the user grants
-                    // once — so say what to do, not just what broke.
                     return Self.pluginError(
-                        "could not drive Simulator.app: \(message). "
-                            + "Grant Automation + Accessibility access to the terminal "
-                            + "running baguette in System Settings → Privacy & Security.",
-                        status: .internalServerError
-                    )
+                        "could not attach CarPlay: \(message)", status: .internalServerError)
                 }
             }
         }
@@ -86,12 +79,8 @@ extension Server {
     /// Attach (or reattach) this device's CarPlay display, then say what
     /// it can do afterwards.
     ///
-    /// The menu dance is baguette's to drive — it already raises the
-    /// device's own window first, which is the step that goes wrong when
-    /// a person does it by hand with the wrong simulator frontmost. What
-    /// it can't promise is a framebuffer: the click can land and leave
-    /// nothing to stream, so the answer is a fresh bind probe rather
-    /// than `{"ok":true}`.
+    /// Attaching can succeed and still leave nothing to stream, so the
+    /// answer is a fresh bind probe rather than `{"ok":true}`.
     static func reattachCarPlay(
         udid: String, devices: any Devices
     ) -> CarPlayReattachOutcome {
@@ -104,7 +93,7 @@ extension Server {
         do {
             try external.reattachCarPlay()
         } catch {
-            return .failed(String(describing: error))
+            return .failed(error.localizedDescription)
         }
         switch readCompanionScreens(udid: udid, devices: devices) {
         case .ok(let json):   return .ok(json)

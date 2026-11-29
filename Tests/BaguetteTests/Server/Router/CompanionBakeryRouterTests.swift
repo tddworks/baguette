@@ -53,12 +53,12 @@ struct CompanionScreenRouterTests {
         }
     }
 
-    @Test func `should say how to grant access when Simulator.app can't be driven`() async throws {
+    @Test func `should say what failed when CarPlay can't be attached`() async throws {
         try await InProcessServer(devices: Self.host(reattachFails: true)).test { client in
             let response = try await client.send(.post, "/devices/U/carplay-display")
 
             #expect(response.status == .internalServerError)
-            #expect((response.json["error"] as? String)?.contains("Privacy & Security") == true)
+            #expect(response.json["error"] as? String == "could not attach CarPlay: \(RoleFailed().localizedDescription)")
         }
     }
 

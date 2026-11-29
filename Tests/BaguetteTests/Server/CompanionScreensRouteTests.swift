@@ -177,14 +177,14 @@ struct CompanionScreensRouteTests {
         )
     }
 
-    /// Driving another app's menus needs Automation permission the user
-    /// may never have granted. That is a thing to say out loud, not a
-    /// silent no-op — the button would otherwise look broken.
-    @Test func `should say why when the host refuses a CarPlay reattach`() throws {
+    /// A failed attach says what failed in its own words — not a guess
+    /// at a permission, which sent people to System Settings for a
+    /// Simulator.app that Xcode 27 doesn't ship.
+    @Test func `should say why when attaching CarPlay fails`() throws {
         let sim = simulator(carPlayBinds: false, watch: nil)
         let external = MockExternalDisplays()
         given(external).reattachCarPlay()
-            .willThrow(ExternalDisplaysError.enableFailed(status: 1))
+            .willThrow(CarPlayAttachmentError.noCarScreen)
         given(sim).externalDisplays().willReturn(external)
 
         let simulators = MockSimulators()
@@ -197,7 +197,7 @@ struct CompanionScreensRouteTests {
             Issue.record("expected a failure outcome")
             return
         }
-        #expect(message.contains("enableFailed"))
+        #expect(message == "this simulator has no TVOut screen to attach a CarPlay car to")
     }
 
     @Test func `should report an unknown device when reattaching CarPlay on an unknown udid`() {

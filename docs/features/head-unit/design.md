@@ -13,7 +13,7 @@ plays one on the Mac: a real iPhone connects to it and draws CarPlay into its
 window. baguette shows that window in the page's external pane and forwards
 taps and drags back into it. It is the dependable CarPlay path while
 simulator CarPlay is blocked on Xcode 27 —
-see [companion-screens](../companion-screens/design.md#xcode-27-no-simulatorapp-and-carplay-doesnt-come-up).
+see [companion-screens](../carplay/design.md#xcode-27-attaching-carplay-without-simulatorapp).
 
 ## Shape
 
@@ -44,7 +44,11 @@ rail   ─▶ companion-screens.json + "headUnit": {available,title,width,height
 titled `CarPlay Simulator - <iPhone name>` — the title says which phone
 is attached. The standalone app's windows are unambiguous; DeviceHub's
 built-in CarPlay Simulator window belongs to DeviceHub (`com.apple.dt.Devices`)
-alongside its phone windows and is left for later.
+alongside its phone windows and is left for later. DeviceHub offers it
+(right-click → CarPlay Simulator) only on a cabled iPhone; on a simulator
+the item is greyed out — the plug-in says `CarPlay requires a physical
+iPhone.` (Xcode 27.2). Simulator CarPlay is a different route:
+[companion-screens](../carplay/design.md#xcode-27-attaching-carplay-without-simulatorapp).
 
 ## Capturing it
 
@@ -95,4 +99,4 @@ dropped silently, so the rail must report the missing permission.
   an MFi chip, a remote signer, or an accessory key recovered from Carlinkit
   firmware (DiPlay's release APK), and are GPL-3.0 / AGPL-3.0. Apple's
   CarPlay Simulator already plays the car with Apple's own authentication.
-  They can't drive the simulator either — see companion-screens.
+  They can't drive the simulator either — see [carplay](../carplay/design.md).

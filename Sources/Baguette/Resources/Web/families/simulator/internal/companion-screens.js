@@ -29,20 +29,14 @@ const KINDS = [
     // has no reason to tell.
     label: 'External display',
     absentTitle: 'No external display to stream',
-    // Two different situations end up here and the steps have to cover
-    // both, because from the browser they look identical. Either the
-    // device has no CarPlay screen at all, or it has one that is
-    // registered with no framebuffer behind it — an enable whose host
-    // window has since gone. The second is the confusing one: the host
-    // still lists the screen by name, but nothing composites to it and
-    // even `simctl screenshot` times out waiting for surfaces. The
-    // Disabled→CarPlay cycle is what clears it.
+    // baguette attaches the car itself: it describes a CarPlay car to the
+    // simulator, plugs it into the device's TVOut screen and restarts
+    // CarPlay on it. Simulator.app's menu is only the older-Xcode fallback.
     instructions: [
-      'Open Simulator.app and bring this device’s window to the front.',
-      'Choose I/O → External Displays, then any entry — CarPlay, or one of the plain resolutions.',
-      'If it was already set to that entry, pick Disabled first and choose it again — a display left registered without its window has no framebuffer to stream.',
-      'Some runtimes attach the plain resolutions but not CarPlay. If CarPlay does nothing, try one of the others.',
-      'Leave Simulator.app running — it hosts the display. Quitting it detaches the screen, and the pane goes with it.',
+      'Press Attach a CarPlay display. baguette plugs a CarPlay car into this simulator’s TVOut screen and restarts CarPlay on it — this takes a few seconds.',
+      'The simulator has to be a booted iPhone; other devices have no TVOut screen to attach a car to.',
+      'If the pane stays black, press Try again: it ends the CarPlay session and attaches the car afresh.',
+      'On an Xcode older than 27, baguette uses Simulator.app’s I/O → External Displays → CarPlay instead, which needs Automation and Accessibility access for the terminal running baguette.',
     ],
   },
   {
@@ -168,11 +162,11 @@ class CompanionScreens {
    * Whether this says the same thing as another answer.
    *
    * The rail re-probes every time the page regains focus, because
-   * attaching a display happens in another application entirely and
-   * there is no event for it. That makes "did anything change?" a hot
+   * a display can be attached outside the page entirely and there is
+   * no event for it. That makes "did anything change?" a hot
    * path, and answering "no" has to be free: acting on an unchanged
    * answer would close and reopen every pane, tearing down live
-   * streams each time you tab back from Simulator.app.
+   * streams each time you tab back to the browser.
    *
    * Compares what the rail actually renders and streams — the slot's
    * state, the display's size, the watch's identity — so a device

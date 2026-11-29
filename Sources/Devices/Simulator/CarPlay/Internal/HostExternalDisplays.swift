@@ -1,34 +1,20 @@
 import BaguetteDevice
 import Foundation
 
-/// Production `ExternalDisplays` — clicks the host panel only when
-/// CarPlay/TVOut is absent. A Connected Screens hit is enough to skip;
-/// black-framebuffer recovery is a separate panel cycle (Disabled →
-/// CarPlay) invoked explicitly when capture detects a wedge.
+/// Production `ExternalDisplays` — attaches CarPlay only when the panel
+/// says none is attached; recovering a display with nothing drawn behind
+/// it is a separate, unconditional cycle.
 final class HostExternalDisplays: ExternalDisplays, @unchecked Sendable {
     private let panel: any ExternalDisplayPanel
-    private let enumerateIO: () throws -> String
     private let lock = NSLock()
     private var enabledAfterSuccess = false
 
-    init(
-        panel: any ExternalDisplayPanel = SimulatorMenuExternalDisplayPanel(),
-        enumerateIO: @escaping () throws -> String
-    ) {
+    init(panel: any ExternalDisplayPanel) {
         self.panel = panel
-        self.enumerateIO = enumerateIO
-    }
-
-    convenience init(udid: String, deviceSetPath: String? = nil) {
-        self.init(enumerateIO: { try SimctlCapture.enumerate(udid: udid, deviceSetPath: deviceSetPath) })
     }
 
     var isCarPlayConnected: Bool {
-        if let text = try? enumerateIO(),
-            SimctlIOEnumerate.isCarPlayConnected(text)
-        {
-            return true
-        }
+        if panel.hasCarPlay { return true }
         lock.lock()
         defer { lock.unlock() }
         return enabledAfterSuccess

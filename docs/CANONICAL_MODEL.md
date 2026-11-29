@@ -244,6 +244,8 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | re-observe the screen before a `down` and a `move`, never before an `up` | `InputScreenGuard` |
 | the external plane never falls back to a phone-sized surface; CarPlay never streams the phone | `FramebufferSurfacePick` · `StreamDisplayPlan.bind` |
 | CarPlay is never enabled implicitly when `--require-existing-display` asks | `StreamDisplayPlan` |
+| a simulator's CarPlay car is its TVOut screen, never the screen typed CarPlay | `CarDisplay.among` |
+| attaching a car describes it before TVOut is plugged in, starts the session after, and relaunches the dashboard last | `CarPlayAttachment` |
 | Device Hub can shadow the input surface; healing restarts backboardd and kills running apps | `InputSurface` · `DeviceHubAttachment` |
 | an injected capability reaches only apps launched after arming; `DYLD_INSERT_LIBRARIES` is shared, so arming is read-modify-write by dylib name | `Motion` · `Network` · `InjectedDylibs` |
 | injected dylibs install under per-hash paths, so dyld never serves a stale page | `InjectedDylibInstallPlan` |

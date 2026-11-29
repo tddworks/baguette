@@ -404,7 +404,7 @@ GET  /devices/:udid/bezel.png               composite.data
 GET  /devices/:udid/interface.json          appearance + contrast + content size
 POST /devices/:udid/interface               set any subset, answer the result
 GET  /devices/:udid/companion-screens.json   CarPlay display + paired watch
-POST /devices/:udid/carplay-display         attach/reattach CarPlay via Simulator.app
+POST /devices/:udid/carplay-display         attach/reattach a CarPlay car (no Simulator.app)
 GET  /devices/:udid/describe-ui.json        Accessibility.describeAll / describeAt
 POST /devices/:udid/input                   GestureDispatcher (one envelope)
 WS   /devices/:udid/stream?format=…         Stream + GestureDispatcher on the device's GestureQueues lane;
