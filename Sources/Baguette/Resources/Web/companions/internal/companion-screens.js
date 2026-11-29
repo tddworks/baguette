@@ -15,25 +15,22 @@
 //
 // No DOM, no globals: plain payload in, plain values out. What the CarPlay
 // slot says, and how it attaches a car, is `carplay.js`.
-import { CARPLAY_SLOT } from './carplay.js';
+import { carPlaySlot } from './carplay.js';
 
-// Each screen's fixed identity — everything that doesn't depend on
-// what the host currently reports. `absent` is what the user reads
-// when the screen isn't there, and it is the whole point of the
-// entry existing in that case.
-const KINDS = [
-  CARPLAY_SLOT,
-  {
-    id: 'watch',
-    label: 'Apple Watch',
-    absentTitle: 'No paired watch',
-    instructions: [
-      'Create a watch simulator in Xcode → Windows → Devices and Simulators.',
-      'Pair it to this phone: xcrun simctl pair <watch-udid> <this-udid>',
-      'Come back here and reload — a paired watch shows up on its own.',
-    ],
-  },
-];
+// The paired watch's fixed identity — everything that doesn't depend on
+// what the host currently reports. `absent` is what the user reads when it
+// isn't there, and it is the whole point of the entry existing in that case.
+// CarPlay's is `carPlaySlot`, which depends on the device's car.
+const WATCH = {
+  id: 'watch',
+  label: 'Apple Watch',
+  absentTitle: 'No paired watch',
+  instructions: [
+    'Create a watch simulator in Xcode → Windows → Devices and Simulators.',
+    'Pair it to this phone: xcrun simctl pair <watch-udid> <this-udid>',
+    'Come back here and reload — a paired watch shows up on its own.',
+  ],
+};
 
 /**
  * One companion screen, as the rail needs it.
@@ -127,18 +124,24 @@ class CompanionScreen {
 }
 
 class CompanionScreens {
-  /** @param {object|null} payload  `/devices/<udid>/companion-screens.json` */
-  constructor(payload) {
+  /**
+   * @param {object|null} payload  `/devices/<udid>/companion-screens.json`
+   * @param {{car?: 'tvout'|'carplay-simulator', watch?: boolean}} options
+   *   which car the device's CarPlay is shown on, and whether it pairs a watch
+   */
+  constructor(payload, { car = 'tvout', watch = true } = {}) {
     this.payload = payload && typeof payload === 'object' ? payload : {};
+    this.options = { car, watch };
+    this.kinds = [carPlaySlot(car), ...(watch ? [WATCH] : [])];
   }
 
-  static from(payload) {
-    return new CompanionScreens(payload);
+  static from(payload, options) {
+    return new CompanionScreens(payload, options);
   }
 
   /** One entry per kind, always, in a stable order. */
   entries() {
-    return KINDS.map((kind) => new CompanionScreen(kind, this.payload[kind.id]));
+    return this.kinds.map((kind) => new CompanionScreen(kind, this.payload[kind.id]));
   }
 
   /** Just the screens a click could show right now. */

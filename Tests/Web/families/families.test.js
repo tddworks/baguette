@@ -115,9 +115,10 @@ test('should turn a simulator\'s input back to portrait, and give no other famil
   for (const other of [phone, android, mac]) assert.equal(device(other).orientation, undefined);
 });
 
-test('should give a simulator its companion screens, and no other family any', () => {
+test('should give a simulator and a phone on a cable their companion screens, and no other family any', () => {
   assert.equal(typeof device(simulated).companions.mount, 'function');
-  for (const other of [phone, android, mac]) assert.equal(device(other).companions, undefined);
+  assert.equal(typeof device(phone).companions.mount, 'function');
+  for (const other of [android, mac]) assert.equal(device(other).companions, undefined);
 });
 
 test('should turn a simulator through the server, a quarter clockwise each step of its cycle', async () => {

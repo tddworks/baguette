@@ -16,7 +16,7 @@ and how its touches land is [carplay](../carplay/design.md).
 - `?display=carplay` / `--display carplay` → `StreamDisplayPlan` → bind the
   best external framebuffer port.
 - Gestures on the CarPlay plane → [carplay](../carplay/design.md#hid-targets--the-rule).
-- The page's `families/simulator/internal/screens-rail.js` owns the rail and state card, not the streams —
+- The page's `companions/internal/screens-rail.js` owns the rail and state card, not the streams —
   opening a pane calls back into `page/device-page.js`, which owns every
   `StreamSession` on the page.
 

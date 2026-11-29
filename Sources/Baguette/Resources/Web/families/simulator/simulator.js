@@ -2,7 +2,7 @@
 // server lists its simulators.
 import { deviceOf } from '../../device/device.js';
 import { toPortrait } from './internal/portrait.js';
-import { companionScreens } from './internal/companions.js';
+import { companionScreens } from '../../companions/companions.js';
 
 /** `com.apple.CoreSimulator.SimRuntime.iOS-26-4` → `iOS 26.4`. */
 function formatRuntime(raw) {
@@ -26,7 +26,7 @@ export function simulator(listing, { id, devices }) {
       toPortrait,
     },
     /** Its other screens: the CarPlay display and the paired watch, beside it. */
-    companions: { mount: (page) => companionScreens(page) },
+    companions: { mount: (page) => companionScreens(page, { car: 'tvout', watch: true }) },
     /** Its name, runtime and state, from the server's list of simulators. */
     async describe() {
       try {

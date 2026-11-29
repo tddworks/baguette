@@ -4,14 +4,19 @@
 // `companions` role (families/simulator/simulator.js). What it needs of the
 // page is its port: { udid, socketFormat(), refreshToolbarScroll(), rightRails() }.
 
-import { ScreensRail } from './screens-rail.js';
-import { StreamSession } from '../../../stream/stream-session.js';
-import { Transport } from '../../../baguette/transport.js';
-import { Screen } from '../../../baguette/parts/screen.js';
-import { CarPlayFrameRegistry } from '../../../baguette/carplay/frame-registry.js';
-import { CarPlayFrame } from '../../../baguette/carplay/carplay-frame.js';
+import { ScreensRail } from './internal/screens-rail.js';
+import { StreamSession } from '../stream/stream-session.js';
+import { Transport } from '../baguette/transport.js';
+import { Screen } from '../baguette/parts/screen.js';
+import { CarPlayFrameRegistry } from '../baguette/carplay/frame-registry.js';
+import { CarPlayFrame } from '../baguette/carplay/carplay-frame.js';
 
-export function companionScreens(page) {
+/**
+ * @param {object} page  the page's port
+ * @param {{car?: 'tvout'|'carplay-simulator', watch?: boolean}} screens
+ *   the device's car and whether it pairs a watch — its family's answer
+ */
+export function companionScreens(page, screens = {}) {
   let carplaySession = null;
   let carplayScreen = null;
   let carplayFrame = null;  // Baguette._CarPlayFrame mount (brand chrome)
@@ -30,6 +35,7 @@ export function companionScreens(page) {
   function mountScreensRail() {
     screensRail = new ScreensRail({
       udid: page.udid,
+      screens,
       mount: page.rightRails(),
       onOpen: (entry) => openCompanion(entry),
       onClose: (entry) => closeCompanion(entry),

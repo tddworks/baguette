@@ -13,6 +13,9 @@ For releases prior to this changelog, see the
 ### Changed
 - **Attach a CarPlay display** and `--display carplay` work on Xcode 27 without Simulator.app: baguette plugs a CarPlay car into the iPhone simulator, touch included. A failed attach says what failed instead of asking for Automation access. → [docs](docs/features/carplay/README.md)
 
+### Added
+- An iPhone on a cable shows its CarPlay too: its page's **CarPlay** slot (and `--display carplay`) streams and taps Apple's CarPlay Simulator, the car for a real phone. → [docs](docs/features/carplay/README.md)
+
 ---
 
 ## [0.5.2] - 2026-11-27

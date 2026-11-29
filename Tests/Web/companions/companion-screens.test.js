@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CompanionScreens } from '../../../../Sources/Baguette/Resources/Web/families/simulator/internal/companion-screens.js';
+import { CompanionScreens } from '../../../Sources/Baguette/Resources/Web/companions/internal/companion-screens.js';
 
 function entriesFor(payload) {
   const map = {};
@@ -26,6 +26,11 @@ test('should explain how to attach one when no CarPlay car is attached', () => {
   assert.equal(external.status, 'absent');
   assert.ok(!external.canOpen);
   assert.ok(external.instructions.length > 0);
+});
+
+test('should offer only the CarPlay slot to a device that pairs no watch', () => {
+  const ids = CompanionScreens.from({ external: { available: false } }, { watch: false }).entries().map((e) => e.id);
+  assert.deepEqual(ids, ['external']);
 });
 
 test('should offer a booted paired watch ready, labelled with its own name', () => {

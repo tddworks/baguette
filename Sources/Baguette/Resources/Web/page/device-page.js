@@ -184,7 +184,7 @@ export function devicePage() {
     //    Also mounts first so it sits above the plugins rail in the
     //    shared right-edge stack.
     // Its other screens (CarPlay, the paired watch): its family's companions.
-    if (can('displays') && device.companions) {
+    if ((can('carPlay') || can('watchPairing')) && device.companions) {
       companionsUI = device.companions.mount(companionsPort());
       companionsUI.mountScreensRail();
     }

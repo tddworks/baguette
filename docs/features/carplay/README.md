@@ -1,15 +1,21 @@
 ---
-description: Attach a CarPlay car to an iPhone simulator — no Simulator.app, no real iPhone — then watch and drive it in the page's CarPlay pane or from the CLI with --display carplay. Use when testing a CarPlay scene or template.
+description: Show a device's CarPlay on a car — a simulator's TVOut screen, or Apple's CarPlay Simulator for an iPhone on a cable — then watch and drive it in the page's CarPlay pane or with --display carplay. Use when testing a CarPlay scene or template.
 ---
 
 # CarPlay
 
-An iPhone simulator can show CarPlay next to the phone. baguette plugs a
-CarPlay car into the simulator's TVOut screen and starts a CarPlay session; the
-car is a second framebuffer plane on the *same* udid, reached with
-`?display=carplay` (or `--display carplay` on the CLI), with its own touch
-digitizer. Xcode 27 ships no Simulator.app and no simulator CarPlay of its own;
-this needs neither.
+A device's CarPlay shows next to the phone, on a **car**. What plays the car
+depends on the device:
+
+- **An iPhone simulator** — baguette plugs a CarPlay car into the simulator's
+  TVOut screen and starts a CarPlay session. Xcode 27 ships no Simulator.app
+  and no simulator CarPlay of its own; this needs neither.
+- **An iPhone on a cable** — the car is Apple's **CarPlay Simulator**, which
+  connects to the phone by itself. baguette streams the car's screen from its
+  window and taps it with the Mac's mouse.
+
+Either way it's the CarPlay plane on the *same* udid, reached with
+`?display=carplay` (or `--display carplay` on the CLI).
 
 CLI: [`baguette screenshot`](../../commands.md#baguette-screenshot) and
 [`baguette input`](../../commands.md#baguette-input) take `--display phone|carplay`.
@@ -17,7 +23,8 @@ CLI: [`baguette screenshot`](../../commands.md#baguette-screenshot) and
 ## Quick start
 
 In focus mode (`/devices/<udid>`), the **screens rail** on the right offers an
-**CarPlay** slot ([companion screens](../companion-screens/README.md)).
+**CarPlay** slot ([companion screens](../companion-screens/README.md)) — on a
+simulator's page and on a cabled iPhone's.
 With no car attached it shows **Attach a CarPlay display**: press it, wait a few
 seconds, and the CarPlay home screen opens in a pane. Opening a CarPlay stream
 attaches one too. On an Xcode older than 27, baguette uses Simulator.app →
@@ -34,6 +41,20 @@ baguette input --udid <UDID> --display carplay < gestures.jsonl
 
 # require an already attached display, without opening Simulator menus
 baguette input --udid <UDID> --display carplay --require-existing-display < gestures.jsonl
+```
+
+### An iPhone on a cable
+
+1. Install **CarPlay Simulator** (Additional Tools for Xcode, from
+   developer.apple.com/download).
+2. Give the terminal running baguette **Screen Recording** (to show the car) and
+   **Accessibility** (to tap it) in System Settings → Privacy & Security.
+3. Plug the iPhone in and **unlock it**, open its page, press **Attach a
+   CarPlay display**. baguette (re)launches CarPlay Simulator; the car's own
+   home screen opens in the pane — tap its **CarPlay** icon to enter CarPlay.
+
+```sh
+baguette screenshot --udid <PHONE-UDID> --display carplay -o carplay.png
 ```
 
 ## Workflows
@@ -79,6 +100,14 @@ closes; the pane shows the instructions plus the server's verbatim error
 (`noMatchingFramebuffer(carPlay)`).
 
 ## Gotchas
+
+- **A cabled iPhone must be unlocked** while CarPlay Simulator connects; a locked
+  one leaves the car on its own home screen. CarPlay Simulator connects only as it
+  launches, so attaching relaunches it when it has lost the phone.
+- **CarPlay Simulator's window has to stay on screen** — covered is fine,
+  minimised or on another Space is not — and it comes to the front for a moment
+  on every tap. A phone's car takes one finger: pinches, buttons, keys and
+  scrolls answer `{"ok":false}`.
 
 - **Display enumeration respects `--device-set`.** The resolved custom
   directory is passed to `simctl`; an unavailable custom set does not select

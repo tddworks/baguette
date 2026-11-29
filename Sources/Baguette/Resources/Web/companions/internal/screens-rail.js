@@ -1,4 +1,4 @@
-// families/simulator/internal/screens-rail.js — the companion-screens rail in focus mode.
+// companions/internal/screens-rail.js — the companion-screens rail in focus mode.
 //
 // A simulator can drive more than its own glass: a CarPlay external
 // display, and the Apple Watch paired with it. Both used to be a
@@ -57,8 +57,10 @@ class ScreensRail {
    * @param {(entry:object) => void} [opts.onClose]  hide it again
    * @param {(msg:string) => void} [opts.log]
    */
-  constructor({ udid, mount, onOpen, onClose, log }) {
+  constructor({ udid, screens, mount, onOpen, onClose, log }) {
     this.udid = udid;
+    // Which car the device's CarPlay is on, and whether it pairs a watch.
+    this.screenOptions = screens || {};
     this.mount = mount || document.body;
     this.onOpen = onOpen || (() => {});
     this.onClose = onClose || (() => {});
@@ -80,7 +82,7 @@ class ScreensRail {
    */
   async load() {
     this.screens = (await this.probe())
-      ?? CompanionScreens.from(null);
+      ?? CompanionScreens.from(null, this.screenOptions);
     this.render();
     this.restoreRemembered();
     if (!this.focusBound) {
@@ -128,7 +130,7 @@ class ScreensRail {
         { cache: 'no-store' }
       );
       if (!res.ok) return null;
-      return CompanionScreens.from(await res.json());
+      return CompanionScreens.from(await res.json(), this.screenOptions);
     } catch (error) {
       this.log('companion screens unavailable: ' + ((error && error.message) || error));
       return null;
@@ -319,7 +321,7 @@ class ScreensRail {
         // The route answers with the resulting availability, so the rail
         // can tell "attached" from "attached, and still nothing there".
         onAttached: (payload) => {
-          this.screens = CompanionScreens.from(payload);
+          this.screens = CompanionScreens.from(payload, this.screenOptions);
           const now = this.entry('external');
           if (!now || !now.canOpen) return false;
           this.closeCard();
