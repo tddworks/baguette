@@ -16,4 +16,12 @@ protocol CarPlaySimulator: Sendable {
 
     /// Quits CarPlay Simulator.
     func quit() throws
+
+    /// The car's CarPlay session, read off its connection button; nil when
+    /// the car's window shows none.
+    func session(of car: CarPlaySimulatorCar) -> CarPlaySession?
+
+    /// Presses the car's connection button: while disconnected, it starts
+    /// CarPlay on the phone.
+    func connect(_ car: CarPlaySimulatorCar) throws
 }

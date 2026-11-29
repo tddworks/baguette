@@ -5,8 +5,9 @@ import Testing
 @testable import BaguetteDeviceFamilies
 @testable import BaguetteDevice
 
-/// The car's screen as a display plane: bound to the phone's car window,
-/// failing closed without one, touched with one finger through the mouse.
+/// The car's window as a display plane — its screen and its controls: bound
+/// to the phone's car, failing closed without one, touched with one finger
+/// through the mouse.
 @Suite("CarPlaySimulatorDisplay")
 struct CarPlaySimulatorDisplayTests {
 
@@ -21,12 +22,12 @@ struct CarPlaySimulatorDisplayTests {
             phone: "Test iPhone", simulator: simulator, mouse: mouse, screen: { _ in MockScreen() })
     }
 
-    @Test func `should bind the car's screen in points while the phone's car is showing`() throws {
+    @Test func `should bind the car's whole window in points while the phone's car is showing`() throws {
         let binding = try display(windows: [carWindow]).resolve()
 
         #expect(binding == DisplayBinding(
             kind: .carPlay, connectedScreenId: 6758, portName: "CarPlay Simulator",
-            size: Size(width: 740, height: 443)))
+            size: Size(width: 760, height: 708)))
     }
 
     /// Never a phone-sized stand-in: no car, no CarPlay plane.
@@ -42,15 +43,15 @@ struct CarPlaySimulatorDisplayTests {
         given(mouse).perform(.any).willProduce { events.add($0); return true }
 
         let tapped = display(windows: [carWindow], mouse: mouse).input()
-            .tap(at: Point(x: 370, y: 221.5), size: Size(width: 740, height: 443), duration: 0, edge: nil)
+            .tap(at: Point(x: 380, y: 354), size: Size(width: 760, height: 708), duration: 0, edge: nil)
 
         #expect(tapped)
         #expect(events.all == [
-            MouseEvent(.down, at: CGPoint(x: 2923, y: 1128.5)), MouseEvent(.up, at: CGPoint(x: 2923, y: 1128.5)),
+            MouseEvent(.down, at: CGPoint(x: 2923, y: 1199)), MouseEvent(.up, at: CGPoint(x: 2923, y: 1199)),
         ])
     }
 
-    /// The car's own controls are in the window, outside the streamed screen;
+    /// The car's controls are tapped in its window like anything else;
     /// buttons, keys and scrolls are refused rather than dropped.
     @Test func `should refuse buttons, keys and scrolls on the car`() {
         let input = display(windows: [carWindow]).input()

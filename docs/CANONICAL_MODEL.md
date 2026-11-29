@@ -255,8 +255,8 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | a simulator's CarPlay car is its TVOut screen, never the screen typed CarPlay | `TVOutCar.among` |
 | attaching a simulator's car describes it before TVOut is plugged in, starts the session after, and withdraws the description once the dashboard shows; it never kills the CarPlay app or ends a session | `TVOutCarAttachment` |
 | a phone's car is the CarPlay Simulator window titled for that phone, never another phone's | `CarPlaySimulatorCar.pick` |
-| a finger on a phone's CarPlay lands inside the car's screen, mapped against the window's frame now | `CarPlaySimulatorDigitizer` |
-| attaching a phone's car opens CarPlay Simulator and waits for that phone's window; it never clicks into CarPlay for the user | `PhoneCarPlay` |
+| a finger on a phone's CarPlay lands on the car's window, mapped against its frame now | `CarPlaySimulatorDigitizer` |
+| attaching a phone's car opens CarPlay Simulator, waits for that phone's window, and connects its CarPlay session with the car's own connect button; it never taps inside CarPlay for the user | `PhoneCarPlay` |
 | Device Hub can shadow the input surface; healing restarts backboardd and kills running apps | `InputSurface` · `DeviceHubAttachment` |
 | an injected capability reaches only apps launched after arming; `DYLD_INSERT_LIBRARIES` is shared, so arming is read-modify-write by dylib name | `Motion` · `Network` · `InjectedDylibs` |
 | injected dylibs install under per-hash paths, so dyld never serves a stale page | `InjectedDylibInstallPlan` |

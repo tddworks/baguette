@@ -4,9 +4,9 @@ import Mockable
 import Testing
 @testable import BaguetteDeviceFamilies
 
-/// A finger on a phone's CarPlay becomes the Mac's mouse on the car's
-/// screen inside CarPlay Simulator's window: down where it lands, dragged as
-/// it moves, up where it lifts — mapped against the window where it is now.
+/// A finger on a phone's car becomes the Mac's mouse on CarPlay Simulator's
+/// window — the car's screen and its controls: down where it lands, dragged
+/// as it moves, up where it lifts — mapped against the window where it is now.
 @Suite("CarPlaySimulatorDigitizer")
 struct CarPlaySimulatorDigitizerTests {
 
@@ -18,13 +18,13 @@ struct CarPlaySimulatorDigitizerTests {
         return mouse
     }
 
-    @Test func `should press the mouse where a finger lands on the car's screen`() {
+    @Test func `should press the mouse where a finger lands on the car's window`() {
         let events = Events()
         let digitizer = CarPlaySimulatorDigitizer(car: { car }, mouse: recording(events))
 
         #expect(digitizer.report([Contact(x: 0.5, y: 0.5)], touching: true, edge: nil))
 
-        #expect(events.all == [MouseEvent(.down, at: CGPoint(x: 2923, y: 1128.5))])
+        #expect(events.all == [MouseEvent(.down, at: CGPoint(x: 2923, y: 1199))])
     }
 
     @Test func `should drag while the finger moves and lift where it lifts`() {
@@ -36,9 +36,9 @@ struct CarPlaySimulatorDigitizerTests {
         _ = digitizer.report([Contact(x: 1, y: 1)], touching: false, edge: nil)
 
         #expect(events.all == [
-            MouseEvent(.down, at: CGPoint(x: 2553, y: 907)),
-            MouseEvent(.drag, at: CGPoint(x: 3293, y: 907)),
-            MouseEvent(.up, at: CGPoint(x: 3293, y: 1350)),
+            MouseEvent(.down, at: CGPoint(x: 2543, y: 845)),
+            MouseEvent(.drag, at: CGPoint(x: 3303, y: 845)),
+            MouseEvent(.up, at: CGPoint(x: 3303, y: 1553)),
         ])
     }
 
@@ -53,14 +53,14 @@ struct CarPlaySimulatorDigitizerTests {
         #expect(events.all.map(\.kind) == [.down, .up, .down])
     }
 
-    @Test func `should land on the car's screen where the window is now when it has moved`() {
+    @Test func `should land on the car's window where it is now when it has moved`() {
         let events = Events()
         let moved = CarPlaySimulatorCar(number: 6758, frame: CGRect(x: 100, y: 50, width: 760, height: 708))
         let digitizer = CarPlaySimulatorDigitizer(car: { moved }, mouse: recording(events))
 
         _ = digitizer.report([Contact(x: 0, y: 0)], touching: true, edge: nil)
 
-        #expect(events.all == [MouseEvent(.down, at: CGPoint(x: 110, y: 112))])
+        #expect(events.all == [MouseEvent(.down, at: CGPoint(x: 100, y: 50))])
     }
 
     /// A mouse is one pointer: a second finger can't be played.

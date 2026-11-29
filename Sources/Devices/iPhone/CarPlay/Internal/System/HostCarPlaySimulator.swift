@@ -33,6 +33,16 @@ struct HostCarPlaySimulator: CarPlaySimulator {
         NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID)
     }
 
+    func session(of car: CarPlaySimulatorCar) -> CarPlaySession? {
+        CarPlaySimulatorControls.connection(of: car)?.session
+    }
+
+    func connect(_ car: CarPlaySimulatorCar) throws {
+        guard let button = CarPlaySimulatorControls.connection(of: car)?.button,
+            CarPlaySimulatorControls.press(button)
+        else { throw CarPlaySimulatorError.noConnectButton }
+    }
+
     func open() throws {
         guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID) else {
             throw CarPlaySimulatorError.notInstalled
@@ -52,9 +62,15 @@ struct HostCarPlaySimulator: CarPlaySimulator {
 
 enum CarPlaySimulatorError: Error, Equatable, LocalizedError {
     case notInstalled
+    case noConnectButton
 
     var errorDescription: String? {
-        "CarPlay Simulator isn't installed — it comes with Additional Tools for Xcode (developer.apple.com/download/all)"
+        switch self {
+        case .notInstalled:
+            "CarPlay Simulator isn't installed — it comes with Additional Tools for Xcode (developer.apple.com/download/all)"
+        case .noConnectButton:
+            "couldn't press CarPlay Simulator's connect button — grant Accessibility to the terminal running baguette"
+        }
     }
 }
 

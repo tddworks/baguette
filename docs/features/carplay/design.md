@@ -455,10 +455,30 @@ plug-in says `CarPlay requires a physical iPhone.`
 
 The window (760×708 points, the *Standard* configuration) is a toolbar, the
 car's screen, and the car's controls — back, Home, Siri, a rotary knob,
-media keys. The car's screen sits 62 pt from the top, 10 pt from each side
-and 203 pt from the bottom: 740×443 points. Those strips don't scale with
-the window, so the screen is found by inset, against the window's current
-frame.
+media keys. The **whole window is the plane**: streamed as it is and touched
+anywhere, so the car's own controls (connect, Home, the knob) work from the
+pane too. Cropping to the car's screen was tried and dropped — it needed
+measured insets and hid the controls a driver uses.
+
+### Connecting the session
+
+The car's window has its own connection control: a toolbar button whose
+Accessibility description is the session's state — `Disconnected`,
+`Connecting` or `Connected`. Pressing it (`AXPress`) while `Disconnected`
+starts CarPlay on the phone, with no pointer and no focus change; it is the
+phone's counterpart of a simulator's `enableCarPlay:`. A phone that is
+locked lets it go `Connecting` and fall back to `Disconnected` after ~10 s;
+unlocked, it reaches `Connected` within ~3 s and the car's screen shows the
+phone's CarPlay home. Tapping the CarPlay icon on the car's own home does the
+same, but needs the pointer.
+
+So attaching is: (re)launch CarPlay Simulator if it shows no car for the
+phone, wait for the window, press connect if the session is `Disconnected`,
+and wait — bounded — for `Connected`; a session that never connects is
+reported, naming the likely cause (the phone is locked). `isAttached` is a car
+*and* a connected session. The window exposes other named controls too —
+Navigation, Appearance Modes, View Areas, Take Screenshot, Start Recording,
+the knob's arrows — none of them used yet.
 
 ### The domain
 
@@ -467,33 +487,37 @@ with this car:
 
 ```
 iPhone/CarPlay/
-├── PhoneCarPlay ◆                a CarPlay: attach() opens CarPlay Simulator and waits for this phone's car
+├── PhoneCarPlay ◆                a CarPlay: attach() opens CarPlay Simulator, waits for this phone's car,
+│                                 and connects its session
+├── CarPlaySession ◇              the car's CarPlay session: disconnected · connecting · connected
 ├── CarPlaySimulatorCar ◇          its window for one phone — pick(among: [HostWindow], phone:) ·
-│                                 screenFrame (the car's screen, by inset)
+│                                 its frame (the whole window, the plane)
 ├── HostWindow ◇                  a window on this Mac: number · owner · title · frame
 ├── MouseEvent ◇                  down · drag · up at a point on the Mac's screen
-├── CarPlaySimulator ◆            Apple's app — windows() · open()                   @Mockable role
+├── CarPlaySimulator ◆            Apple's app — windows() · open() · quit() · session(of:) · connect(_:)
+│                                                                                   @Mockable role
 ├── Mouse ◆                       the Mac's pointer — perform([MouseEvent]) → Bool   @Mockable role
 └── Internal/
-    ├── CarPlaySimulatorDigitizer ◆   a Digitizer: fingers as fractions → MouseEvents in screenFrame
+    ├── CarPlaySimulatorDigitizer ◆   a Digitizer: fingers as fractions → MouseEvents across the window
     ├── CarPlaySimulatorDisplay ◆     a Display: resolve() → the car's binding · screen() · input()
     └── System/                       HostCarPlaySimulator (NSWorkspace, CGWindowList) ·
+                                      CarPlaySimulatorControls (the window's Accessibility tree) ·
                                       HostMouse (CGEvent) · CarPlaySimulatorScreen (ScreenCaptureKit)
 ```
 
 `DigitizerTouch` — the phone's own gesture-to-finger translation — is reused
 unchanged: only where the fingers go differs. One finger only; a second one
 answers false, as do presses, keys and scrolls (`{"ok":false}`), since a
-mouse is one pointer. The car's own controls are in the window but outside
-the streamed screen.
+mouse is one pointer. The car's own controls are part of the plane and
+tapped like the rest.
 
 Laws, each with one owner:
 
 | Law | Owner |
 | --- | --- |
 | a phone's car is the CarPlay Simulator window titled for **that** phone, never another phone's | `CarPlaySimulatorCar.pick` |
-| a finger lands inside the car's screen, mapped against the window's frame *now* — the user may move it | `CarPlaySimulatorDigitizer` |
-| attaching opens the app and waits for this phone's window; it never clicks into CarPlay for the user | `PhoneCarPlay` |
+| a finger lands on the car's window, mapped against its frame *now* — the user may move it | `CarPlaySimulatorDigitizer` |
+| attaching opens the app, waits for this phone's window and connects its CarPlay session with the car's own connect button; it never taps inside CarPlay for the user | `PhoneCarPlay` |
 
 ### Capturing it
 
@@ -503,9 +527,13 @@ exactly what `Screen.start(onFrame:)` hands the encoders. Two details:
 
 - A command-line process must open its WindowServer connection first
   (`CGMainDisplayID()`), or ScreenCaptureKit asserts `CGS_REQUIRE_INIT`.
-- Size = window frame × `filter.pointPixelScale`, with
-  `captureResolution = .best`. Asking for 2× without them captured the
-  window at 1× into a corner of a 2× buffer.
+- Size = window frame × `filter.pointPixelScale`. Asking for 2× without it
+  captured the window at 1× into a corner of a 2× buffer.
+- Use the completion-handler APIs and bound every wait (5 s), as the Mac
+  family's `ScreenCaptureKitFeed` does, and register an `SCStreamDelegate`:
+  it says why a capture stopped. A process wedged mid-capture — one stuck
+  in an unanswered `await` — blocks every other capture of the same window
+  ("application connection being interrupted") until it exits.
 
 Needs **Screen Recording** for the process running baguette (for a
 terminal inside an IDE, the IDE).
@@ -612,13 +640,8 @@ a separate helper process that loads a user-supplied identity.
 **Without an identity**, what works over USB is Apple's CarPlay Simulator, which
 attaches through Apple's own device connection and authenticates with
 Apple-signed credentials. Capturing its window is the
-[real-iPhone](#a-real-iphone-apples-carplay-simulator-is-the-car) design. To get only the CarPlay
-screen, crop the capture with `SCStreamConfiguration.sourceRect`. The
-screen has no accessibility element. Accessibility gives the toolbar (top
-52 pt) and the knob strip (from 527 pt), and the screen's exact edges come
-from the first frame: rows and columns where most pixels differ from the
-margin colour under the toolbar. Measured: 758×443 at ~27 fps on a 1×
-display.
+[real-iPhone](#a-real-iphone-apples-carplay-simulator-is-the-car) design,
+which streams the whole window, the car's controls included.
 
 ## Known limits, and why
 

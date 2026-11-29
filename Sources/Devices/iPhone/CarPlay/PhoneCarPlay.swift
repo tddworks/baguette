@@ -3,20 +3,23 @@ import Foundation
 
 enum PhoneCarPlayError: Error, Equatable, LocalizedError {
     case noCar(phone: String)
+    case notConnected(phone: String)
 
     var errorDescription: String? {
         switch self {
         case .noCar(let phone):
             return "CarPlay Simulator didn't show a car for \(phone) — is the phone on the cable and unlocked?"
+        case .notConnected(let phone):
+            return "\(phone) didn't start CarPlay — unlock it, make sure no other car holds its CarPlay, and try again"
         }
     }
 }
 
-/// A phone's CarPlay. Its car is Apple's CarPlay Simulator, which connects
-/// to the phone on the cable as it launches: attaching (re)launches it and
-/// waits for the window titled for this phone. It never clicks into CarPlay — the car's
-/// screen is shown as it is, its own home included. See
-/// docs/features/carplay/design.md.
+/// A phone's CarPlay. Its car is Apple's CarPlay Simulator, which finds the
+/// phone on the cable as it launches: attaching (re)launches it when it shows
+/// no car for the phone, waits for the window titled for this phone, and
+/// connects the car's CarPlay session with the car's own connect button. It
+/// never taps inside CarPlay. See docs/features/carplay/design.md.
 final class PhoneCarPlay: CarPlay, Sendable {
     let display: any Display
     private let phone: String
@@ -33,35 +36,51 @@ final class PhoneCarPlay: CarPlay, Sendable {
         self.pause = pause
     }
 
-    var isAttached: Bool { car != nil }
+    /// A car for the phone, with its CarPlay session connected.
+    var isAttached: Bool {
+        guard let car else { return false }
+        return simulator.session(of: car) == .connected
+    }
 
     func attach() throws {
         if isAttached { return }
-        try connect()
+        try startSession(on: car ?? launch())
     }
 
-    /// Relaunches CarPlay Simulator, whatever it shows now.
+    /// Relaunches CarPlay Simulator, whatever it shows now, and connects.
     func reattach() throws {
-        try connect()
+        try startSession(on: launch())
     }
 
     private var car: CarPlaySimulatorCar? {
         CarPlaySimulatorCar.pick(among: simulator.windows(), phone: phone)
     }
 
-    /// CarPlay Simulator connects to the phone only as it launches, so one
-    /// running without the phone's car is relaunched. It shows the phone's
-    /// window within a few seconds; 20 s covers a phone slow to answer.
-    private func connect() throws {
+    /// CarPlay Simulator finds the phone only as it launches, so one running
+    /// without the phone's car is relaunched. It shows the phone's window
+    /// within a few seconds; 20 s covers a phone slow to answer.
+    private func launch() throws -> CarPlaySimulatorCar {
         if simulator.isRunning {
             try simulator.quit()
             for _ in 0..<20 where simulator.isRunning { pause(0.25) }
         }
         try simulator.open()
         for _ in 0..<40 {
-            if car != nil { return }
+            if let car { return car }
             pause(0.5)
         }
         throw PhoneCarPlayError.noCar(phone: phone)
+    }
+
+    /// Presses the car's connect button while the session is disconnected,
+    /// then waits for it. An unlocked phone connects within ~3 s; a locked
+    /// one gives up after ~10 s, so 15 s tells them apart.
+    private func startSession(on car: CarPlaySimulatorCar) throws {
+        if simulator.session(of: car) == .disconnected { try simulator.connect(car) }
+        for _ in 0..<30 {
+            if simulator.session(of: car) == .connected { return }
+            pause(0.5)
+        }
+        throw PhoneCarPlayError.notConnected(phone: phone)
     }
 }

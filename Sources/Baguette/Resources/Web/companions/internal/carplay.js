@@ -34,12 +34,12 @@ const SIMULATOR_CAR = [
   'On an Xcode older than 27, baguette uses Simulator.app’s I/O → External Displays → CarPlay instead, which needs Automation and Accessibility access for the terminal running baguette.',
 ];
 
-// A phone's car is Apple's CarPlay Simulator, which connects to the phone on
-// the cable as it launches; baguette streams the car's screen and clicks into
-// it, and never enters CarPlay for you.
+// A phone's car is Apple's CarPlay Simulator: baguette opens it, connects its
+// CarPlay session with the car's own connect button, and streams and taps its
+// whole window.
 const PHONE_CAR = [
-  'Press Attach a CarPlay display. baguette opens Apple’s CarPlay Simulator, which connects to this iPhone on the cable — this takes a few seconds.',
-  'Keep the iPhone unlocked while it connects: a locked phone leaves the car on its own home screen. Tap the CarPlay icon there to enter CarPlay.',
+  'Press Attach a CarPlay display. baguette opens Apple’s CarPlay Simulator and connects it to this iPhone on the cable — this takes a few seconds.',
+  'Keep the iPhone unlocked while it connects — baguette starts CarPlay with the car’s own connect button, and a locked phone doesn’t answer it.',
   'CarPlay Simulator comes with Additional Tools for Xcode. Its window has to stay on screen (covered is fine, minimised is not).',
   'The terminal running baguette needs Screen Recording (to show the car) and Accessibility (to tap it) in System Settings → Privacy & Security.',
 ];

@@ -2,93 +2,77 @@ import BaguetteDevice
 import CoreGraphics
 import CoreMedia
 import Foundation
-import IOSurface
-import ScreenCaptureKit
+@preconcurrency import ScreenCaptureKit
 
 /// `Screen` on the car: ScreenCaptureKit captures CarPlay Simulator's window
-/// for the phone, cropped to the car's screen, at the display's pixel scale.
-/// Needs Screen Recording permission.
-final class CarPlaySimulatorScreen: NSObject, Screen, SCStreamOutput, @unchecked Sendable {
+/// for the phone, whole, at its display's pixel scale. Needs Screen Recording.
+/// Same shape as the Mac family's `ScreenCaptureKitFeed`.
+final class CarPlaySimulatorScreen: NSObject, Screen, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
     private let car: @Sendable () -> CarPlaySimulatorCar?
+    private let queue = DispatchQueue(label: "baguette.carplay-simulator.capture", qos: .userInteractive)
     private let lock = NSLock()
     private var stream: SCStream?
     private var onFrame: (@Sendable (IOSurface) -> Void)?
-    private let queue = DispatchQueue(label: "baguette.carplay-simulator.capture")
 
     init(car: @escaping @Sendable () -> CarPlaySimulatorCar?) {
         self.car = car
     }
 
     func start(onFrame: @escaping @Sendable (IOSurface) -> Void) throws {
-        // A command-line process opens its window-server connection first,
-        // or ScreenCaptureKit asserts CGS_REQUIRE_INIT.
-        _ = CGMainDisplayID()
+        _ = CGMainDisplayID()  // a command-line process's window-server connection
         guard let car = car() else { throw FramebufferSelectionError.noMatchingFramebuffer(.carPlay) }
-        let window = try Self.blocking { try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false) }
-            .windows.first { $0.windowID == car.number }
-        guard let window else { throw FramebufferSelectionError.noMatchingFramebuffer(.carPlay) }
-
+        let content: SCShareableContent = try wait { done in
+            SCShareableContent.getExcludingDesktopWindows(false, onScreenWindowsOnly: false) { done($0, $1) }
+        }
+        guard let window = content.windows.first(where: { $0.windowID == car.number }) else {
+            throw FramebufferSelectionError.noMatchingFramebuffer(.carPlay)
+        }
         let filter = SCContentFilter(desktopIndependentWindow: window)
-        let scale = CGFloat(filter.pointPixelScale)
-        let crop = car.screenInWindow
-        let configuration = SCStreamConfiguration()
-        configuration.sourceRect = crop
-        configuration.width = Int(crop.width * scale)
-        configuration.height = Int(crop.height * scale)
-        configuration.captureResolution = .best
-        configuration.showsCursor = false
-        configuration.queueDepth = 5
-        configuration.pixelFormat = kCVPixelFormatType_32BGRA
-
-        let stream = SCStream(filter: filter, configuration: configuration, delegate: nil)
+        let scale = Double(filter.pointPixelScale)
+        let config = SCStreamConfiguration()
+        config.width = Int(car.frame.width * scale)
+        config.height = Int(car.frame.height * scale)
+        config.pixelFormat = kCVPixelFormatType_32BGRA
+        config.minimumFrameInterval = CMTime(value: 1, timescale: 60)
+        config.queueDepth = 6
+        config.showsCursor = false
+        let stream = SCStream(filter: filter, configuration: config, delegate: self)
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
-        lock.withLock { self.onFrame = onFrame; self.stream = stream }
-        let started = Unchecked(stream)
-        try Self.blocking { try await started.value.startCapture() }
+        lock.withLock { self.stream = stream; self.onFrame = onFrame }
+        let _: Bool = try wait { done in stream.startCapture { done($0 == nil ? true : nil, $0) } }
     }
 
     func stop() {
-        let stream = lock.withLock { () -> SCStream? in
-            defer { self.stream = nil; self.onFrame = nil }
+        let stream = lock.withLock {
+            defer { self.stream = nil; onFrame = nil }
             return self.stream
         }
-        if let stream {
-            let stopping = Unchecked(stream)
-            try? Self.blocking { try await stopping.value.stopCapture() }
-        }
+        stream?.stopCapture { _ in }
     }
 
     /// Only complete frames: idle and blank ones carry no picture.
-    func stream(_ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer, of type: SCStreamOutputType) {
-        guard type == .screen,
-            let info = (CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]])?.first,
+    func stream(_ stream: SCStream, didOutputSampleBuffer buffer: CMSampleBuffer, of type: SCStreamOutputType) {
+        guard type == .screen, let onFrame = lock.withLock({ onFrame }),
+            let info = (CMSampleBufferGetSampleAttachmentsArray(buffer, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]])?.first,
             (info[.status] as? Int) == SCFrameStatus.complete.rawValue,
-            let pixels = CMSampleBufferGetImageBuffer(sample),
-            let surface = CVPixelBufferGetIOSurface(pixels)?.takeUnretainedValue()
+            let surface = CMSampleBufferGetImageBuffer(buffer).flatMap({ CVPixelBufferGetIOSurface($0)?.takeUnretainedValue() })
         else { return }
-        lock.withLock { onFrame }?(surface as IOSurface)
+        onFrame(unsafeDowncast(surface, to: IOSurface.self))
     }
 
-    private static func blocking<T>(_ work: @escaping @Sendable () async throws -> T) throws -> T {
+    func stream(_ stream: SCStream, didStopWithError error: any Error) {
+        log("[carplay] CarPlay Simulator capture ended: \(error.localizedDescription)")
+    }
+
+    /// ScreenCaptureKit answers on a queue of its own; `Screen.start` waits. Five seconds at most.
+    private func wait<T>(_ ask: (@escaping @Sendable (T?, (any Error)?) -> Void) -> Void) throws -> T {
         let done = DispatchSemaphore(value: 0)
-        let result = Outcome<T>()
-        Task.detached {
-            do { result.value = .success(try await work()) } catch { result.value = .failure(error) }
-            done.signal()
+        nonisolated(unsafe) var answer: (T?, (any Error)?) = (nil, nil)
+        ask { value, error in answer = (value, error); done.signal() }
+        guard done.wait(timeout: .now() + 5) == .success else {
+            throw CocoaError(.executableLoad, userInfo: [NSLocalizedDescriptionKey: "ScreenCaptureKit didn't answer in 5 s"])
         }
-        done.wait()
-        return try result.value!.get()
+        if let value = answer.0 { return value }
+        throw answer.1 ?? CocoaError(.userCancelled)
     }
-}
-
-/// ScreenCaptureKit's stream crosses into the async call it is driven by;
-/// it is used by one call at a time.
-private struct Unchecked<T>: @unchecked Sendable {
-    let value: T
-    init(_ value: T) { self.value = value }
-}
-
-/// Written before the semaphore is signalled, read after it is waited on.
-private final class Outcome<T>: @unchecked Sendable {
-    var value: Result<T, Error>?
 }

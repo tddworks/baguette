@@ -12,7 +12,7 @@ depends on the device:
   and no simulator CarPlay of its own; this needs neither.
 - **An iPhone on a cable** — the car is Apple's **CarPlay Simulator**, which
   connects to the phone by itself. baguette streams the car's screen from its
-  window and taps it with the Mac's mouse.
+  window — the car's screen and its controls — and taps it with the Mac's mouse.
 
 Either way it's the CarPlay plane on the *same* udid, reached with
 `?display=carplay` (or `--display carplay` on the CLI).
@@ -50,8 +50,9 @@ baguette input --udid <UDID> --display carplay --require-existing-display < gest
 2. Give the terminal running baguette **Screen Recording** (to show the car) and
    **Accessibility** (to tap it) in System Settings → Privacy & Security.
 3. Plug the iPhone in and **unlock it**, open its page, press **Attach a
-   CarPlay display**. baguette (re)launches CarPlay Simulator; the car's own
-   home screen opens in the pane — tap its **CarPlay** icon to enter CarPlay.
+   CarPlay display**. baguette (re)launches CarPlay Simulator, presses the
+   car's connect button, and the pane opens on the phone's CarPlay — the whole
+   CarPlay Simulator window, so the car's own controls work from the pane too.
 
 ```sh
 baguette screenshot --udid <PHONE-UDID> --display carplay -o carplay.png
@@ -101,8 +102,9 @@ closes; the pane shows the instructions plus the server's verbatim error
 
 ## Gotchas
 
-- **A cabled iPhone must be unlocked** while CarPlay Simulator connects; a locked
-  one leaves the car on its own home screen. CarPlay Simulator connects only as it
+- **A cabled iPhone must be unlocked** while CarPlay connects; a locked one
+  doesn't answer the car's connect button, and attaching says so. Another car
+  holding the phone's CarPlay (a wireless one) blocks it the same way. CarPlay Simulator connects only as it
   launches, so attaching relaunches it when it has lost the phone.
 - **CarPlay Simulator's window has to stay on screen** — covered is fine,
   minimised or on another Space is not — and it comes to the front for a moment

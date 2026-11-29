@@ -2,8 +2,8 @@ import BaguetteDevice
 import CoreGraphics
 import Foundation
 
-/// A `Digitizer` played by the Mac's mouse on the car's screen in CarPlay
-/// Simulator's window — so `DigitizerTouch` turns gestures into fingers
+/// A `Digitizer` played by the Mac's mouse on CarPlay Simulator's window
+/// for the phone — so `DigitizerTouch` turns gestures into fingers
 /// here exactly as it does for the phone's own glass. One finger only: a
 /// mouse is one pointer.
 final class CarPlaySimulatorDigitizer: Digitizer, @unchecked Sendable {
@@ -19,7 +19,7 @@ final class CarPlaySimulatorDigitizer: Digitizer, @unchecked Sendable {
     }
 
     func report(_ contacts: [Contact], touching: Bool, edge: DeviceEdge?) -> Bool {
-        guard contacts.count == 1, let finger = contacts.first, let screen = car()?.screenFrame else {
+        guard contacts.count == 1, let finger = contacts.first, let screen = car()?.frame else {
             return false
         }
         let point = CGPoint(x: screen.minX + finger.x * screen.width, y: screen.minY + finger.y * screen.height)

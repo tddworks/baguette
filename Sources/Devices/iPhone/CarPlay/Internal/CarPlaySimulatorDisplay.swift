@@ -1,9 +1,9 @@
 import BaguetteDevice
 import Foundation
 
-/// The `carPlay` plane of a phone: the car's screen in CarPlay Simulator's
-/// window for it — streamed from that window, touched through the Mac's
-/// mouse. No car, no plane: it fails closed.
+/// The `carPlay` plane of a phone: CarPlay Simulator's window for it — the
+/// car's screen and controls — streamed from that window, touched through the
+/// Mac's mouse. No car, no plane: it fails closed.
 struct CarPlaySimulatorDisplay: Display {
     let kind = DisplayKind.carPlay
     private let phone: String
@@ -21,12 +21,12 @@ struct CarPlaySimulatorDisplay: Display {
         self.makeScreen = screen
     }
 
-    /// The car's screen, in points — what wire coordinates are measured in.
+    /// The car's window, in points — what wire coordinates are measured in.
     func resolve() throws -> DisplayBinding {
         guard let car = car() else { throw FramebufferSelectionError.noMatchingFramebuffer(.carPlay) }
         return DisplayBinding(
             kind: .carPlay, connectedScreenId: car.number, portName: CarPlaySimulatorCar.owner,
-            size: Size(width: Double(car.screenFrame.width), height: Double(car.screenFrame.height)))
+            size: Size(width: Double(car.frame.width), height: Double(car.frame.height)))
     }
 
     func screen() -> any Screen { makeScreen(car) }
