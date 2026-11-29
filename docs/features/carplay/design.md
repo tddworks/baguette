@@ -9,7 +9,7 @@ what's behind it. Code: `Sources/Devices/Simulator/CarPlay/`, the guest
 patch in `Injected/CarPlaySupport/`.
 
 
-## The domain: one CarPlay, two cars
+## The domain: one CarPlay, family-specific cars
 
 A device's **CarPlay** is one ability, `carPlay` → `CarPlay`: `isAttached`,
 `attach()`, `reattach()`, and `display` — the car's screen and touch, the
@@ -20,8 +20,8 @@ and only what plays the car differs by family:
 CarPlay ◆ (Device/Abilities/CarPlay)        isAttached · attach() · reattach() · display: Display
 ├── Simulator/CarPlay — SimulatorCarPlay     the car is the TVOut screen: TVOutCar ◇,
 │                                            TVOutCarAttachment ◆ (the order), CarConnection ◆ (the calls)
-└── iPhone/CarPlay    — PhoneCarPlay          the car is Apple's CarPlay Simulator window for the
-                                             phone: CarPlaySimulatorCar ◇, CarPlaySimulator ◆, Mouse ◆
+└── iPhone/CarPlay    — PhoneCarPlay          Apple's CarPlay Simulator window and its mouse
+                     — ReceiverCarPlay       Baguette's native car: ReceivingCar ◆, NativeCarReceiver
 ```
 
 The wire, the CLI and the page don't know which: `--display carplay`,
@@ -624,10 +624,12 @@ shared publicly. Apple can revoke it in any iOS update, and it can't be
 redistributed. baguette doesn't fetch or ship it; whoever runs the
 receiver supplies their own and keeps it out of the repo.
 
-**USB doesn't avoid this.** Wired CarPlay runs the same iAP2 challenge over
-the cable, and the car's port must act as a USB *device* while the phone
-acts as host. A Mac's ports are host-only, which is why PlayPort supports
-only wireless, and why DiPlay's wired mode runs only on Android car stereos.
+**USB still authenticates, but Mac port roles do not rule it out.** The
+native receiver tested on 2026-11-29 opens `com.apple.carkit.service` through
+lockdown/usbmuxd, with the trusted Mac's TLS identity. iAP2 travels inside
+that service; the phone's NCM network carries the receiving session. This
+corrects the earlier assumption that a Mac needed a USB device-mode port.
+PlayPort's wireless-only implementation did not establish that limitation.
 
 The protocol side would port. CryptoKit, CommonCrypto and attaswift/BigInt
 reproduced PlayPort's X25519, Ed25519, HKDF-SHA512, ChaCha20-Poly1305,
@@ -665,3 +667,53 @@ which streams the whole window, the car's controls included.
 - **CarPlay streams MJPEG regardless of the format picker.** It is a mostly
   static screen and H.264 starves without an IDR cadence the guest
   doesn't produce; MJPEG paints the first seed and holds it.
+
+## Baguette as a physical iPhone's car (native USB)
+
+The native receiver lives entirely in the iPhone family, behind the existing
+`CarPlay` / `Display` / `Screen` and `Digitizer` roles. Its implementation does
+not load or execute HomePlay. The external USB/TLS calls are dynamically bound
+to the user's libimobiledevice; Baguette implements the accessory link,
+authentication, pairing, encrypted control, video framing and HID messages.
+
+The native route is explicit: `BAGUETTE_CARPLAY_RECEIVER=native`, with
+`BAGUETTE_CARPLAY_IDENTITY_DIR` pointing to user-supplied identity files.
+Listing a device never loads the key or opens the accessory service.
+`ReceivingCars` shares a car across fresh device lookups; `SharedScreen`
+shares its video across viewers. A display without a decoded picture fails
+closed, and two contacts are refused rather than reduced to one.
+
+On 2026-11-29 an explicitly selected, USB-attached **iPhone 13 Pro Max** accepted
+Baguette's identification, certificate and challenge response in **0.85 s**.
+After the user accepted its CarPlay prompt, a native session completed
+pair-setup, pair-verify, auth-setup, session/stream SETUP and RECORD; the first
+**1280×720 H.264 picture decoded in 1.66 s**. These are measured runs, not timing
+guarantees. Opt-in tests are in `NativeCarReceiverTests` and
+`HostAccessoryBytesTests`; their phone and identity directory come from
+`BAGUETTE_CARPLAY_TEST_PHONE` / `BAGUETTE_CARPLAY_IDENTITY_DIR`. Set
+`BAGUETTE_CARPLAY_TEST_VIDEO=1` only for the picture test.
+
+Protocol details that matter:
+
+- iAP2's phone challenge is already a SHA-256 digest. P-256 signing must not
+  hash it again; the wire signature is fixed-width `r || s`.
+- An empty link ACK is nine bytes, with no payload checksum. Control messages
+  can span link packets. A zero retransmission timeout stays disabled.
+- The car's Bonjour identity and its iAP2 start-session invitation must agree.
+  The receiving listener binds the selected phone's NCM address, not a network
+  belonging to another connected iPhone.
+- Pair-verify's final response is cleartext; encrypted control starts after
+  that response. The read/write key names are from the controller's viewpoint.
+- Video packets authenticate their complete 128-byte headers. Configuration
+  packets do not advance the picture nonce; a failed tag closes the parser.
+- Event-channel replies are HTTP responses, not incoming control commands.
+
+The first receiver advertises H.264 and touch. It does not advertise audio or
+HEVC. Wireless bootstrap and audio remain separate work; the simulator's TVOut
+path is unchanged.
+
+The native browser pipeline was also exercised end to end: **143 JPEG frames
+in five seconds**, a tap switching the app grid to the dashboard, and a swipe
+to the next app page during an eight-second stream. JPEG delivery counts are
+not a video-rate guarantee: unchanged pictures are suppressed by the existing
+stream pipeline.

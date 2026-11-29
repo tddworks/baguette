@@ -1,5 +1,5 @@
 ---
-description: Show a device's CarPlay on a car — a simulator's TVOut screen, or Apple's CarPlay Simulator for an iPhone on a cable — then watch and drive it in the page's CarPlay pane or with --display carplay. Use when testing a CarPlay scene or template.
+description: Show and drive CarPlay in the browser or with --display carplay. Physical iPhones can use Baguette as a native USB car with a user-supplied accessory identity, or Apple’s CarPlay Simulator.
 ---
 
 # CarPlay
@@ -10,7 +10,7 @@ depends on the device:
 - **An iPhone simulator** — baguette plugs a CarPlay car into the simulator's
   TVOut screen and starts a CarPlay session. Xcode 27 ships no Simulator.app
   and no simulator CarPlay of its own; this needs neither.
-- **An iPhone on a cable** — the car is Apple's **CarPlay Simulator**, which
+- **An iPhone on a cable** — by default its car is Apple's **CarPlay Simulator**, which
   connects to the phone by itself. baguette streams the car's screen from its
   window — the car's screen and its controls — and taps it with the Mac's mouse.
 
@@ -57,6 +57,31 @@ baguette input --udid <UDID> --display carplay --require-existing-display < gest
 ```sh
 baguette screenshot --udid <PHONE-UDID> --display carplay -o carplay.png
 ```
+
+### Baguette as the car (native USB receiver)
+
+Install `libimobiledevice` (`brew install libimobiledevice`), connect the
+selected iPhone with a data cable, unlock it, and allow its CarPlay prompt.
+Supply your existing `identity.pk8` and `certificate.p7b` directory:
+
+```sh
+export BAGUETTE_CARPLAY_RECEIVER=native
+export BAGUETTE_CARPLAY_IDENTITY_DIR=/absolute/path/to/offline-mfi
+baguette screenshot --udid <PHONE-UDID> --display carplay -o carplay.png
+baguette serve
+```
+
+The page's CarPlay pane and `baguette input --display carplay` use this same
+receiver. Baguette authenticates as the car, receives the phone's H.264 video,
+and sends touch through the CarPlay session. The receiver binds to the
+selected phone's USB network. Repeated device lookups share its car.
+
+The first screenshot can catch CarPlay’s startup animation; the live pane
+continues to the app grid.
+
+The initial native receiver supports USB, a 1280×720 display and one finger.
+Audio and Bluetooth/Wi-Fi bootstrap are not implemented. Without the native
+selection, the existing Apple CarPlay Simulator route is used.
 
 ## Workflows
 

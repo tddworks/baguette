@@ -14,6 +14,7 @@ final class CoreDevicePhones: Devices, @unchecked Sendable {
     private var listing: RecentListing<PhysicalPhone>!
     /// A phone streams its screen to one receiver, so its viewers share one.
     private let screens = SharedScreens()
+    private let receivingCars = ReceivingCars()
 
     init(
         devicectl: Devicectl = Devicectl(),
@@ -27,7 +28,7 @@ final class CoreDevicePhones: Devices, @unchecked Sendable {
     }
 
     var all: [any Device] {
-        listing.items.map { CoreDevicePhone($0, devicectl: devicectl, screens: screens, coreDevice: coreDevice) }
+        listing.items.map { CoreDevicePhone($0, devicectl: devicectl, screens: screens, coreDevice: coreDevice, receivingCars: receivingCars) }
     }
 
     func find(id: DeviceID) throws -> (any Device)? {
@@ -60,14 +61,20 @@ struct CoreDevicePhone: Device {
     private let screenRoute: PhoneScreenRoute
     private let screens: SharedScreens
     private let coreDevice: CoreDeviceAccess
+    private let carPlayRoute: CarPlayRoute
+    private let receivingCars: ReceivingCars
 
     init(_ phone: PhysicalPhone, devicectl: Devicectl, screens: SharedScreens = SharedScreens(),
          screenRoute: PhoneScreenRoute = PhoneScreenRoute(environment: ProcessInfo.processInfo.environment),
-         coreDevice: CoreDeviceAccess = .absent) {
+         coreDevice: CoreDeviceAccess = .absent,
+         carPlayRoute: CarPlayRoute = CarPlayRoute(environment: ProcessInfo.processInfo.environment),
+         receivingCars: ReceivingCars = ReceivingCars()) {
         self.phone = phone
         self.devicectl = devicectl
         self.screens = screens
         self.screenRoute = screenRoute
+        self.carPlayRoute = carPlayRoute
+        self.receivingCars = receivingCars
         self.coreDevice = coreDevice
     }
 
@@ -107,17 +114,23 @@ struct CoreDevicePhone: Device {
             abilities.register(.accessibility) { RemoteAXAccessibility(identifier: identifier, tunnel: tunnel) }
         }
         abilities.register(.pasteboard) { DevicectlPasteboard(udid: udid, devicectl: devicectl) }
-        // An iPhone's car is Apple's CarPlay Simulator, which connects to the
-        // phone on the cable by itself. An iPad doesn't do CarPlay.
+        // An iPhone's car is either its native receiver or Apple's CarPlay
+        // Simulator, chosen within this family. An iPad doesn't do CarPlay.
         if phone.productType.hasPrefix("iPhone") {
-            let name = phone.name
-            abilities.register(.carPlay) {
-                let simulator = HostCarPlaySimulator()
-                return PhoneCarPlay(
-                    phone: name, simulator: simulator,
-                    display: CarPlaySimulatorDisplay(
-                        phone: name, simulator: simulator, mouse: HostMouse(),
-                        screen: { CarPlaySimulatorScreen(car: $0) }))
+            switch carPlayRoute {
+            case .native(let directory):
+                let cars = receivingCars
+                abilities.register(.carPlay) { cars.car(phone: udid, directory: directory) }
+            case .simulator:
+                let name = phone.name
+                abilities.register(.carPlay) {
+                    let simulator = HostCarPlaySimulator()
+                    return PhoneCarPlay(
+                        phone: name, simulator: simulator,
+                        display: CarPlaySimulatorDisplay(
+                            phone: name, simulator: simulator, mouse: HostMouse(),
+                            screen: { CarPlaySimulatorScreen(car: $0) }))
+                }
             }
         }
         return abilities

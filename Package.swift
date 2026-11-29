@@ -118,6 +118,7 @@ let package = Package(
             dependencies: [
                 "BaguetteDevice",
                 "WebRTCKit",
+                .product(name: "NIOSSL", package: "swift-nio-ssl"),
                 .product(name: "Mockable", package: "Mockable"),
             ],
             path: "Sources/Devices",
