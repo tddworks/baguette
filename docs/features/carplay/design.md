@@ -314,20 +314,42 @@ Three facts, each found in the guest:
 3. **CarPlay's session comes from CoreSimulator.**
    `-[SimDevice enableCarPlay:error:]` (CoreSimulator, not SimulatorKit;
    callable from a command-line process) launches the guest's CarPlay app
-   and connects `com.apple.CarPlayApp.session`; `NO` ends it. The CarPlay
-   app builds its `CARSession` from the car display it finds **at launch**:
-   one already running when TVOut turns car stays at `Session not yet
-   available`, so it is restarted after the hotplug.
+   and connects `com.apple.CarPlayApp.session`. Starting a session that is
+   running is harmless; **ending one that isn't poisons the guest's
+   bridge**: `enableCarPlay:NO` fails, and from then on every request, a
+   start included, fails with `EINVAL` "CarPlayServices controller already
+   inactive when inactive state requested" until the bridge
+   (`com.apple.CoreSimulator.bridge`) restarts. Restarting the bridge under
+   a live session in turn sends carkitd into a connect/disconnect loop
+   (~800 session updates a second, then a crash). So baguette only ever
+   starts a session.
 
 Then the dashboard dies on `-[CARSession appearancePreference]`
 (unrecognized selector, from `-[DBEnvironmentConfiguration
 effectiveVehicleAppearancePreference]` while drawing the wallpaper): the
 simulator's CarKit lacks it. CarPlayTemplateUIHost likewise asks
 `CPSTemplateInstance` for `vehicleSupportsDestinationSharing`.
-`Injected/CarPlaySupport` adds both where missing (→ `0`, → `NO`) on
-`_dyld_register_func_for_add_image`; it is armed in the device's launchd
-`DYLD_INSERT_LIBRARIES` (merged by `InjectedDylibs`) and is a no-op in
-every other process.
+`Injected/CarPlaySupport` adds both where missing (→ `0`, → `NO`). It is
+armed in the device's launchd `DYLD_INSERT_LIBRARIES` (merged by
+`InjectedDylibs`), so every process in the guest loads it, and two rules
+came from breaking a simulator:
+
+- **Outside `CarPlay` and `CarPlayTemplateUIHost` it returns at once**
+  (`getprogname()`), before touching the runtime. A version that called
+  `objc_getClass` from an `objc_addLoadImageFunc` callback — which holds the
+  runtime lock — aborted every new process in the guest.
+- **Inside them it `dlopen`s CarKit and CarPlaySupport first**, then adds
+  the methods. `dlopen` returns once their classes are registered; dyld's
+  add-image callback alone sometimes ran before that, found no class and
+  patched nothing. It logs `added -[CARSession appearancePreference]` under
+  `com.tddworks.baguette.carplay`.
+
+The CarPlay app isn't running until a session starts, so arming the patch
+before the session is enough: every instance carries it, and nothing is
+ever restarted. Restarting it (`launchctl kickstart -k`) was worse than
+useless — a CarPlay app blocked on carkitd misses the SIGTERM, launchd
+SIGKILLs it (`XPC_EXIT_REASON_SIGTERM_TIMEOUT`), and macOS shows the user
+"CarPlay quit unexpectedly".
 
 ### The order, and where each step lives
 
@@ -340,15 +362,15 @@ outside call, played by `System/SimulatorCarConnection` and
 | Find the car | `simctl io enumerate` → `CarDisplay.among` (the TVOut screen) | no TVOut, no car |
 | Describe it | write `extended_display.plist` (`CarDisplay.description`) | must exist before the hotplug |
 | Build its digitizer | `IndigoHIDMessageToCreateCarPlayService(1)` | touches need the service |
+| Arm the patch | `CarPlaySupport.dylib` into the launchd `DYLD_INSERT_LIBRARIES` | the session launches the CarPlay app |
 | Replug TVOut | `simctl io <udid> screenConfig --display=2 power off`, then `on` | only the hotplug reads the file |
 | Start the session | `-[SimDevice enableCarPlay:YES]` | needs the car display |
-| Relaunch the dashboard | arm `CarPlaySupport.dylib`, `launchctl kickstart -k user/foreground/com.apple.CarPlayApp` | builds its session at launch |
 | Let it draw | 3 s | the first frame lags; a screenshot sooner is black |
 
 "Attached" is the description present **and** TVOut powered
 (`screenProperties.powerState`): `enumerate` lists TVOut whether it is on
-or not, so it can't say. Reattaching ends the session first, then runs
-the same steps. Capture needs nothing new: the framebuffer binder finds
+or not, so it can't say. Reattaching runs the same steps; it never ends
+the session. Capture needs nothing new: the framebuffer binder finds
 the car's surface once TVOut is on, and `IndigoHIDTouchTarget.carPlay`
 reaches its digitizer. A CoreSimulator without `enableCarPlay:error:`
 falls back to Simulator.app's menu.
@@ -375,7 +397,7 @@ falls back to Simulator.app's menu.
   the runtime has no AirPlay sender.
 - **An injected stand-in `CARSession`** driven into
   `sessionDidConnect:` builds DashBoard's scenes on a forced car display,
-  and still draws nothing without the file and the relaunch above.
+  and still draws nothing without the file above.
 - **Screen 2 lit without the file.** backboardd clones the phone onto it
   and the frame stays black on Xcode 27.0 — the "no external screen
   renders" of the first investigation was this, not a capture limit.
@@ -468,8 +490,8 @@ display.
   this side — but it does mean CarPlay's *brand chrome* (the
   `carplay-frames/` registry) may be dressing a screen that isn't
   CarPlay.
-- **Attaching restarts the guest's CarPlay app** and replugs TVOut, so
-  it ends whatever CarPlay was showing, and the device's launchd keeps
+- **Attaching replugs TVOut**, so CarPlay reconnects to the car, and the
+  device's launchd keeps
   `CarPlaySupport.dylib` in `DYLD_INSERT_LIBRARIES` until it reboots. Only
   an iPhone has a TVOut screen to be a car. See
   [Xcode 27](#xcode-27-attaching-carplay-without-simulatorapp).

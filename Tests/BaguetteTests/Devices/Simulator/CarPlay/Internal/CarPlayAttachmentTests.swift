@@ -5,9 +5,8 @@ import Testing
 @testable import BaguetteDevice
 
 /// Attaching a CarPlay car to a simulator without Simulator.app: the car is
-/// described to the guest before TVOut is plugged in, the session starts
-/// once the car display exists, and the dashboard is relaunched last so it
-/// finds both.
+/// described and the guest patched before TVOut is plugged in, and the
+/// session starts once the car display exists.
 @Suite("CarPlayAttachment")
 struct CarPlayAttachmentTests {
 
@@ -25,12 +24,16 @@ struct CarPlayAttachmentTests {
         given(connection).describe(.any).willProduce { steps.add("describe \($0.screenId)") }
         given(connection).buildDigitizer().willProduce { steps.add("digitizer") }
         given(connection).power(.any, on: .any).willProduce { car, on in steps.add("power \(car.screenId) \(on ? "on" : "off")") }
-        given(connection).session(active: .any).willProduce { steps.add("session \($0 ? "on" : "off")") }
-        given(connection).relaunchDashboard().willProduce { steps.add("dashboard") }
+        given(connection).startSession().willProduce { steps.add("session on") }
+        given(connection).patchDashboard().willProduce { steps.add("patch") }
         return connection
     }
 
-    @Test func `should plug in a described car before starting the session and relaunch the dashboard last`() throws {
+    /// Starting the session launches the CarPlay app, which dies at once
+    /// unpatched — and macOS shows a crash dialog for every death.
+    /// Nothing is ever killed: restarting a CarPlay app that is waiting on
+    /// carkitd ends in a SIGKILL, which macOS reports as a crash dialog.
+    @Test func `should plug in a described and patched car, then start the session`() throws {
         let steps = Steps()
         let attachment = CarPlayAttachment(
             connection: recording(steps), fallback: MockExternalDisplayPanel(), pause: { _ in })
@@ -38,13 +41,13 @@ struct CarPlayAttachmentTests {
         try attachment.enableCarPlay()
 
         #expect(steps.all == [
-            "describe 2", "digitizer", "power 2 off", "power 2 on", "session on", "dashboard",
+            "describe 2", "digitizer", "patch", "power 2 off", "power 2 on", "session on",
         ])
     }
 
-    /// A relaunched dashboard takes a moment to draw its first frame; a
-    /// screenshot taken the instant attaching returns is black.
-    @Test func `should give the relaunched dashboard time to draw before the car counts as attached`() throws {
+    /// The dashboard takes a moment to draw its first frame; a screenshot
+    /// taken the instant attaching returns is black.
+    @Test func `should give the dashboard time to draw before the car counts as attached`() throws {
         let steps = Steps()
         let attachment = CarPlayAttachment(
             connection: recording(steps), fallback: MockExternalDisplayPanel(),
@@ -52,10 +55,14 @@ struct CarPlayAttachmentTests {
 
         try attachment.enableCarPlay()
 
-        #expect(steps.all.suffix(2) == ["dashboard", "pause 3.0"])
+        #expect(steps.all.suffix(2) == ["session on", "pause 3.0"])
     }
 
-    @Test func `should end the running session first when reattaching the car`() throws {
+    /// Asking the guest's bridge to end a session that isn't running
+    /// poisons it: it then answers every request, even a start, with
+    /// "CarPlayServices controller already inactive". Reattaching never
+    /// ends the session — starting one that is on is harmless.
+    @Test func `should reattach the car without ever ending the CarPlay session`() throws {
         let steps = Steps()
         let attachment = CarPlayAttachment(
             connection: recording(steps), fallback: MockExternalDisplayPanel(), pause: { _ in })
@@ -63,9 +70,10 @@ struct CarPlayAttachmentTests {
         try attachment.recoverCarPlay()
 
         #expect(steps.all == [
-            "session off", "describe 2", "digitizer", "power 2 off", "power 2 on", "session on", "dashboard",
+            "describe 2", "digitizer", "patch", "power 2 off", "power 2 on", "session on",
         ])
     }
+
 
     @Test func `should refuse to attach a car when the device has no TVOut screen`() {
         let connection = MockCarConnection()

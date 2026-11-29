@@ -5,7 +5,7 @@ description: Attach a CarPlay car to an iPhone simulator — no Simulator.app, n
 # CarPlay
 
 An iPhone simulator can show CarPlay next to the phone. baguette plugs a
-CarPlay car into the simulator's TVOut screen and restarts CarPlay on it; the
+CarPlay car into the simulator's TVOut screen and starts a CarPlay session; the
 car is a second framebuffer plane on the *same* udid, reached with
 `?display=carplay` (or `--display carplay` on the CLI), with its own touch
 digitizer. Xcode 27 ships no Simulator.app and no simulator CarPlay of its own;
@@ -96,10 +96,9 @@ closes; the pane shows the instructions plus the server's verbatim error
   see [design.md](design.md#why-an-external-display-is-usually-blank) for the
   log to check. If CarPlay is wedged, cold-boot the device rather than cycling
   the menu again.
-- **Attaching restarts CarPlay.** It replugs the TVOut screen and relaunches
-  the guest's CarPlay app, so it ends whatever CarPlay was showing; the first
-  frame takes a few seconds. Only an iPhone simulator has a TVOut screen to
-  attach a car to.
+- **Attaching replugs the car.** CarPlay reconnects to it; the first frame
+  takes a few seconds. Only an iPhone simulator has a TVOut screen to attach
+  a car to.
 - **Older Xcodes: Simulator.app hosts the display.** Where baguette falls back
   to Simulator.app's menu, quitting Simulator.app tears the display down and
   the pane goes with it.

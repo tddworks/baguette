@@ -30,12 +30,12 @@ const KINDS = [
     label: 'External display',
     absentTitle: 'No external display to stream',
     // baguette attaches the car itself: it describes a CarPlay car to the
-    // simulator, plugs it into the device's TVOut screen and restarts
-    // CarPlay on it. Simulator.app's menu is only the older-Xcode fallback.
+    // simulator, plugs it into the device's TVOut screen and starts a
+    // CarPlay session on it. Simulator.app's menu is only the older-Xcode fallback.
     instructions: [
-      'Press Attach a CarPlay display. baguette plugs a CarPlay car into this simulator’s TVOut screen and restarts CarPlay on it — this takes a few seconds.',
+      'Press Attach a CarPlay display. baguette plugs a CarPlay car into this simulator’s TVOut screen and starts CarPlay on it — this takes a few seconds.',
       'The simulator has to be a booted iPhone; other devices have no TVOut screen to attach a car to.',
-      'If the pane stays black, press Try again: it ends the CarPlay session and attaches the car afresh.',
+      'If the pane stays black, press Try again: it plugs the car in afresh.',
       'On an Xcode older than 27, baguette uses Simulator.app’s I/O → External Displays → CarPlay instead, which needs Automation and Accessibility access for the terminal running baguette.',
     ],
   },

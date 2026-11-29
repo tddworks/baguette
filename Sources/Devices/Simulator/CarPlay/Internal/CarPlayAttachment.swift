@@ -14,10 +14,11 @@ enum CarPlayAttachmentError: Error, Equatable, LocalizedError {
 /// Attaches CarPlay to a simulator without Simulator.app.
 ///
 /// The order is the whole recipe: the guest reads the car's description
-/// only when TVOut is plugged in, CarPlay's session needs the car display
-/// to exist, and the dashboard builds its session from the display it
-/// finds at launch — so it is relaunched last. Where this CoreSimulator
-/// can't start a session, the Simulator menu does it instead.
+/// only when TVOut is plugged in, the CarPlay app must carry the patch
+/// before a session launches it, and the session needs the car display to
+/// exist. Nothing is ever killed or restarted — a CarPlay app killed while
+/// it waits on carkitd shows the user a crash dialog. Where this
+/// CoreSimulator can't start a session, the Simulator menu does it instead.
 final class CarPlayAttachment: ExternalDisplayPanel, Sendable {
     private let connection: any CarConnection
     private let fallback: any ExternalDisplayPanel
@@ -44,9 +45,12 @@ final class CarPlayAttachment: ExternalDisplayPanel, Sendable {
         try attach()
     }
 
+    /// Attaching again, from scratch. It never ends the session: asking the
+    /// guest's bridge to end one that isn't running poisons it — it then
+    /// refuses every request, a start included, as "already inactive" —
+    /// and starting one that is running is harmless.
     func recoverCarPlay() throws {
         guard connection.supportsSession else { return try fallback.recoverCarPlay() }
-        try connection.session(active: false)
         try attach()
     }
 
@@ -57,15 +61,16 @@ final class CarPlayAttachment: ExternalDisplayPanel, Sendable {
         log("[carplay] attaching a \(Int(car.size.width))x\(Int(car.size.height)) car on screen \(car.screenId)")
         try connection.describe(car)
         try connection.buildDigitizer()
+        // Before the session: starting it launches the CarPlay app, which
+        // dies at once unpatched, with a crash dialog on the Mac each time.
+        try connection.patchDashboard()
         try connection.power(car, on: false)
         pause(0.5)
         try connection.power(car, on: true)
         pause(1)
-        try connection.session(active: true)
-        pause(1)
-        try connection.relaunchDashboard()
-        // Its first frame takes a moment; until then the car is black.
+        try connection.startSession()
+        // The dashboard's first frame takes a moment; until then it's black.
         pause(3)
-        log("[carplay] dashboard relaunched")
+        log("[carplay] car attached")
     }
 }

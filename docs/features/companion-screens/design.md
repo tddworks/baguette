@@ -25,7 +25,7 @@ and how its touches land is [carplay](../carplay/design.md).
 The CarPlay pane used to mount on every page load. That was worse than
 clutter: `?display=carplay` doesn't only *read* the CarPlay plane, it
 asks the host to **attach one** (`ExternalDisplays.enableCarPlay()`,
-which replugs a car and restarts CarPlay — [carplay](../carplay/design.md)). So opening
+which plugs in a car and starts CarPlay — [carplay](../carplay/design.md)). So opening
 a device's tab to look at it changed the device.
 
 Nothing is asked for now until you open a pane, and the rail only

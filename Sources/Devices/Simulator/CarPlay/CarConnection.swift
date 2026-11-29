@@ -33,11 +33,15 @@ protocol CarConnection: Sendable {
     /// reads the description.
     func power(_ car: CarDisplay, on: Bool) throws
 
-    /// Starts or ends the simulator's CarPlay session.
-    func session(active: Bool) throws
+    /// Starts the simulator's CarPlay session; harmless when one is
+    /// running. Never end one: asking the guest's bridge to end a session
+    /// that isn't running poisons it, and it then refuses every request.
+    func startSession() throws
 
-    /// Restarts the guest's CarPlay dashboard, patched for what the
-    /// simulator's CarKit lacks. It builds its session from the car
-    /// display it finds at launch, so it must start after the hotplug.
-    func relaunchDashboard() throws
+
+    /// Arms the patch for what the simulator's CarKit lacks, so every
+    /// CarPlay app the guest launches from now on carries it. The CarPlay
+    /// app isn't running until a session starts, so arming first is enough:
+    /// nothing is ever restarted.
+    func patchDashboard() throws
 }

@@ -52,18 +52,16 @@ final class SimulatorCarConnection: CarConnection, @unchecked Sendable {
         try simctl(["io", udid, "screenConfig", "--display=\(car.screenId)", "power", on ? "on" : "off"])
     }
 
-    func session(active: Bool) throws {
+    func startSession() throws {
         guard let device else { throw SimulatorError.notFound(udid: udid) }
-        try CoreSimulatorCarPlay.setSession(device, active: active)
+        try CoreSimulatorCarPlay.setSession(device, active: true)
     }
 
-    func relaunchDashboard() throws {
+    func patchDashboard() throws {
         guard let patch = InjectedDylibInstaller.installIfNeeded(.carPlaySupport) else {
             throw CarConnectionError.unavailable("CarPlaySupport.dylib is not installed")
         }
-        let simulator = self.simulator
-        let armed = DispatchSemaphore(value: 0)
-        let failure = ArmFailure()
+        let (simulator, armed, failure) = (self.simulator, DispatchSemaphore(value: 0), ArmFailure())
         Task.detached {
             do { try await SimctlSimulatorInjection().arm(dylibPath: patch, on: simulator) }
             catch { failure.error = error }
@@ -71,7 +69,6 @@ final class SimulatorCarConnection: CarConnection, @unchecked Sendable {
         }
         armed.wait()
         if let error = failure.error { throw error }
-        try simctl(["spawn", udid, "launchctl", "kickstart", "-k", "user/foreground/com.apple.CarPlayApp"])
     }
 
     private func descriptionFile() throws -> URL {
