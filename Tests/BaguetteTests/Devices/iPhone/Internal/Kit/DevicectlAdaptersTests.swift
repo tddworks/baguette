@@ -216,7 +216,7 @@ struct CoreDevicePhonesTests {
         fake.writeFile = { path, _ in
             FileManager.default.createFile(atPath: path, contents: Data(#"""
             {"result":{"devices":[{"connectionProperties":{"pairingState":"paired","tunnelState":"disconnected"},
-             "deviceProperties":{"name":"han's iPhone","bootState":"booted","developerModeStatus":"enabled","osVersionNumber":"27.0.1"},
+             "deviceProperties":{"name":"Test iPhone","bootState":"booted","developerModeStatus":"enabled","osVersionNumber":"27.0.1"},
              "hardwareProperties":{"udid":"\#(phoneUDID)","reality":"physical","productType":"iPhone19,7",
                "marketingName":"iPhone 18 Pro Max","platform":"iOS"}}]}}
             """#.utf8))
@@ -225,7 +225,7 @@ struct CoreDevicePhonesTests {
 
         let device = try #require(try phones.find(id: DeviceID(phoneUDID)))
 
-        #expect(device.name == "han's iPhone")
+        #expect(device.name == "Test iPhone")
         #expect(device.kind == DeviceKind(platform: .iOS, reality: .physical, model: "iPhone 18 Pro Max",
                                           hardware: "iPhone19,7", os: "iOS 27.0.1"))
         #expect(device.state == .ready)
@@ -302,16 +302,16 @@ struct CoreDevicePhonesTests {
 
     @Test func `should register what a physical phone can do, and nothing it can't`() {
         let phone = CoreDevicePhone(
-            PhysicalPhone(udid: phoneUDID, name: "han's iPhone", productType: "iPhone19,7",
+            PhysicalPhone(udid: phoneUDID, name: "Test iPhone", productType: "iPhone19,7",
                           marketingName: "iPhone 18 Pro Max", platform: .iOS, state: .ready,
                           coreDeviceIdentifier: UUID()),
             devicectl: Devicectl(makeSubprocess: FakeDevicectl().make))
 
-        #expect(phone.abilities.names == ["screen", "touch", "accessibility", "pasteboard"])
-        #expect(throws: DeviceError.unable(ability: "power", device: "han's iPhone")) {
+        #expect(phone.abilities.names == ["screen", "touch", "accessibility", "pasteboard", "carPlay"])
+        #expect(throws: DeviceError.unable(ability: "power", device: "Test iPhone")) {
             try phone.require(.power)
         }
-        #expect(throws: DeviceError.unable(ability: "key", device: "han's iPhone")) {
+        #expect(throws: DeviceError.unable(ability: "key", device: "Test iPhone")) {
             try phone.require(.key)
         }
     }
@@ -319,7 +319,7 @@ struct CoreDevicePhonesTests {
     @Test func `should show a phone's live screen through CoreDevice, whichever receiver its route picks`() throws {
         for route in [PhoneScreenRoute.rtp, .avconference] {
             let phone = CoreDevicePhone(
-                PhysicalPhone(udid: phoneUDID, name: "han's iPhone", productType: "iPhone19,7",
+                PhysicalPhone(udid: phoneUDID, name: "Test iPhone", productType: "iPhone19,7",
                               marketingName: "iPhone 18 Pro Max", platform: .iOS, state: .ready,
                               coreDeviceIdentifier: UUID()),
                 devicectl: Devicectl(makeSubprocess: FakeDevicectl().make), screenRoute: route,
@@ -334,7 +334,7 @@ struct CoreDevicePhonesTests {
     // takes the picture from the first, and its goodbye ends it for both.
     @Test func `should show every viewer of a phone one live screen, however often the phone is looked up`() throws {
         let screens = SharedScreens()
-        let phone = PhysicalPhone(udid: phoneUDID, name: "han's iPhone", productType: "iPhone19,7",
+        let phone = PhysicalPhone(udid: phoneUDID, name: "Test iPhone", productType: "iPhone19,7",
                                   marketingName: "iPhone 18 Pro Max", platform: .iOS, state: .ready,
                                   coreDeviceIdentifier: UUID())
         let devicectl = Devicectl(makeSubprocess: FakeDevicectl().make)
@@ -347,7 +347,7 @@ struct CoreDevicePhonesTests {
 
     @Test func `should show a phone's screen as stills when this process reaches no CoreDevice`() throws {
         let phone = CoreDevicePhone(
-            PhysicalPhone(udid: phoneUDID, name: "han's iPhone", productType: "iPhone19,7",
+            PhysicalPhone(udid: phoneUDID, name: "Test iPhone", productType: "iPhone19,7",
                           marketingName: "iPhone 18 Pro Max", platform: .iOS, state: .ready,
                           coreDeviceIdentifier: UUID()),
             devicectl: Devicectl(makeSubprocess: FakeDevicectl().make),
@@ -356,14 +356,36 @@ struct CoreDevicePhonesTests {
         #expect(try phone.require(.screen) is DevicectlScreen)
     }
 
+    /// Apple's CarPlay Simulator plays the car for an iPhone on a cable.
+    @Test func `should give an iPhone a choice of CarPlay receivers`() throws {
+        let phone = CoreDevicePhone(
+            PhysicalPhone(udid: phoneUDID, name: "Test iPhone", productType: "iPhone19,7",
+                          marketingName: "iPhone 18 Pro Max", platform: .iOS, state: .ready,
+                          coreDeviceIdentifier: UUID()),
+            devicectl: Devicectl(makeSubprocess: FakeDevicectl().make))
+
+        #expect(try phone.require(.carPlay).receivers == [.native, .simulator])
+    }
+
+    /// CarPlay is an iPhone's: an iPad on the same platform has none.
+    @Test func `should give an iPad no CarPlay`() {
+        let pad = CoreDevicePhone(
+            PhysicalPhone(udid: phoneUDID, name: "Test iPad", productType: "iPad8,7",
+                          marketingName: "iPad Pro (12.9-inch) (3rd generation)", platform: .iOS, state: .ready,
+                          coreDeviceIdentifier: UUID()),
+            devicectl: Devicectl(makeSubprocess: FakeDevicectl().make))
+
+        #expect(!pad.abilities.names.contains("carPlay"))
+    }
+
     @Test func `should take no touch on a phone CoreDevice gave no identifier`() {
         let phone = CoreDevicePhone(
-            PhysicalPhone(udid: phoneUDID, name: "han's iPhone", productType: "iPhone19,7",
+            PhysicalPhone(udid: phoneUDID, name: "Test iPhone", productType: "iPhone19,7",
                           marketingName: "iPhone 18 Pro Max", platform: .iOS, state: .ready,
                           coreDeviceIdentifier: nil),
             devicectl: Devicectl(makeSubprocess: FakeDevicectl().make))
 
-        #expect(phone.abilities.names == ["screen", "pasteboard"])
+        #expect(phone.abilities.names == ["screen", "pasteboard", "carPlay"])
     }
 }
 

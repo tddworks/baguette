@@ -10,8 +10,8 @@ import Testing
 struct LogsRouteTests {
 
     @Test func `should stop the logs of a device that has none, naming it`() {
-        #expect(Server.logsStopped(udid: "U", devices: routeDevices(name: "han's iPhone"))
-            == #"{"type":"log_stopped","reason":"han's iPhone can't do logs"}"#)
+        #expect(Server.logsStopped(udid: "U", devices: routeDevices(name: "Test iPhone"))
+            == #"{"type":"log_stopped","reason":"Test iPhone can't do logs"}"#)
     }
 
     @Test func `should stop the logs of an unknown device`() {

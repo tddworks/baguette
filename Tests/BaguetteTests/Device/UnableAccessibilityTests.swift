@@ -4,7 +4,7 @@ import Testing
 
 @Suite("UnableAccessibility")
 struct UnableAccessibilityTests {
-    private let refusal = DeviceError.unable(ability: "accessibility", device: "han's iPhone")
+    private let refusal = DeviceError.unable(ability: "accessibility", device: "Test iPhone")
 
     @Test func `should answer every read of the screen with the device's refusal`() {
         let accessibility = UnableAccessibility(refusal)

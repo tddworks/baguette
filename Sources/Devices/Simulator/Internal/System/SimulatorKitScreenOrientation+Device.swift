@@ -14,7 +14,7 @@ extension SimulatorKitScreenOrientation {
         try readScreen(properties: properties(device: device, screenID: screenID), panel: panel)
     }
 
-    private static func properties(device: NSObject, screenID: UInt32) throws -> NSObject {
+    static func properties(device: NSObject, screenID: UInt32) throws -> NSObject {
         let allocSelector = NSSelectorFromString("alloc")
         let initSelector = NSSelectorFromString("initWithDevice:screenID:")
         guard let cls = NSClassFromString("SimulatorKit.SimDeviceScreen"),

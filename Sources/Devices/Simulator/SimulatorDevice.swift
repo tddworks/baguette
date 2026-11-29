@@ -42,7 +42,7 @@ struct SimulatorDevice: Device {
         abilities.register(.typing) { KeystrokeTyping(key: hid.surface) }
         abilities.register(.displays) { sim.displays() }
         abilities.register(.hinge) { sim.hinge() }
-        abilities.register(.externalDisplays) { sim.externalDisplays() }
+        abilities.register(.carPlay) { sim.carPlay() }
         abilities.register(.accessibility) { sim.accessibility() }
         abilities.register(.logs) { sim.logs() }
         abilities.register(.orientation) { sim.orientation() }

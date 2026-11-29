@@ -110,7 +110,7 @@ wants, and each family answers its own way:
 | `power` | boots, with the power card | — (on when listed) | — | — |
 | `orientation` | turns when asked | — (turns itself) | — | follows the viewer (a share reshapes) |
 | `pointer` | — | — | — | drawn locally, the Mac's real shape, hovers |
-| `companions` | CarPlay, the paired watch | — | — | — |
+| `companions` | CarPlay (TVOut as the car), the paired watch | CarPlay (CarPlay Simulator as the car) | — | — |
 | `share` | — | — | — | turns with the viewer, ends when they leave |
 
 ```js
@@ -169,9 +169,11 @@ Resources/Web/
 ├── families/              ≈ Devices/<Family>: each builds its Device; never import each other
 │   ├── families.js        the one list of families: listing → Device
 │   ├── simulator/         Simulator: bezel frame, power, orientation, companions (CarPlay, watch), hinge
-│   ├── phone/             Phone: picked chrome
+│   ├── phone/             Phone: picked chrome, companions (CarPlay)
 │   ├── android/           Android: picked chrome
 │   └── mac/               MacDisplay: Mac frames, pointer, share
+├── companions/            a device's other screens — the screens rail, CarPlay's slot (carplay.js), the
+│                          watch; both families mount it through companions.js, telling it their car
 ├── panels/                one file per Panel: logs, camera, network, defaults, notify,
 │                          location, status-bar, accessibility, 3d, plugins
 ├── capture/               snapshot, recording, gallery (today's capture/, recorder, capture-gallery)

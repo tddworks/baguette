@@ -70,7 +70,7 @@ A `tap` with `edge` and a `touch1-down`/`touch1-up` pair at the same point
 produce identical messages. Reach for it when a control sits inside an edge
 band and a browser touch works where an unflagged wire tap does not; the
 CarPlay map template's nav bar is the case that surfaced the gap
-([companion-screens](../companion-screens/README.md)). An unrecognised `edge`
+([carplay](../carplay/README.md)). An unrecognised `edge`
 is rejected (`invalid edge: expected left | top | right | bottom`) rather than
 quietly demoted to an interior touch. The finger identifier is handled for you:
 fresh on `touch1-down`, reused through `touch1-up`.
@@ -92,11 +92,11 @@ fresh on `touch1-down`, reused through `touch1-up`.
   correctly but `UIPinchGestureRecognizer` treats it as an interactive pan;
   prefer `touch2-*` for pinch / multi-finger.
 - **The phone by default.** To touch a CarPlay / external display, pass
-  `baguette input --display carplay` — see [companion-screens](../companion-screens/README.md).
+  `baguette input --display carplay` — see [carplay](../carplay/README.md).
 - **Xcode 27:** once Device Hub attaches, taps can report ok and never land
   until healed — see [device-hub](../device-hub/README.md).
 
 ## See also
 
 - [design.md](design.md) — the digitizer recipe, the byte patches and how they were found
-- [buttons](../buttons/README.md) · [companion-screens](../companion-screens/README.md) · [device-hub](../device-hub/README.md)
+- [buttons](../buttons/README.md) · [carplay](../carplay/README.md) · [companion-screens](../companion-screens/README.md) · [device-hub](../device-hub/README.md)

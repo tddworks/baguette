@@ -80,12 +80,12 @@ struct DevicesTests {
 
     @Test func `should list a physical phone on one line, in a simulator line's order`() {
         let phone = device(
-            "PHONE-1", name: "han's iPhone",
+            "PHONE-1", name: "Test iPhone",
             kind: DeviceKind(platform: .iOS, reality: .physical, model: "iPhone19,7"),
             state: .unavailable(reason: "not connected"))
 
         #expect(phone.json == #"""
-            {"udid":"PHONE-1","name":"han's iPhone","state":"unavailable","runtime":"",\#
+            {"udid":"PHONE-1","name":"Test iPhone","state":"unavailable","runtime":"",\#
             "reality":"physical","model":"iPhone19,7"}
             """#)
     }

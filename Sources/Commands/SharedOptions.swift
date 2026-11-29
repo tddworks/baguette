@@ -96,7 +96,7 @@ func tell(_ line: String) { CommandOutput.current.warn(line) }
 
 extension DeviceOption {
     /// The device `--udid` names and the role it registered for `ability`,
-    /// or exit 1 in the device's own words ("han's iPhone can't do network",
+    /// or exit 1 in the device's own words ("Test iPhone can't do network",
     /// "Device X is not booted").
     func require<Role>(_ ability: Ability<Role>) throws -> (device: any Device, role: Role) {
         let device = try device()

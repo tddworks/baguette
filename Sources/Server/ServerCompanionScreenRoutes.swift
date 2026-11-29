@@ -24,6 +24,17 @@ extension Server {
         rejectUntrustedBrowser: @escaping @Sendable (Request) -> Response?
     ) {
         let devices = allDevices
+        for path in Self.deviceRoutes("carplay-receiver") {
+            router.get(RouterPath(path)) { r, _ in
+                if let rejected = rejectUntrustedBrowser(r) { return rejected }
+                return Self.carPlayReceiver(udid: Self.udidParam(r), body: nil, devices: devices)
+            }
+            router.post(RouterPath(path)) { r, _ in
+                if let rejected = rejectUntrustedBrowser(r) { return rejected }
+                let buffer = try? await r.body.collect(upTo: 64 * 1024)
+                return Self.carPlayReceiver(udid: Self.udidParam(r), body: buffer.map { String(buffer: $0) } ?? "", devices: devices)
+            }
+        }
 
         for path in Self.deviceRoutes("companion-screens.json") {
             router.get(RouterPath(path)) { r, _ in
@@ -39,9 +50,9 @@ extension Server {
             }
         }
 
-        // Drives Simulator.app's menus, so it stays browser-only and
-        // out of reach of plugins — a capability that can click another
-        // application's UI is not one to hand out with a manifest line.
+        // Reaches into the guest (and, on an older CoreSimulator, drives
+        // Simulator.app's menus), so it stays browser-only and out of reach
+        // of plugins — not a capability to hand out with a manifest line.
         // Three segments, not `…/companion-screens/carplay`: `udidParam`
         // reads the udid positionally as the second-to-last one.
         for path in Self.deviceRoutes("carplay-display") {
@@ -55,18 +66,40 @@ extension Server {
                 case .refused(let refusal):
                     return Self.refusal(refusal)
                 case .failed(let message):
-                    // The overwhelmingly common cause is macOS refusing the
-                    // Apple event, which is a permission the user grants
-                    // once — so say what to do, not just what broke.
                     return Self.pluginError(
-                        "could not drive Simulator.app: \(message). "
-                            + "Grant Automation + Accessibility access to the terminal "
-                            + "running baguette in System Settings → Privacy & Security.",
-                        status: .internalServerError
-                    )
+                        "could not attach CarPlay: \(message)", status: .internalServerError)
                 }
             }
         }
+    }
+
+    static func carPlayReceiver(udid: String, body: String?, devices: any Devices) -> Response {
+        let car: any CarPlay
+        switch role(.carPlay, of: udid, in: devices) {
+        case .unknownDevice: return pluginError("unknown udid: " + udid, status: .notFound)
+        case .refused(let error): return refusal(error)
+        case .role(let value): car = value
+        }
+        struct Selection: Decodable {
+            let receiver: CarPlayReceiver
+            let identityDirectory: String?
+        }
+        struct State: Encodable {
+            let receiver: CarPlayReceiver?
+            let receivers: [CarPlayReceiver]
+            let identityDirectory: String?
+        }
+        do {
+            if let body {
+                let selection: Selection
+                do { selection = try JSONDecoder().decode(Selection.self, from: Data(body.utf8)) }
+                catch { return pluginError("Choose a valid CarPlay receiver", status: .badRequest) }
+                guard car.receivers.contains(selection.receiver) else { throw CarPlayChoiceError.unsupported }
+                try car.choose(selection.receiver, identityDirectory: selection.identityDirectory)
+            }
+            let data = try JSONEncoder().encode(State(receiver: car.receiver, receivers: car.receivers, identityDirectory: car.identityDirectory))
+            return jsonResponse(String(decoding: data, as: UTF8.self))
+        } catch { return pluginError(error.localizedDescription, status: .badRequest) }
     }
 
     enum CompanionScreensOutcome: Equatable {
@@ -86,25 +119,21 @@ extension Server {
     /// Attach (or reattach) this device's CarPlay display, then say what
     /// it can do afterwards.
     ///
-    /// The menu dance is baguette's to drive — it already raises the
-    /// device's own window first, which is the step that goes wrong when
-    /// a person does it by hand with the wrong simulator frontmost. What
-    /// it can't promise is a framebuffer: the click can land and leave
-    /// nothing to stream, so the answer is a fresh bind probe rather
-    /// than `{"ok":true}`.
+    /// Attaching can succeed and still leave nothing to stream, so the
+    /// answer is a fresh bind probe rather than `{"ok":true}`.
     static func reattachCarPlay(
         udid: String, devices: any Devices
     ) -> CarPlayReattachOutcome {
-        let external: any ExternalDisplays
-        switch role(.externalDisplays, of: udid, in: devices) {
+        let carPlay: any CarPlay
+        switch role(.carPlay, of: udid, in: devices) {
         case .unknownDevice: return .unknownDevice
         case .refused(let refusal): return .refused(refusal)
-        case .role(let role): external = role
+        case .role(let role): carPlay = role
         }
         do {
-            try external.reattachCarPlay()
+            try carPlay.reattach()
         } catch {
-            return .failed(String(describing: error))
+            return .failed(error.localizedDescription)
         }
         switch readCompanionScreens(udid: udid, devices: devices) {
         case .ok(let json):   return .ok(json)
@@ -116,7 +145,7 @@ extension Server {
     /// What extra screens this device can show right now.
     ///
     /// CarPlay availability is a **bind**, not a name lookup.
-    /// `ExternalDisplays.isCarPlayConnected` answers the easier question
+    /// `CarPlay.isAttached` answers the easier question
     /// — does Connected Screens list something of that type — and a
     /// device can carry a registered CarPlay screen with no framebuffer
     /// behind it, left over from an enable whose host window has gone.
@@ -142,22 +171,21 @@ extension Server {
         }
         // The device's own abilities, not `require`: a device that is merely
         // off still answers (it resolves no CarPlay screen), as the rail
-        // needs; one that has no displays at all is refused by name.
-        let displays: any Displays
-        let pairing: any WatchPairing
-        do {
-            displays = try device.abilities.require(.displays)
-            pairing = try device.abilities.require(.watchPairing)
-        } catch let refusal as DeviceError {
-            return .refused(refusal)
-        } catch {
+        // needs. Each screen is its own ability — a phone on a cable has
+        // CarPlay but pairs no watch through baguette — so only a device
+        // with neither is refused, by the CarPlay name.
+        let carPlay = try? device.abilities.require(.carPlay)
+        let pairing = try? device.abilities.require(.watchPairing)
+        if carPlay == nil, pairing == nil {
+            do { _ = try device.abilities.require(.carPlay) } catch let refusal as DeviceError {
+                return .refused(refusal)
+            } catch {}
             return .unknownDevice
         }
-        // The binding's own size, so the rail can name what it bound
-        // rather than assume the menu attached a CarPlay-shaped screen.
+        // The binding's own size, so the rail names what it bound.
         let screens = CompanionScreens(
-            externalSize: (try? displays.carPlay.resolve())?.size,
-            watch: pairing.watch
+            externalSize: (try? carPlay?.display.resolve())?.size,
+            watch: pairing?.watch
         )
         return .ok(screens.json)
     }

@@ -156,7 +156,7 @@ four together, not a protocol, since it asks nothing the roles don't (and
 
 A capability the device lacks is **absent** (the ability isn't registered), or,
 inside a role that lists its options, **not in `available`** — and asking for it
-is refused by name: `han's iPhone can't do key`, `iPhone 17 has no back`.
+is refused by name: `Test iPhone can't do key`, `iPhone 17 has no back`.
 
 ## 4 · Each principle, as a rule with an owner
 

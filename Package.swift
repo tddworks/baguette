@@ -118,6 +118,7 @@ let package = Package(
             dependencies: [
                 "BaguetteDevice",
                 "WebRTCKit",
+                .product(name: "NIOSSL", package: "swift-nio-ssl"),
                 .product(name: "Mockable", package: "Mockable"),
             ],
             path: "Sources/Devices",
@@ -202,6 +203,13 @@ let package = Package(
                 // looks up. Same build-and-stage path, same installer, but
                 // handed to one launch rather than armed device-wide.
                 .copy("Baguette/Resources/DefaultsLookups"),
+                // Patches the guest's CarPlay app for the methods the
+                // simulator's CarKit lacks. Same build-and-stage path, same
+                // installer; armed device-wide when CarPlay is attached.
+                .copy("Baguette/Resources/CarPlaySupport"),
+                // Optional build-provisioned accessory identity. The source
+                // snapshot contains only its README; keys stay out of Git.
+                .copy("Baguette/Resources/CarPlayIdentity"),
                 // The programs spawned in the guest (`simctl spawn`), one per
                 // Apple subsystem they drive: not dylibs but executables.
                 // Same build-and-stage path, same installer

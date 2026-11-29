@@ -40,8 +40,8 @@ struct SimulatorCameraTests {
     }
 
     @Test func `should refuse the camera of a phone on a cable, naming it`() {
-        #expect(Server.cameraStopped(udid: "U", devices: routeDevices(name: "han's iPhone"))
-            == #"{"type":"camera_state","ok":false,"error":"han's iPhone can't do camera"}"#)
+        #expect(Server.cameraStopped(udid: "U", devices: routeDevices(name: "Test iPhone"))
+            == #"{"type":"camera_state","ok":false,"error":"Test iPhone can't do camera"}"#)
     }
 
     @Test func `should answer the camera socket under the devices tree and a simulator's old one`() {

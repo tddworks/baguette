@@ -22,19 +22,19 @@ public enum DisplayFlagError: Error, Equatable {
 
 public struct StreamDisplayPlan: Equatable, Sendable {
     public let kind: DisplayKind
-    public let enableCarPlay: Bool
+    public let attachCarPlay: Bool
     /// The phone plane pinned to one of a foldable's panels, or `nil`
     /// to follow the hinge. Only meaningful for `.phone`.
     public let panel: IntegratedPanel?
 
-    public init(kind: DisplayKind, enableCarPlay: Bool, panel: IntegratedPanel? = nil) {
+    public init(kind: DisplayKind, attachCarPlay: Bool, panel: IntegratedPanel? = nil) {
         self.kind = kind
-        self.enableCarPlay = enableCarPlay
+        self.attachCarPlay = attachCarPlay
         self.panel = kind == .phone ? panel : nil
     }
 
     /// Live 3D routes stay on the phone plane regardless of query.
-    public static let phoneOnly = StreamDisplayPlan(kind: .phone, enableCarPlay: false)
+    public static let phoneOnly = StreamDisplayPlan(kind: .phone, attachCarPlay: false)
 
     /// Strict CLI parsing. Unlike the WS query — where an unknown token
     /// quietly means phone — a mistyped `--display` must stop the
@@ -48,9 +48,9 @@ public struct StreamDisplayPlan: Equatable, Sendable {
     public static func from(cliFlag: String?, requireExistingDisplay: Bool = false) throws -> StreamDisplayPlan {
         switch DisplayKind.parse(cliFlag: cliFlag) {
         case .carPlay:
-            return StreamDisplayPlan(kind: .carPlay, enableCarPlay: !requireExistingDisplay)
+            return StreamDisplayPlan(kind: .carPlay, attachCarPlay: !requireExistingDisplay)
         case .phone:
-            return StreamDisplayPlan(kind: .phone, enableCarPlay: false)
+            return StreamDisplayPlan(kind: .phone, attachCarPlay: false)
         case .none:
             // Present-but-unparseable is rejected whatever it holds,
             // empty included: `--display "$PLANE"` with nothing in
@@ -60,7 +60,7 @@ public struct StreamDisplayPlan: Equatable, Sendable {
             if let raw = cliFlag {
                 throw DisplayFlagError.unknown(raw)
             }
-            return StreamDisplayPlan(kind: .phone, enableCarPlay: false)
+            return StreamDisplayPlan(kind: .phone, attachCarPlay: false)
         }
     }
 
@@ -75,9 +75,9 @@ public struct StreamDisplayPlan: Equatable, Sendable {
         }
         switch DisplayKind.parse(query: query) {
         case .carPlay:
-            return StreamDisplayPlan(kind: .carPlay, enableCarPlay: !requireExistingDisplay)
+            return StreamDisplayPlan(kind: .carPlay, attachCarPlay: !requireExistingDisplay)
         case .phone, .none:
-            return StreamDisplayPlan(kind: .phone, enableCarPlay: false, panel: pinned)
+            return StreamDisplayPlan(kind: .phone, attachCarPlay: false, panel: pinned)
         }
     }
 
@@ -98,8 +98,8 @@ public struct StreamDisplayPlan: Equatable, Sendable {
 
 public extension StreamDisplayPlan {
     /// The planned plane's screen on any device. The phone plane is the
-    /// device's own `screen` unless a panel is pinned; a pinned panel and
-    /// CarPlay come from its `displays`, which only a simulator registers.
+    /// device's own `screen` unless a panel is pinned; a pinned panel comes
+    /// from its `displays`, CarPlay from its `carPlay`.
     /// CarPlay fails closed, as `bind(to:)` does.
     func screen(on device: any Device) throws -> any Screen {
         try plane(on: device)?.screen() ?? device.require(.screen)
@@ -130,15 +130,15 @@ public extension StreamDisplayPlan {
     /// The display a pinned panel or CarPlay names; nil for the device's
     /// own screen.
     private func plane(on device: any Device) throws -> (any Display)? {
-        if enableCarPlay {
-            try device.require(.externalDisplays).enableCarPlay()
+        if attachCarPlay {
+            try device.require(.carPlay).attach()
         }
         switch kind {
         case .phone:
             guard let panel else { return nil }
             return try device.require(.displays).panel(panel)
         case .carPlay:
-            let display = try device.require(.displays).carPlay
+            let display = try device.require(.carPlay).display
             _ = try display.resolve()
             return display
         }

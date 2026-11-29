@@ -31,10 +31,10 @@ struct PowerRoutesTests {
     }
 
     @Test func `should refuse to boot a device that can't be turned on, naming it`() {
-        let host = routeDevices(name: "han's iPhone")
+        let host = routeDevices(name: "Test iPhone")
 
         #expect(Server.applyPower(.boot, udid: "U", devices: host)
-            == .refused(.unable(ability: "power", device: "han's iPhone")))
+            == .refused(.unable(ability: "power", device: "Test iPhone")))
     }
 
     @Test func `should report an unknown device when booting one that can't be found`() {

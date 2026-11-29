@@ -40,58 +40,24 @@ struct DisplaysTests {
         #expect(display.input() as? InputMocks === input)
     }
 
-    @Test func `should look up the phone and carPlay displays by kind`() {
+    @Test func `should look up the phone display`() {
         let displays = MockDisplays()
         let phone = MockDisplay()
-        let carPlay = MockDisplay()
         given(phone).kind.willReturn(.phone)
-        given(carPlay).kind.willReturn(.carPlay)
         given(displays).phone.willReturn(phone)
-        given(displays).carPlay.willReturn(carPlay)
 
         #expect(displays.phone.kind == .phone)
-        #expect(displays.carPlay.kind == .carPlay)
-        #expect(displays[.phone].kind == .phone)
-        #expect(displays[.carPlay].kind == .carPlay)
-        #expect(displays[.phone] as? MockDisplay === phone)
-        #expect(displays[.carPlay] as? MockDisplay === carPlay)
+        #expect(displays.phone as? MockDisplay === phone)
     }
 
-    @Test func `should offer a simulator's displays and its external displays`() {
+    @Test func `should offer a simulator's displays and its CarPlay`() {
         let sim = MockSimulator()
         let displays = MockDisplays()
-        let external = MockExternalDisplays()
+        let carPlay = MockCarPlay()
         given(sim).displays().willReturn(displays)
-        given(sim).externalDisplays().willReturn(external)
+        given(sim).carPlay().willReturn(carPlay)
 
         #expect(sim.displays() as? MockDisplays === displays)
-        #expect(sim.externalDisplays() as? MockExternalDisplays === external)
-    }
-}
-
-/// Host External Displays panel. enableCarPlay converges to connected;
-/// a second call is a no-op against that same end state.
-@Suite("ExternalDisplays")
-struct ExternalDisplaysTests {
-
-    @Test func `should stay connected when CarPlay is enabled twice`() throws {
-        let external = MockExternalDisplays()
-        let state = ConnectedFlag()
-        given(external).isCarPlayConnected.willProduce { state.value }
-        given(external).enableCarPlay().willProduce { state.value = true }
-
-        #expect(!external.isCarPlayConnected)
-
-        try external.enableCarPlay()
-        #expect(external.isCarPlayConnected)
-
-        try external.enableCarPlay()
-        #expect(external.isCarPlayConnected)
-
-        verify(external).enableCarPlay().called(2)
-    }
-
-    private final class ConnectedFlag: @unchecked Sendable {
-        var value = false
+        #expect(sim.carPlay() as? MockCarPlay === carPlay)
     }
 }

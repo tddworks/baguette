@@ -10,8 +10,8 @@ struct DeviceErrorTests {
     }
 
     @Test func `should read in its own words wherever an error is shown as text`() {
-        #expect(DeviceError.unable(ability: "accessibility", device: "han's iPhone").localizedDescription
-            == "han's iPhone can't do accessibility")
+        #expect(DeviceError.unable(ability: "accessibility", device: "Test iPhone").localizedDescription
+            == "Test iPhone can't do accessibility")
     }
 
     @Test func `should name the id no source knows`() {

@@ -126,7 +126,7 @@ test('should define in the size budget every variable the device and panes size 
 // way.
 
 /** Panel modules that render into `#simNativeView` and must not carry CSS. */
-const PANEL_MODULES = ['page/internal/plugins/plugins-rail.js', 'families/simulator/internal/screens-rail.js'];
+const PANEL_MODULES = ['page/internal/plugins/plugins-rail.js', 'companions/internal/screens-rail.js'];
 
 test('should leave styling to the template when a panel module renders into the view', () => {
   for (const name of PANEL_MODULES) {

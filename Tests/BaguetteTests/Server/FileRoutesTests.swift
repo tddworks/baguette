@@ -102,11 +102,11 @@ struct FileRoutesTests {
     }
 
     @Test func `should refuse an app for a device that can't install one, naming it`() async {
-        let host = routeDevices(name: "han's iPhone") { $0.register(.photos) { MockPhotoLibrary() } }
+        let host = routeDevices(name: "Test iPhone") { $0.register(.photos) { MockPhotoLibrary() } }
 
         #expect(await Server.addFile(
             udid: "U", path: URL(fileURLWithPath: "/tmp/up/MyApp.ipa"), devices: host
-        ) == .refused(.unable(ability: "apps", device: "han's iPhone")))
+        ) == .refused(.unable(ability: "apps", device: "Test iPhone")))
     }
 
     @Test func `should answer uploads under the devices tree and a simulator's old one`() {

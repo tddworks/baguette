@@ -37,6 +37,9 @@ Their exact syntax is in [commands.md](commands.md) and [wire.md](wire.md). An a
 | **lit panel** | the panel the hinge lights now; everything that touches or shows the phone plane follows it |
 | **binding** | a display plane's framebuffer *and* digitizer, chosen together |
 | **target** | a HID digitizer registration — a constant some create-service message registered, never a number computed |
+| **CarPlay** | a device's CarPlay: the ability to show it on a car, attached or not — the `carPlay` plane is its display |
+| **car** | what CarPlay is shown on. A simulator's car is its TVOut screen (`TVOutCar`); a physical phone's is either Apple's CarPlay Simulator window (`CarPlaySimulatorCar`) or Baguette's native authenticated receiver (`ReceiverCarPlay`). Never "external display", never "head unit" |
+| **attach** | plug a car in, so CarPlay shows on it |
 | **injected** | a capability delivered by a dylib in the guest (`motion`, `network`, camera): only apps launched after it is armed see it |
 | **heal** | reclaim the input surface Device Hub took: restart backboardd |
 
@@ -62,7 +65,8 @@ Devices  ◆                                  EVERY DEVICE — one list from eve
                                             Keystroke · TypeText → Key; WheelEvent → Scroll.
                                             parse(dict); execute(on:) its role, refused by name without it
         sources (one per device family):    SimulatorDevices (the tree below) · CompanionDevices ·
-                                            CoreDevicePhones (screen, touch, accessibility, pasteboard) ·
+                                            CoreDevicePhones (screen, touch, accessibility, pasteboard, carPlay —
+                                            Apple's CarPlay Simulator or the native receiver as the car) ·
                                             AndroidDevices (listed through adb; no abilities yet) ·
                                             MacDisplays (screen, touch, scroll, key, type; only when asked for)
 
@@ -72,10 +76,20 @@ Simulators  ◆                               THE SIMULATOR FAMILY — a device 
     │                                       boot() · shutdown(); canAcceptInput DERIVED (booted)
     ├── displays → Displays  ◆              ITS SCREENS
     │   ├── phone: Display  ◆              the device's own screen — follows the lit panel
-    │   ├── panel(cover | unfolded)  ◆     one panel pinned, the hinge not asked (the 3D book)
-    │   └── carPlay: Display  ◆            an attached CarPlay display; never enabled implicitly
+    │   └── panel(cover | unfolded)  ◆     one panel pinned, the hinge not asked (the 3D book)
     │       Display: resolve() → DisplayBinding ◇ · screen() → Screen ◆ · input() → HID ◆
     │                observedScreen() → AXScreen ◇ · input(expected:) for --expected-screen
+    ├── carPlay → CarPlay  ◆                ITS CARPLAY — isAttached · attach() · reattach();
+    │   │                                   display: Display ◆ (the car's screen + touch); never attached
+    │   │                                   implicitly. One ability, played by each family with its own car:
+    │   ├── SimulatorCarPlay  ◆             a simulator's — its car is its TVOut screen:
+    │   │   └── TVOutCar  ◇                 described to the guest (TVOutCarAttachment ◆ owns the order;
+    │   │                                   CarConnection ◆ the calls)
+    │   ├── PhoneCarPlay  ◆                 a physical phone's — its car is Apple's CarPlay Simulator:
+    │   │   └── CarPlaySimulatorCar  ◇      its window for the phone, streamed and tapped whole; the
+    │   │                                   session (CarPlaySession ◇) connected by the car's own button
+    │   └── ReceiverCarPlay  ◆              a physical phone's — its car is baguette's native receiver,
+    │                                       with a bundled or custom accessory identity: ReceivingCar ◆
     ├── input → HID  ◆                      ONE INDIGO SURFACE playing Touch · Press · Key · Scroll; the
     │   │                                   four abilities share one per screen, so keys ride the
     │   │                                   services gestures warmed
@@ -244,6 +258,11 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | re-observe the screen before a `down` and a `move`, never before an `up` | `InputScreenGuard` |
 | the external plane never falls back to a phone-sized surface; CarPlay never streams the phone | `FramebufferSurfacePick` · `StreamDisplayPlan.bind` |
 | CarPlay is never enabled implicitly when `--require-existing-display` asks | `StreamDisplayPlan` |
+| a simulator's CarPlay car is its TVOut screen, never the screen typed CarPlay | `TVOutCar.among` |
+| attaching a simulator's car describes it before TVOut is plugged in, starts the session after, and withdraws the description once the dashboard shows; it never kills the CarPlay app or ends a session | `TVOutCarAttachment` |
+| a phone's car is the CarPlay Simulator window titled for that phone, never another phone's | `CarPlaySimulatorCar.pick` |
+| a finger on a phone's CarPlay lands on the car's window, mapped against its frame now | `CarPlaySimulatorDigitizer` |
+| attaching a phone's car opens CarPlay Simulator, waits for that phone's window, and connects its CarPlay session with the car's own connect button; it never taps inside CarPlay for the user | `PhoneCarPlay` |
 | Device Hub can shadow the input surface; healing restarts backboardd and kills running apps | `InputSurface` · `DeviceHubAttachment` |
 | an injected capability reaches only apps launched after arming; `DYLD_INSERT_LIBRARIES` is shared, so arming is read-modify-write by dylib name | `Motion` · `Network` · `InjectedDylibs` |
 | injected dylibs install under per-hash paths, so dyld never serves a stale page | `InjectedDylibInstallPlan` |
@@ -309,7 +328,20 @@ and `Sources/Server/`. `Tests/BaguetteTests/` mirrors `Sources/`
 | **Plugin** · **Bakery** | *what extends the page?* | ◆ `Plugins` · `Checkout` |
 | **Companion** | *a physical phone's twin, through the companion app* | ◆ `CompanionPhones` · `CompanionDevices` (its source of `Devices`) |
 | **Mac** | *what is this Mac's display, and how is it watched, driven and shared?* | ◇ `MacDisplayInfo` `DisplayCaptureSize` `DisplayEvents` `HostEvent` `SharedScreenShape` `ShareRequest` · ◆ `DisplayFeed` `HostEvents` `ScreenShares` `VirtualDisplays` `DisplayArrangement` · `MacDisplays` (its source of `Devices`) |
-| **CoreDevice** | *what is a phone on a cable, and how do its services talk?* | ◇ `PhysicalPhone` · `MediaStreamOffer` `ReceiverFeedback` `VideoDepacketizer` (its screen; `RTPPacket` is WebRTCKit's) · `ServiceDirectory` `XPCObject` `HTTP2Frame` `DTXMessage` `AXTreeDump` (its services) · `CoreDevicePhones` (its source of `Devices`, Infrastructure) |
+| **CoreDevice** | *what is a phone on a cable, and how do its services talk?* | ◇ `PhysicalPhone` · `MediaStreamOffer` `ReceiverFeedback` `VideoDepacketizer` (its screen; `RTPPacket` is WebRTCKit's) · `ServiceDirectory` `XPCObject` `HTTP2Frame` `DTXMessage` `AXTreeDump` (its services) · `CoreDevicePhones` (its source of `Devices`, Infrastructure) · `CarPlaySimulatorCar` `HostWindow` `MouseEvent` (its CarPlay, Apple's CarPlay Simulator as the car) |
+
+### Native physical-phone CarPlay
+
+The iPhone family owns the accessory link, authentication and receiving session.
+`ReceiverCarPlay` plays the existing `CarPlay` ability; its display feeds the
+existing screen and gesture pipeline. Commands and Server neither construct
+protocol messages nor read identity keys. A receiver is bound to an explicit
+phone UDID; another phone cannot satisfy its attachment. `AccessoryIdentity`
+chooses a custom identity directory when supplied, otherwise the build's
+bundled identity. The host only resolves resources and reads bytes; identity
+files stay out of source control and are never downloaded or printed at runtime. Native selection is
+explicit. Native USB video, tap and swipe have been verified on a physical
+iPhone 13 Pro Max. Audio and wireless bootstrap remain future work.
 
 ## 6 · Where the code is still behind
 
@@ -348,3 +380,11 @@ moves, one change at a time.
   (`devicectl device info displays`); which node takes it is open.
 - **Hinge ↔ Orientation.** `Hinge` uses `DeviceOrientation`; `Orientation`
   answers `PoseDelivery`. One should own the vocabulary.
+
+### A physical phone chooses its car
+
+`PhoneCars` owns the selected CarPlay receiver and delegates the existing
+CarPlay ability to it. Selection is remembered per phone through
+`CarPreferences`. Switching disconnects the previous car before replacing it;
+the browser closes its old stream first. Commands and Server never construct
+receivers. Simulator CarPlay has no receiver selector.

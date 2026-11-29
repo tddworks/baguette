@@ -10,6 +10,9 @@ cd "$(dirname "$0")"
 # a new Injected/<Name>/ with no edit here.
 ./Injected/build.sh
 
+# Optional identity for ready-to-connect native USB CarPlay builds.
+python3 scripts/stage-carplay-identity.py
+
 # Pure-SPM build. Private frameworks resolve through the rpath flags +
 # linkedFramework declarations in Package.swift.
 # Match Package.swift's macOS 15 target across Swift dependencies. Mixed targets
@@ -26,4 +29,5 @@ swift build -c release -Xswiftc -target -Xswiftc arm64-apple-macosx15.0 "$@"
 # honestly.
 rm -f ./Baguette
 cp .build/release/Baguette ./Baguette
+cp -R .build/release/Baguette_Baguette.bundle ./
 echo "Build complete: ./Baguette"

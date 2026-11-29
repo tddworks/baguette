@@ -226,8 +226,8 @@ struct InterfaceRoutesTests {
     }
 
     @Test func `should refuse the interface of a device that has none, naming it`() async {
-        #expect(await Server.readInterface(udid: "U", devices: routeDevices(name: "han's iPhone"))
-            == .refused(.unable(ability: "interface", device: "han's iPhone")))
+        #expect(await Server.readInterface(udid: "U", devices: routeDevices(name: "Test iPhone"))
+            == .refused(.unable(ability: "interface", device: "Test iPhone")))
     }
 
     @Test func `should answer the interface routes under the devices tree and a simulator's old one`() {

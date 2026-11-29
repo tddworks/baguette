@@ -526,6 +526,8 @@ struct Server: Sendable {
         "carplay-frames",
         "carplay-frames/cupra",
         "carplay-frames/plain",
+        "companions",
+        "companions/internal",
         "device",
         "families",
         "families/android",

@@ -29,10 +29,10 @@ struct SessionCommandsTests {
     private func phone() -> any Devices {
         let device = MockDevice()
         given(device).id.willReturn("P")
-        given(device).name.willReturn("han's iPhone")
+        given(device).name.willReturn("Test iPhone")
         given(device).state.willReturn(.ready)
         given(device).kind.willReturn(DeviceKind(platform: .iOS, reality: .physical, model: "iPhone 17 Pro"))
-        given(device).abilities.willReturn(Abilities(device: "han's iPhone"))
+        given(device).abilities.willReturn(Abilities(device: "Test iPhone"))
         let devices = MockDevices()
         given(devices).all.willReturn([device])
         given(devices).find(id: .any).willReturn(nil)
@@ -46,7 +46,7 @@ struct SessionCommandsTests {
 
         #expect(ran.said == [
             #"{"udid":"S","name":"iPhone 17","state":"Booted","runtime":"iOS 27.0"}"#,
-            #"{"udid":"P","name":"han's iPhone","state":"ready","runtime":"","reality":"physical","model":"iPhone 17 Pro"}"#,
+            #"{"udid":"P","name":"Test iPhone","state":"ready","runtime":"","reality":"physical","model":"iPhone 17 Pro"}"#,
         ])
     }
 
@@ -176,12 +176,12 @@ struct SessionCommandsTests {
         #expect(ran.said[3].contains(#""ok":false"#))
     }
 
-    @Test func `should exit 1 when CarPlay can't be turned on`() async throws {
-        let external = MockExternalDisplays()
-        given(external).enableCarPlay().willThrow(Refused())
+    @Test func `should exit 1 when a CarPlay car can't be attached`() async throws {
+        let carPlayRole = MockCarPlay()
+        given(carPlayRole).attach().willThrow(Refused())
 
         let ran = try await run(try InputCommand.parse(["--udid", "U", "--display", "carplay"]),
-                                on: routeDevices { $0.register(.externalDisplays) { external } })
+                                on: routeDevices { $0.register(.carPlay) { carPlayRole } })
 
         #expect(ran.exit == 1)
         #expect(ran.told == ["display bind failed: refused"])
@@ -199,12 +199,12 @@ struct SessionCommandsTests {
     @Test func `should exit 1 when no CarPlay screen is attached`() async throws {
         let display = MockDisplay()
         given(display).resolve().willThrow(FramebufferSelectionError.noMatchingFramebuffer(.carPlay))
-        let displays = MockDisplays()
-        given(displays).carPlay.willReturn(display)
+        let carPlayRole = MockCarPlay()
+        given(carPlayRole).display.willReturn(display)
 
         let ran = try await run(
             try InputCommand.parse(["--udid", "U", "--display", "carplay", "--require-existing-display"]),
-            on: routeDevices { $0.register(.displays) { displays } })
+            on: routeDevices { $0.register(.carPlay) { carPlayRole } })
 
         #expect(ran.exit == 1)
         #expect(ran.told == [FramebufferSelectionError.noMatchingFramebuffer(.carPlay).message])

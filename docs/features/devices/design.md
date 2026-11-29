@@ -168,14 +168,15 @@ The abilities, from today's `Simulator` methods plus one new one:
 | `screen` | `Screen` | ✓ | ✓ (devicectl screenshots, ~1 fps) | ✓ once its video arrives | ✓ |
 | `touch` | `Touch` | ✓ | ✓ (CoreDevice Universal HID) | later (runner) | ✓ |
 | `press` · `key` · `scroll` | `Press` · `Key` · `Scroll` | ✓ (one Indigo surface plays all four) | — (the digitizer sends only touches) | — | ✓ |
-| `displays` | `Displays` (phone · panels · CarPlay) | ✓ | — | — | — |
+| `displays` | `Displays` (phone · panels) | ✓ | — | — | — |
+| `carPlay` | `CarPlay` (attach a car; its display) | ✓ (TVOut is the car) | ✓ (Apple's CarPlay Simulator is the car) | — | — |
 | `accessibility` | `Accessibility` | ✓ | ✓ (its own accessibility service, over the tunnel) | — | ✓ |
 | `apps` · `logs` | `Apps` · `LogStream` | ✓ | — (devicectl can't push a notification; no syslog verb) | — | ✓ |
 | `orientation` | as today | ✓ | — (devicectl's `set` exits 0 and leaves a phone as its sensors hold it) | — | ✓ |
 | `pasteboard` | as today | ✓ | ✓ (devicectl) | — | ✓ |
 | `location` | as today | ✓ | — (devicectl sets one point, no route) | — | ✓ |
 | `interface` · `defaults` · `photos` · `shake` | as today | ✓ | — | — | ? |
-| `statusBar` · `motion` · `network` · `hinge` · `externalDisplays` · `watchPairing` | as today | ✓ | — | — | — |
+| `statusBar` · `motion` · `network` · `hinge` · `watchPairing` | as today | ✓ | — | — | — |
 
 `?` is decided by that family's own research, not here. `screen` and `input`
 are the device's main screen and its gestures; on a simulator they are

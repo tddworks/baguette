@@ -41,6 +41,7 @@ class Baguette < Formula
   sha256 "__SHA256_ARM64__"
 
   depends_on :macos
+  depends_on "libimobiledevice"
   depends_on ArmBrewRequirement
   depends_on xcode: ["26.0", :build]
 

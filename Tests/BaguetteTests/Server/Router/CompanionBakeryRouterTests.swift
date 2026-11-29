@@ -13,23 +13,21 @@ struct CompanionScreenRouterTests {
 
     private static func host(reattachFails: Bool = false) -> any Devices {
         let display = MockDisplay()
-        let displays = MockDisplays()
+        let carPlayRole = MockCarPlay()
         let pairing = MockWatchPairing()
-        let external = MockExternalDisplays()
         given(display).resolve().willReturn(DisplayBinding(
             kind: .carPlay, connectedScreenId: 3, portName: "com.apple.framebuffer.display",
             size: Size(width: 720, height: 480)))
-        given(displays).carPlay.willReturn(display)
+        given(carPlayRole).display.willReturn(display)
         given(pairing).watch.willReturn(nil)
         if reattachFails {
-            given(external).reattachCarPlay().willThrow(RoleFailed())
+            given(carPlayRole).reattach().willThrow(RoleFailed())
         } else {
-            given(external).reattachCarPlay().willReturn()
+            given(carPlayRole).reattach().willReturn()
         }
         return routeDevices {
-            $0.register(.displays) { displays }
+            $0.register(.carPlay) { carPlayRole }
             $0.register(.watchPairing) { pairing }
-            $0.register(.externalDisplays) { external }
         }
     }
 
@@ -53,12 +51,12 @@ struct CompanionScreenRouterTests {
         }
     }
 
-    @Test func `should say how to grant access when Simulator.app can't be driven`() async throws {
+    @Test func `should say what failed when CarPlay can't be attached`() async throws {
         try await InProcessServer(devices: Self.host(reattachFails: true)).test { client in
             let response = try await client.send(.post, "/devices/U/carplay-display")
 
             #expect(response.status == .internalServerError)
-            #expect((response.json["error"] as? String)?.contains("Privacy & Security") == true)
+            #expect(response.json["error"] as? String == "could not attach CarPlay: \(RoleFailed().localizedDescription)")
         }
     }
 

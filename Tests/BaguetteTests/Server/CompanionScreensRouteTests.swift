@@ -15,10 +15,9 @@ struct CompanionScreensRouteTests {
 
     /// A simulator whose CarPlay plane resolves (or doesn't) and whose
     /// pairing table holds (or doesn't) a watch.
-    private func simulator(carPlayBinds: Bool, watch: PairedWatch?) -> MockSimulator {
+    private func simulator(carPlayBinds: Bool, watch: PairedWatch?, carPlay: MockCarPlay = MockCarPlay()) -> MockSimulator {
         let sim = MockSimulator()
         let display = MockDisplay()
-        let displays = MockDisplays()
         let pairing = MockWatchPairing()
         if carPlayBinds {
             given(display).resolve().willReturn(
@@ -32,9 +31,9 @@ struct CompanionScreensRouteTests {
         } else {
             given(display).resolve().willThrow(FramebufferSelectionError.noMatchingFramebuffer(.carPlay))
         }
-        given(displays).carPlay.willReturn(display)
+        given(carPlay).display.willReturn(display)
         given(pairing).watch.willReturn(watch)
-        given(sim).displays().willReturn(displays)
+        given(sim).carPlay().willReturn(carPlay)
         given(sim).watchPairing().willReturn(pairing)
         return sim
     }
@@ -141,10 +140,9 @@ struct CompanionScreensRouteTests {
     /// needs to know whether it got one, and the menu click succeeding
     /// says nothing about whether a framebuffer appeared behind it.
     @Test func `should answer a CarPlay reattach with the display's availability afterwards`() throws {
-        let sim = simulator(carPlayBinds: true, watch: nil)
-        let external = MockExternalDisplays()
-        given(external).reattachCarPlay().willReturn()
-        given(sim).externalDisplays().willReturn(external)
+        let carPlay = MockCarPlay()
+        let sim = simulator(carPlayBinds: true, watch: nil, carPlay: carPlay)
+        given(carPlay).reattach().willReturn()
 
         let simulators = MockSimulators()
         given(simulators).find(udid: .any).willReturn(sim)
@@ -154,7 +152,7 @@ struct CompanionScreensRouteTests {
             Server.reattachCarPlay(udid: "PHONE-1", devices: SimulatorDevices(simulators))
                 == .ok(#"{"external":{"available":true,"height":480,"width":720},"watch":{"available":false}}"#)
         )
-        verify(external).reattachCarPlay().called(1)
+        verify(carPlay).reattach().called(1)
     }
 
     /// The click can land and still leave nothing to stream. Reporting
@@ -162,10 +160,9 @@ struct CompanionScreensRouteTests {
     /// paint — the exact failure the bind probe exists to prevent — so
     /// the honest answer is the unchanged availability.
     @Test func `should report the display still unavailable when a reattach attaches nothing`() throws {
-        let sim = simulator(carPlayBinds: false, watch: nil)
-        let external = MockExternalDisplays()
-        given(external).reattachCarPlay().willReturn()
-        given(sim).externalDisplays().willReturn(external)
+        let carPlay = MockCarPlay()
+        let sim = simulator(carPlayBinds: false, watch: nil, carPlay: carPlay)
+        given(carPlay).reattach().willReturn()
 
         let simulators = MockSimulators()
         given(simulators).find(udid: .any).willReturn(sim)
@@ -177,15 +174,13 @@ struct CompanionScreensRouteTests {
         )
     }
 
-    /// Driving another app's menus needs Automation permission the user
-    /// may never have granted. That is a thing to say out loud, not a
-    /// silent no-op — the button would otherwise look broken.
-    @Test func `should say why when the host refuses a CarPlay reattach`() throws {
-        let sim = simulator(carPlayBinds: false, watch: nil)
-        let external = MockExternalDisplays()
-        given(external).reattachCarPlay()
-            .willThrow(ExternalDisplaysError.enableFailed(status: 1))
-        given(sim).externalDisplays().willReturn(external)
+    /// A failed attach says what failed in its own words — not a guess
+    /// at a permission, which sent people to System Settings for a
+    /// Simulator.app that Xcode 27 doesn't ship.
+    @Test func `should say why when attaching CarPlay fails`() throws {
+        let carPlay = MockCarPlay()
+        let sim = simulator(carPlayBinds: false, watch: nil, carPlay: carPlay)
+        given(carPlay).reattach().willThrow(TVOutCarAttachmentError.noCarScreen)
 
         let simulators = MockSimulators()
         given(simulators).find(udid: .any).willReturn(sim)
@@ -197,7 +192,7 @@ struct CompanionScreensRouteTests {
             Issue.record("expected a failure outcome")
             return
         }
-        #expect(message.contains("enableFailed"))
+        #expect(message == "this simulator has no TVOut screen to attach a CarPlay car to")
     }
 
     @Test func `should report an unknown device when reattaching CarPlay on an unknown udid`() {
@@ -211,13 +206,13 @@ struct CompanionScreensRouteTests {
     /// rail renders as instructions, not a 500.
     @Test func `should still answer when the device resolves no display at all`() {
         let sim = MockSimulator()
-        let displays = MockDisplays()
+        let carPlay = MockCarPlay()
         let display = MockDisplay()
         let pairing = MockWatchPairing()
         given(display).resolve().willThrow(FramebufferSelectionError.screenIdUnavailable)
-        given(displays).carPlay.willReturn(display)
+        given(carPlay).display.willReturn(display)
         given(pairing).watch.willReturn(nil)
-        given(sim).displays().willReturn(displays)
+        given(sim).carPlay().willReturn(carPlay)
         given(sim).watchPairing().willReturn(pairing)
 
         let simulators = MockSimulators()
@@ -231,8 +226,23 @@ struct CompanionScreensRouteTests {
     }
 
     @Test func `should refuse companion screens for a device that has none, naming it`() {
-        #expect(Server.readCompanionScreens(udid: "U", devices: routeDevices(name: "han's iPhone"))
-            == .refused(.unable(ability: "displays", device: "han's iPhone")))
+        #expect(Server.readCompanionScreens(udid: "U", devices: routeDevices(name: "Test iPhone"))
+            == .refused(.unable(ability: "carPlay", device: "Test iPhone")))
+    }
+
+    /// A phone on a cable has CarPlay (Apple's CarPlay Simulator is its
+    /// car) but pairs no watch through baguette: the rail still answers.
+    @Test func `should offer CarPlay on a device that has CarPlay but no watch`() {
+        let carPlay = MockCarPlay()
+        let display = MockDisplay()
+        given(display).resolve().willReturn(DisplayBinding(
+            kind: .carPlay, connectedScreenId: 6758, portName: "CarPlay Simulator",
+            size: Size(width: 1480, height: 886)))
+        given(carPlay).display.willReturn(display)
+        let devices = routeDevices(name: "Test iPhone") { $0.register(.carPlay) { carPlay } }
+
+        #expect(Server.readCompanionScreens(udid: "U", devices: devices)
+            == .ok(#"{"external":{"available":true,"height":886,"width":1480},"watch":{"available":false}}"#))
     }
 
     @Test func `should answer companion screens under the devices tree and a simulator's old one`() {

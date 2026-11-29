@@ -1,11 +1,10 @@
 import BaguetteDevice
 import Foundation
 
-/// Production `Displays` — phone and CarPlay planes share one
+/// Production `Displays` — the phone plane and pinned panels share one
 /// enumerate probe so screen ids stay consistent across resolves.
 final class SimulatorKitDisplays: Displays, @unchecked Sendable {
     let phone: any Display
-    let carPlay: any Display
     private let udid: String
     private let deviceSetPath: String?
     private let host: any DeviceHost
@@ -38,14 +37,6 @@ final class SimulatorKitDisplays: Displays, @unchecked Sendable {
             hinge: hinge,
             keys: keys,
             guestHinge: angleReader
-        )
-        self.carPlay = SimulatorKitDisplay(
-            kind: .carPlay,
-            udid: udid,
-            deviceSetPath: deviceSetPath,
-            host: host,
-            enumerateIO: enumerateIO,
-            hinge: hinge
         )
     }
 
