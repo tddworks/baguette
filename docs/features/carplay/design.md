@@ -732,9 +732,10 @@ attachment refuses before quitting or relaunching the working app. Native USB
 does not capture a Mac window and needs no Screen Recording permission.
 
 Connection checks use the car’s current window frame on each attempt.
-Connect refreshes the selected phone’s session through its own connection
-button and waits for disconnection before reconnecting. The app and its other
-windows stay running.
+The Connected toolbar button is a status indicator, not a disconnect action.
+To disconnect, close only the selected phone’s car window and wait for it to
+disappear. Connect recreates it through Sessions → the exact phone name.
+The app and other phones’ windows stay running.
 
 `AccessoryIdentity` owns custom-over-bundled precedence. `HostAccessoryIdentity`
 only resolves the resource directory beside the actual executable (following

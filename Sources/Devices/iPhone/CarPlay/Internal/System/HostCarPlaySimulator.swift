@@ -44,6 +44,12 @@ struct HostCarPlaySimulator: CarPlaySimulator {
         else { throw CarPlaySimulatorError.noConnectButton }
     }
 
+    func show(phone: String) -> Bool { CarPlaySimulatorControls.show(phone: phone) }
+
+    func disconnect(_ car: CarPlaySimulatorCar) throws {
+        guard CarPlaySimulatorControls.close(car) else { throw CarPlaySimulatorError.noDisconnectButton }
+    }
+
     func open() throws {
         guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID) else {
             throw CarPlaySimulatorError.notInstalled

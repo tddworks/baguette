@@ -22,10 +22,9 @@ struct PhoneCarPlayTests {
 
     @Test func `should disconnect only this phone's car when its receiver is changed`() throws {
         let simulator = MockCarPlaySimulator(), state = SessionState(.connected)
-        given(simulator).windows().willReturn([carWindow])
+        given(simulator).windows().willProduce { state.value == .disconnected ? [] : [self.carWindow] }
         given(simulator).session(of: .any).willProduce { _ in state.value }
-        given(simulator).quit().willReturn(())
-        given(simulator).connect(.any).willProduce { _ in state.value = .disconnected }
+        given(simulator).disconnect(.any).willProduce { _ in state.value = .disconnected }
         let car = carPlay(simulator)
         try car.disconnect()
         #expect(!car.isAttached)
@@ -52,10 +51,11 @@ struct PhoneCarPlayTests {
         given(simulator).isRunning.willProduce { state.value }
         given(simulator).quit().willProduce { state.value = false }
         given(simulator).open().willProduce { state.value = true; launches.count += 1 }
+        given(simulator).show(phone: .any).willReturn(true)
         given(simulator).session(of: .any).willProduce { _ in current.value }
         given(simulator).connect(.any).willProduce { _ in
             presses.count += 1
-            current.value = current.value == .connected ? .disconnected : (phoneAnswers ? .connected : .disconnected)
+            current.value = phoneAnswers ? .connected : .disconnected
         }
         return simulator
     }
@@ -97,17 +97,16 @@ struct PhoneCarPlayTests {
         verify(simulator).open().called(1)
     }
 
-    /// Running without the phone's car, CarPlay Simulator doesn't bring one
-    /// back when opened again; a fresh launch connects to the phone.
-    @Test func `should relaunch CarPlay Simulator when it runs without the phone's car`() throws {
+    /// An existing app restores this phone through Sessions.
+    @Test func `should restore the phone's car when CarPlay Simulator is already running`() throws {
         let simulator = carPlaySimulator(running: true)
         let shown = ShownAfter(2)
         given(simulator).windows().willProduce { shown.tick() ? [self.carWindow] : [] }
 
         try carPlay(simulator).attach()
 
-        verify(simulator).quit().called(1)
-        verify(simulator).open().called(1)
+        verify(simulator).quit().called(0)
+        verify(simulator).open().called(0)
     }
 
     @Test func `should launch CarPlay Simulator without quitting when it isn't running`() throws {
@@ -166,31 +165,33 @@ struct PhoneCarPlayTests {
         #expect(throws: PhoneCarPlayError.notConnected(phone: "Test iPhone")) { try carPlay(simulator).attach() }
     }
 
-    @Test func `should preserve the working car when Connect is pressed again`() throws {
-        let launches = Presses()
-        let simulator = carPlaySimulator(running: true, launches: launches)
-        given(simulator).windows().willReturn([carWindow])
+    @Test func `should rebuild the selected car when switching back without disturbing another phone`() throws {
+        let simulator = MockCarPlaySimulator(), state = CarWindows([carWindow, otherPhone])
+        let reopened = HostWindow(number: 9000, owner: carWindow.owner, title: carWindow.title, frame: carWindow.frame)
+        given(simulator).canCapture.willReturn(true)
+        given(simulator).isRunning.willReturn(true)
+        given(simulator).windows().willProduce { state.windows }
+        given(simulator).session(of: .any).willProduce { _ in state.session }
+        given(simulator).open().willProduce { state.launches += 1 }
+        given(simulator).disconnect(.any).willProduce { car in
+            state.windows.removeAll { $0.number == car.number }; state.session = .disconnected
+        }
+        given(simulator).show(phone: .value("Test iPhone")).willProduce { _ in
+            state.windows.append(reopened); return true
+        }
+        given(simulator).connect(.any).willProduce { _ in state.session = .connected }
         let car = carPlay(simulator)
         try car.reattach()
         #expect(car.isAttached)
-        #expect(launches.count == 0)
-    }
-
-    @Test func `should refresh the selected car's session when switching back from another receiver`() throws {
-        let presses = Presses()
-        let simulator = carPlaySimulator(running: true, presses: presses)
-        given(simulator).windows().willReturn([carWindow])
-        let car = carPlay(simulator)
-        try car.reattach()
-        #expect(car.isAttached)
-        #expect(presses.count == 2)
+        #expect(state.windows == [otherPhone, reopened])
+        #expect(state.launches == 0)
     }
 
     @Test func `should wait for the previous car's session to end before switching receivers`() throws {
         let simulator = MockCarPlaySimulator(), state = SessionState(.connected), pending = Presses()
-        given(simulator).windows().willReturn([carWindow])
+        given(simulator).windows().willProduce { state.value == .disconnected ? [] : [self.carWindow] }
         given(simulator).session(of: .any).willProduce { _ in state.value }
-        given(simulator).connect(.any).willProduce { _ in pending.count = 2 }
+        given(simulator).disconnect(.any).willProduce { _ in pending.count = 2 }
         let car = PhoneCarPlay(phone: "Test iPhone", simulator: simulator, display: MockDisplay(), pause: { _ in
             pending.count -= 1
             if pending.count == 0 { state.value = .disconnected }
@@ -203,8 +204,8 @@ struct PhoneCarPlayTests {
         let simulator = MockCarPlaySimulator()
         given(simulator).windows().willReturn([carWindow])
         given(simulator).session(of: .any).willReturn(.connected)
-        given(simulator).connect(.any).willReturn(())
-        #expect(throws: (any Error).self) { try carPlay(simulator).disconnect() }
+        given(simulator).disconnect(.any).willReturn(())
+        #expect(throws: PhoneCarPlayError.notDisconnected(phone: "Test iPhone")) { try carPlay(simulator).disconnect() }
     }
 
     @Test func `should follow the car when its window moves while CarPlay connects`() throws {
@@ -247,4 +248,11 @@ private final class SessionState: @unchecked Sendable {
 
 final class Presses: @unchecked Sendable {
     var count = 0
+}
+
+private final class CarWindows: @unchecked Sendable {
+    var windows: [HostWindow]
+    var session: CarPlaySession = .connected
+    var launches = 0
+    init(_ windows: [HostWindow]) { self.windows = windows }
 }

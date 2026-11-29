@@ -19,7 +19,7 @@ enum PhoneCarPlayError: Error, Equatable, LocalizedError {
 }
 
 /// A phone's CarPlay. Its car is Apple's CarPlay Simulator, which finds the
-/// phone on the cable as it launches: attaching (re)launches it when it shows
+/// phone on the cable: attaching opens its Sessions entry when it shows
 /// no car for the phone, waits for the window titled for this phone, and
 /// connects the car's CarPlay session with the car's own connect button. It
 /// never taps inside CarPlay. See docs/features/carplay/design.md.
@@ -51,13 +51,12 @@ final class PhoneCarPlay: CarPlay, Sendable {
         try startSession(on: car ?? launch())
     }
 
-    /// Disconnects this phone through the car's own connection button.
+    /// Ends only this phone's session by closing its car window.
     func disconnect() throws {
-        guard let car, simulator.session(of: car) != .disconnected else { return }
-        try simulator.connect(car)
+        guard let car else { return }
+        try simulator.disconnect(car)
         for _ in 0..<30 {
-            guard let current = self.car else { return }
-            if simulator.session(of: current) == .disconnected { return }
+            if self.car?.number != car.number { return }
             pause(0.5)
         }
         throw PhoneCarPlayError.notDisconnected(phone: phone)
@@ -73,17 +72,14 @@ final class PhoneCarPlay: CarPlay, Sendable {
         CarPlaySimulatorCar.pick(among: simulator.windows(), phone: phone)
     }
 
-    /// CarPlay Simulator finds the phone only as it launches, so one running
-    /// without the phone's car is relaunched. It shows the phone's window
-    /// within a few seconds; 20 s covers a phone slow to answer.
+    /// Shows this phone through Sessions without disturbing other cars.
+    /// Menu population and window creation have a bounded 20-second wait.
     private func launch() throws -> CarPlaySimulatorCar {
-        if simulator.isRunning {
-            try simulator.quit()
-            for _ in 0..<20 where simulator.isRunning { pause(0.25) }
-        }
-        try simulator.open()
+        if !simulator.isRunning { try simulator.open() }
+        var requested = false
         for _ in 0..<40 {
             if let car { return car }
+            if !requested { requested = simulator.show(phone: phone) }
             pause(0.5)
         }
         throw PhoneCarPlayError.noCar(phone: phone)

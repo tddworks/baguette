@@ -147,8 +147,8 @@ closes; the pane shows the instructions plus the server's verbatim error
 
 - **A cabled iPhone must be unlocked** while CarPlay connects; a locked one
   doesn't answer the car's connect button, and attaching says so. Another car
-  holding the phone's CarPlay (a wireless one) blocks it the same way. CarPlay Simulator connects only as it
-  launches, so attaching relaunches it when it has lost the phone. Its window
+  holding the phone's CarPlay (a wireless one) blocks it the same way.
+  **Connect** recreates this phone's car through the Sessions menu. Its window
   may be titled either with the phone name or `CarPlay Simulator - <name>`;
   both are recognized, and another phone’s window is excluded.
 - **CarPlay Simulator's window has to stay on screen** — covered is fine,

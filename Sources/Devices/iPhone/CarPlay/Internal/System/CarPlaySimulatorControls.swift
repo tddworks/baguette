@@ -18,6 +18,24 @@ enum CarPlaySimulatorControls {
         AXUIElementPerformAction(button, kAXPressAction as CFString) == .success
     }
 
+    static func close(_ car: CarPlaySimulatorCar) -> Bool {
+        guard let window = window(at: car.frame),
+              let button: AXUIElement = value(window, kAXCloseButtonAttribute) else { return false }
+        return press(button)
+    }
+
+    static func show(phone: String) -> Bool {
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: HostCarPlaySimulator.bundleID).first,
+              let bar: AXUIElement = value(AXUIElementCreateApplication(app.processIdentifier), kAXMenuBarAttribute)
+        else { return false }
+        let items: [AXUIElement] = value(bar, kAXChildrenAttribute) ?? []
+        guard let sessions = items.first(where: { (value($0, kAXTitleAttribute) as String?) == "Sessions" }) else { return false }
+        let menus: [AXUIElement] = value(sessions, kAXChildrenAttribute) ?? []
+        let phones = menus.flatMap { (value($0, kAXChildrenAttribute) as [AXUIElement]?) ?? [] }
+        guard let item = phones.first(where: { (value($0, kAXTitleAttribute) as String?) == phone }) else { return false }
+        return press(item)
+    }
+
     private static func window(at frame: CGRect) -> AXUIElement? {
         guard let app = NSRunningApplication
             .runningApplications(withBundleIdentifier: HostCarPlaySimulator.bundleID).first

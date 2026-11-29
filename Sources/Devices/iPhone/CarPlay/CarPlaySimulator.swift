@@ -12,10 +12,14 @@ protocol CarPlaySimulator: Sendable {
     /// Whether CarPlay Simulator is running.
     var isRunning: Bool { get }
 
-    /// Launches CarPlay Simulator. It connects to the phone on the cable by
-    /// itself — but only at launch: a running one that lost its car doesn't
-    /// bring it back when opened again.
+    /// Launches the app; show(phone:) selects the phone's session.
     func open() throws
+
+    /// Shows this phone's car through the app's Sessions menu.
+    func show(phone: String) -> Bool
+
+    /// Closes only this car's window, ending its session.
+    func disconnect(_ car: CarPlaySimulatorCar) throws
 
     /// Quits CarPlay Simulator.
     func quit() throws
@@ -30,7 +34,7 @@ protocol CarPlaySimulator: Sendable {
 }
 
 enum CarPlaySimulatorError: Error, Equatable, LocalizedError {
-    case notInstalled, noConnectButton, screenRecordingRequired
+    case notInstalled, noConnectButton, noDisconnectButton, screenRecordingRequired
 
     var errorDescription: String? {
         switch self {
@@ -38,6 +42,8 @@ enum CarPlaySimulatorError: Error, Equatable, LocalizedError {
             "CarPlay Simulator isn't installed — it comes with Additional Tools for Xcode (developer.apple.com/download/all)"
         case .noConnectButton:
             "couldn't press CarPlay Simulator's connect button — grant Accessibility to the terminal running baguette"
+        case .noDisconnectButton:
+            "couldn't close the selected CarPlay Simulator window — grant Accessibility to the terminal running baguette"
         case .screenRecordingRequired:
             "macOS denied Screen Recording for Apple's CarPlay window — enable it for Codex or the terminal running Baguette in System Settings → Privacy & Security, then restart Baguette"
         }
