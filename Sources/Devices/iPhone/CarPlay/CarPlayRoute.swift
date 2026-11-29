@@ -1,7 +1,8 @@
 import Foundation
 
 /// Native receiving is explicit while Apple's window-backed car remains the
-/// default. Asking for native without an identity never falls back to a window.
+/// default. Native uses its bundled identity unless a directory overrides it;
+/// a missing identity never falls back to a window.
 enum CarPlayRoute: Equatable, Sendable {
     case simulator
     case native(directory: URL?)

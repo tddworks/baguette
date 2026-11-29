@@ -2,11 +2,16 @@ import CryptoKit
 import Foundation
 import Security
 
-/// The user-supplied car identity. The iPhone supplies a SHA-256 digest;
+/// The car's bundled or custom identity. The iPhone supplies a SHA-256 digest;
 /// signing it as a message would hash twice and fail authentication.
 struct AccessoryIdentity: Sendable {
     let certificate: Data
     private let key: P256.Signing.PrivateKey
+
+    static func directory(override: URL?, bundled: URL?) throws -> URL {
+        guard let directory = override ?? bundled else { throw NativeCarPlayError.identityDirectoryMissing }
+        return directory
+    }
 
     init(privateKey: Data, certificate: Data) throws {
         guard !certificate.isEmpty, certificate.count <= 65_000 else { throw IdentityError.invalidCertificate }

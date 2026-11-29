@@ -107,3 +107,73 @@ export function carPlayAttachControls({ udid, instructions, onAttached }) {
   wrap.appendChild(list);
   return wrap;
 }
+
+/** A physical phone's receiver choice, available even while its pane is open. */
+export function carPlayReceiverControls({ udid, onBeforeSwitch = () => {}, onAttached }) {
+  const wrap = document.createElement('div');
+  const label = document.createElement('label');
+  label.textContent = 'CarPlay receiver';
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', 'CarPlay receiver');
+  select.style.cssText = 'display:block;width:100%;margin:8px 0;padding:8px;border-radius:8px';
+  const identity = document.createElement('label');
+  identity.textContent = 'Custom identity folder (optional)';
+  const directory = document.createElement('input');
+  directory.type = 'text';
+  directory.placeholder = 'Built-in identity';
+  directory.setAttribute('aria-label', 'Accessory identity folder');
+  directory.style.cssText = 'display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:8px;border-radius:8px';
+  identity.appendChild(directory);
+  const button = document.createElement('button');
+  button.className = 'screens-card-btn'; button.textContent = 'Connect'; button.disabled = true;
+  const note = document.createElement('p'); note.className = 'screens-card-note';
+  const path = '/devices/' + encodeURIComponent(udid);
+  let choices = [];
+  function update() {
+    identity.hidden = select.value !== 'native';
+    button.disabled = !choices.length;
+    note.textContent = select.value === 'native'
+      ? 'USB video and touch. Uses the built-in accessory identity unless you choose a custom folder.'
+      : 'Connect through Apple’s CarPlay Simulator.';
+  }
+  async function request(url, options) {
+    const response = await fetch(url, options);
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || ('HTTP ' + response.status));
+    return payload;
+  }
+  select.addEventListener('change', update);
+  directory.addEventListener('input', update);
+  button.addEventListener('click', async () => {
+    button.disabled = true; select.disabled = true; directory.disabled = true;
+    note.textContent = 'Connecting CarPlay…';
+    try {
+      await onBeforeSwitch();
+      await request(path + '/carplay-receiver', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ receiver: select.value, identityDirectory: directory.value.trim() }),
+      });
+      const payload = await request(path + '/carplay-display', { method: 'POST' });
+      if (!onAttached(payload)) note.textContent = 'CarPlay connected but has no picture yet. Try again.';
+    } catch (error) { note.textContent = error.message || String(error); }
+    finally { select.disabled = false; directory.disabled = false; button.disabled = false; }
+  });
+  wrap.appendChild(label); wrap.appendChild(select); wrap.appendChild(identity);
+  wrap.appendChild(button); wrap.appendChild(note);
+  wrap.ready = (async () => {
+    try {
+      const state = await request(path + '/carplay-receiver', { cache: 'no-store' });
+      choices = state.receivers || [];
+      for (const receiver of choices) {
+        const option = document.createElement('option'); option.value = receiver;
+        option.textContent = receiver === 'native' ? 'Baguette · USB' : 'Apple CarPlay Simulator';
+        select.appendChild(option);
+      }
+      select.value = state.receiver || choices[0] || '';
+      directory.value = state.identityDirectory || '';
+      wrap.hidden = choices.length === 0;
+      update();
+    } catch (error) { note.textContent = error.message || String(error); }
+  })();
+  return wrap;
+}

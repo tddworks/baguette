@@ -14,7 +14,7 @@ struct CarPlaySimulatorCar: Equatable, Sendable {
     /// playing it — never another app's window, nor another phone's car.
     static func pick(among windows: [HostWindow], phone name: String) -> CarPlaySimulatorCar? {
         windows.lazy
-            .filter { $0.owner == owner && $0.title == "\(owner) - \(name)" && !$0.frame.isEmpty }
+            .filter { $0.owner == owner && ($0.title == name || $0.title == "\(owner) - \(name)") && !$0.frame.isEmpty }
             .map { CarPlaySimulatorCar(number: $0.number, frame: $0.frame) }
             .first
     }

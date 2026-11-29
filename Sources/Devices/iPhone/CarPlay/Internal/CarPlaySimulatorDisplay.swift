@@ -23,6 +23,7 @@ struct CarPlaySimulatorDisplay: Display {
 
     /// The car's window, in points — what wire coordinates are measured in.
     func resolve() throws -> DisplayBinding {
+        guard simulator.canCapture else { throw CarPlaySimulatorError.screenRecordingRequired }
         guard let car = car() else { throw FramebufferSelectionError.noMatchingFramebuffer(.carPlay) }
         return DisplayBinding(
             kind: .carPlay, connectedScreenId: car.number, portName: CarPlaySimulatorCar.owner,

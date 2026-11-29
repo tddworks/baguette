@@ -1,5 +1,5 @@
 ---
-description: Show and drive CarPlay in the browser or with --display carplay. Physical iPhones can use Baguette as a native USB car with a user-supplied accessory identity, or Apple’s CarPlay Simulator.
+description: Show and drive CarPlay in the browser or with --display carplay. Physical iPhones can use Baguette as a native USB car with a bundled or custom accessory identity, or Apple’s CarPlay Simulator.
 ---
 
 # CarPlay
@@ -23,11 +23,10 @@ CLI: [`baguette screenshot`](../../commands.md#baguette-screenshot) and
 ## Quick start
 
 In focus mode (`/devices/<udid>`), the **screens rail** on the right offers an
-**CarPlay** slot ([companion screens](../companion-screens/README.md)) — on a
-simulator's page and on a cabled iPhone's.
-With no car attached it shows **Attach a CarPlay display**: press it, wait a few
-seconds, and the CarPlay home screen opens in a pane. Opening a CarPlay stream
-attaches one too. On an Xcode older than 27, baguette uses Simulator.app →
+**CarPlay** slot ([companion screens](../companion-screens/README.md)).
+On a simulator, press **Attach a CarPlay display**; on a cabled iPhone, choose
+a receiver and **Connect**. The CarPlay screen opens in a pane after a few
+seconds. Opening a CarPlay stream attaches one too. On an Xcode older than 27, baguette uses Simulator.app →
 I/O → External Displays → CarPlay instead.
 
 From a terminal:
@@ -49,24 +48,37 @@ baguette input --udid <UDID> --display carplay --require-existing-display < gest
    developer.apple.com/download).
 2. Give the terminal running baguette **Screen Recording** (to show the car) and
    **Accessibility** (to tap it) in System Settings → Privacy & Security.
-3. Plug the iPhone in and **unlock it**, open its page, press **Attach a
-   CarPlay display**. baguette (re)launches CarPlay Simulator, presses the
-   car's connect button, and the pane opens on the phone's CarPlay — the whole
+   When launched from Codex, grant these permissions to Codex, then restart Baguette.
+3. Plug the iPhone in and **unlock it**, open its page, click the car button,
+   choose **Apple CarPlay Simulator**, then **Connect**. Baguette launches
+   the app and connects the car; the pane shows the phone's CarPlay — the whole
    CarPlay Simulator window, so the car's own controls work from the pane too.
 
 ```sh
 baguette screenshot --udid <PHONE-UDID> --display carplay -o carplay.png
 ```
 
+### Choose the car
+
+Click the **car button on the right**, choose **Baguette · USB** or
+**Apple CarPlay Simulator**, then **Connect**. The popover is available
+while CarPlay is open too. Baguette · USB uses the identity bundled in the build;
+leave **Custom identity folder** empty. A custom folder overrides it.
+The choice is saved per iPhone and overrides the environment default.
+
 ### Baguette as the car (native USB receiver)
 
 Install `libimobiledevice` (`brew install libimobiledevice`), connect the
 selected iPhone with a data cable, unlock it, and allow its CarPlay prompt.
-Supply your existing `identity.pk8` and `certificate.p7b` directory:
+Choose **Baguette · USB → Connect** in the car popover. Builds provisioned with
+an identity need no folder or environment setup.
+
+For CLI use (the directory override is optional):
 
 ```sh
 export BAGUETTE_CARPLAY_RECEIVER=native
-export BAGUETTE_CARPLAY_IDENTITY_DIR=/absolute/path/to/offline-mfi
+# Optional: use your own identity.pk8 + certificate.p7b
+# export BAGUETTE_CARPLAY_IDENTITY_DIR=/absolute/path/to/offline-mfi
 baguette screenshot --udid <PHONE-UDID> --display carplay -o carplay.png
 baguette serve
 ```
@@ -76,12 +88,11 @@ receiver. Baguette authenticates as the car, receives the phone's H.264 video,
 and sends touch through the CarPlay session. The receiver binds to the
 selected phone's USB network. Repeated device lookups share its car.
 
-The first screenshot can catch CarPlay’s startup animation; the live pane
-continues to the app grid.
-
 The initial native receiver supports USB, a 1280×720 display and one finger.
-Audio and Bluetooth/Wi-Fi bootstrap are not implemented. Without the native
-selection, the existing Apple CarPlay Simulator route is used.
+Audio and Bluetooth/Wi-Fi bootstrap are not implemented. The environment
+setting supplies the initial default before a phone has a saved choice.
+Source builds contain no identity unless provisioned at build time; see
+[identity and packaging](identity.md).
 
 ## Workflows
 
@@ -109,6 +120,13 @@ on a real car — it is the measured difference, not a measured cause. See
 
 ## HTTP
 
+`GET /devices/:udid/carplay-receiver` describes `receivers`, the selected
+`receiver`, and `identityDirectory`. `POST` to the same path accepts
+`{"receiver":"native","identityDirectory":"/absolute/path"}` or
+`{"receiver":"simulator"}`. An empty `identityDirectory` selects the bundled
+identity; omitting it keeps the current override. It saves the choice and disconnects the old car;
+`carplay-display` then connects the selected one. Both route trees support it.
+
 ```
 POST /devices/:udid/carplay-display             attach a car (again), answer what the rail can show
 ```
@@ -130,7 +148,9 @@ closes; the pane shows the instructions plus the server's verbatim error
 - **A cabled iPhone must be unlocked** while CarPlay connects; a locked one
   doesn't answer the car's connect button, and attaching says so. Another car
   holding the phone's CarPlay (a wireless one) blocks it the same way. CarPlay Simulator connects only as it
-  launches, so attaching relaunches it when it has lost the phone.
+  launches, so attaching relaunches it when it has lost the phone. Its window
+  may be titled either with the phone name or `CarPlay Simulator - <name>`;
+  both are recognized, and another phone’s window is excluded.
 - **CarPlay Simulator's window has to stay on screen** — covered is fine,
   minimised or on another Space is not — and it comes to the front for a moment
   on every tap. A phone's car takes one finger: pinches, buttons, keys and

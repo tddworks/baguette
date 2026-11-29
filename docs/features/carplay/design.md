@@ -589,9 +589,10 @@ because there is no window. It is a JVM port of
 Android head-unit app. All of them are GPL-3.0. So is
 [HomePlay](https://github.com/surfine/HomePlay) (checked 2026-11-29): a
 native Swift receiver (iAP2 over Bluetooth/USB, AirPlay screen stream,
-HEVC, audio, now-playing) under a 3D HomeView desk pet. It needs the same
-user-supplied `identity.pk8` / `certificate.p7b`, so it changes nothing
-below.
+HEVC, audio, now-playing) under a 3D HomeView desk pet. Its [NOTICE](https://github.com/surfine/HomePlay/blob/main/NOTICE)
+distinguishes the public source (no identity) from signed binaries (which may
+bundle an experimental identity). Its signer uses the same `identity.pk8` /
+`certificate.p7b` pair; bundling changes provisioning, not authentication.
 
 **They can't help the simulator.** A receiver needs a phone that sends
 AirPlay, and the simulator runtime has no AirPlay sender (carkitd's
@@ -620,9 +621,11 @@ is whatever the receiver asks for in `/info`.
 
 The phone accepts only an Apple-issued accessory certificate. The pair
 PlayPort documents was extracted from Carlinkit dongle firmware and is
-shared publicly. Apple can revoke it in any iOS update, and it can't be
-redistributed. baguette doesn't fetch or ship it; whoever runs the
-receiver supplies their own and keeps it out of the repo.
+shared publicly. Apple can revoke it in an iOS update. Baguette does not
+download it at runtime. Builds can be provisioned with an identity for direct
+use; the source snapshot excludes the files. A custom directory takes
+precedence over bundled files; a bad override never selects a different
+identity. See [identity packaging](identity.md).
 
 **USB still authenticates, but Mac port roles do not rule it out.** The
 native receiver tested on 2026-11-29 opens `com.apple.carkit.service` through
@@ -677,7 +680,8 @@ to the user's libimobiledevice; Baguette implements the accessory link,
 authentication, pairing, encrypted control, video framing and HID messages.
 
 The native route is explicit: `BAGUETTE_CARPLAY_RECEIVER=native`, with
-`BAGUETTE_CARPLAY_IDENTITY_DIR` pointing to user-supplied identity files.
+an optional `BAGUETTE_CARPLAY_IDENTITY_DIR` override; otherwise it uses the
+identity provisioned into the build’s resource bundle.
 Listing a device never loads the key or opens the accessory service.
 `ReceivingCars` shares a car across fresh device lookups; `SharedScreen`
 shares its video across viewers. A display without a decoded picture fails
@@ -717,3 +721,37 @@ in five seconds**, a tap switching the app grid to the dashboard, and a swipe
 to the next app page during an eight-second stream. JPEG delivery counts are
 not a video-rate guarantee: unchanged pictures are suppressed by the existing
 stream pipeline.
+
+## CarPlay Simulator window titles and bundled identities
+
+A connected car on 2026-11-29 showed the plain phone name (`han’s iPhone`)
+as its window title. Earlier tests only covered `CarPlay Simulator - <name>`,
+so the app could show a working car while Baguette reported no car.
+`CarPlaySimulatorCar` accepts both exact titles, with the same owner and
+nonempty-frame checks; substring matching would select another phone’s car.
+
+The live check also found CGWindow titles entirely hidden while Accessibility
+still exposed the full window title. `CGPreflightScreenCaptureAccess()` was
+false: the car was connected, but its launcher lacked Screen Recording.
+`CarPlaySimulator.canCapture` now distinguishes this from an absent car. Both
+attachment paths and display binding explain the permission requirement;
+attachment refuses before quitting or relaunching the working app. Native USB
+does not capture a Mac window and needs no Screen Recording permission.
+
+Reconnect preserves an already connected car. During a pending connection,
+the app can restore its window position after the first window-server entry
+appears; a frame captured at launch then stops matching its accessibility
+window. Connection checks must use the car's current frame on each attempt.
+
+`AccessoryIdentity` owns custom-over-bundled precedence. `HostAccessoryIdentity`
+only resolves the resource directory beside the actual executable (following
+Homebrew’s symlink), through `Bundle` so Mac `Contents/Resources` layouts work,
+and reads bounded files. `PhoneCars` stores a nil directory
+for bundled identity; clearing the field removes a saved custom override.
+The existing `ReceivingCars` factory still loads identities lazily when the
+selected native receiver connects. Device listing does not read keys.
+
+Baguette uses its own receiver and domain roles, without importing HomePlay
+code. Build provisioning copies a supplied identity into the existing resource
+bundle; release credentials come from the build environment. Details and
+provisioning commands live in [identity.md](identity.md).

@@ -7,6 +7,7 @@ import Foundation
 /// permission; without it every title is empty and no car is found.
 struct HostCarPlaySimulator: CarPlaySimulator {
     static let bundleID = "com.apple.CarPlaySimulator"
+    var canCapture: Bool { CGPreflightScreenCaptureAccess() }
 
     func windows() -> [HostWindow] {
         let listed = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? []
@@ -57,20 +58,6 @@ struct HostCarPlaySimulator: CarPlaySimulator {
         }
         opened.wait()
         if let error = failure.error { throw error }
-    }
-}
-
-enum CarPlaySimulatorError: Error, Equatable, LocalizedError {
-    case notInstalled
-    case noConnectButton
-
-    var errorDescription: String? {
-        switch self {
-        case .notInstalled:
-            "CarPlay Simulator isn't installed — it comes with Additional Tools for Xcode (developer.apple.com/download/all)"
-        case .noConnectButton:
-            "couldn't press CarPlay Simulator's connect button — grant Accessibility to the terminal running baguette"
-        }
     }
 }
 

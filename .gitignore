@@ -5,6 +5,7 @@ DerivedData/
 *.xcodeproj
 *.xcworkspace
 /Baguette
+/Baguette_Baguette.bundle/
 # Build intermediates — `build.sh` stages the real copies into
 # Sources/Baguette/Resources/, which are the tracked ones.
 /Injected/*/*.dylib
@@ -15,3 +16,8 @@ DerivedData/
 
 # examples/ListSimulators resolves its dependencies fresh, as a host would.
 examples/ListSimulators/Package.resolved
+
+# Accessory identities are provisioned when building, never committed.
+/docs/features/companion-screens/identity/
+*.pk8
+*.p7b

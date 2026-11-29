@@ -89,7 +89,7 @@ Simulators  ◆                               THE SIMULATOR FAMILY — a device 
     │   │   └── CarPlaySimulatorCar  ◇      its window for the phone, streamed and tapped whole; the
     │   │                                   session (CarPlaySession ◇) connected by the car's own button
     │   └── ReceiverCarPlay  ◆              a physical phone's — its car is baguette's native receiver,
-    │                                       with a user-supplied accessory identity: ReceivingCar ◆
+    │                                       with a bundled or custom accessory identity: ReceivingCar ◆
     ├── input → HID  ◆                      ONE INDIGO SURFACE playing Touch · Press · Key · Scroll; the
     │   │                                   four abilities share one per screen, so keys ride the
     │   │                                   services gestures warmed
@@ -336,8 +336,10 @@ The iPhone family owns the accessory link, authentication and receiving session.
 `ReceiverCarPlay` plays the existing `CarPlay` ability; its display feeds the
 existing screen and gesture pipeline. Commands and Server neither construct
 protocol messages nor read identity keys. A receiver is bound to an explicit
-phone UDID; another phone cannot satisfy its attachment. Accessory identity is
-user supplied, never bundled, downloaded or printed. Native selection is
+phone UDID; another phone cannot satisfy its attachment. `AccessoryIdentity`
+chooses a custom identity directory when supplied, otherwise the build's
+bundled identity. The host only resolves resources and reads bytes; identity
+files stay out of source control and are never downloaded or printed at runtime. Native selection is
 explicit. Native USB video, tap and swipe have been verified on a physical
 iPhone 13 Pro Max. Audio and wireless bootstrap remain future work.
 
@@ -378,3 +380,11 @@ moves, one change at a time.
   (`devicectl device info displays`); which node takes it is open.
 - **Hinge ↔ Orientation.** `Hinge` uses `DeviceOrientation`; `Orientation`
   answers `PoseDelivery`. One should own the vocabulary.
+
+### A physical phone chooses its car
+
+`PhoneCars` owns the selected CarPlay receiver and delegates the existing
+CarPlay ability to it. Selection is remembered per phone through
+`CarPreferences`. Switching disconnects the previous car before replacing it;
+the browser closes its old stream first. Commands and Server never construct
+receivers. Simulator CarPlay has no receiver selector.

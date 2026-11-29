@@ -117,21 +117,8 @@ struct CoreDevicePhone: Device {
         // An iPhone's car is either its native receiver or Apple's CarPlay
         // Simulator, chosen within this family. An iPad doesn't do CarPlay.
         if phone.productType.hasPrefix("iPhone") {
-            switch carPlayRoute {
-            case .native(let directory):
-                let cars = receivingCars
-                abilities.register(.carPlay) { cars.car(phone: udid, directory: directory) }
-            case .simulator:
-                let name = phone.name
-                abilities.register(.carPlay) {
-                    let simulator = HostCarPlaySimulator()
-                    return PhoneCarPlay(
-                        phone: name, simulator: simulator,
-                        display: CarPlaySimulatorDisplay(
-                            phone: name, simulator: simulator, mouse: HostMouse(),
-                            screen: { CarPlaySimulatorScreen(car: $0) }))
-                }
-            }
+            let cars = receivingCars, route = carPlayRoute, name = phone.name
+            abilities.register(.carPlay) { cars.selection(phone: udid, name: name, route: route) }
         }
         return abilities
     }

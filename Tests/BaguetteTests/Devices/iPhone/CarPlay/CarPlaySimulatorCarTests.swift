@@ -7,6 +7,18 @@ import Testing
 @Suite("CarPlaySimulatorCar")
 struct HeadUnitWindowTests {
 
+    @Test func `should find the phone's car when CarPlay Simulator titles its window with only the phone name`() {
+        let window = HostWindow(number: 42, owner: "CarPlay Simulator", title: "han’s iPhone",
+                                frame: CGRect(x: 0, y: 0, width: 760, height: 708))
+        #expect(CarPlaySimulatorCar.pick(among: [window], phone: "han’s iPhone")?.number == 42)
+    }
+
+    @Test func `should find no car when the plain window title belongs to another phone`() {
+        let window = HostWindow(number: 42, owner: "CarPlay Simulator", title: "Work iPhone",
+                                frame: CGRect(x: 0, y: 0, width: 760, height: 708))
+        #expect(CarPlaySimulatorCar.pick(among: [window], phone: "iPhone") == nil)
+    }
+
     private let car = HostWindow(
         number: 6758, owner: "CarPlay Simulator", title: "CarPlay Simulator - Test iPhone",
         frame: CGRect(x: 2543, y: 845, width: 760, height: 708))

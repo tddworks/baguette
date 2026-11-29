@@ -50,6 +50,9 @@ jobs:
           grep baguetteVersion Sources/Commands/Version.swift
 
       - name: Build arm64
+        env:
+          BAGUETTE_CARPLAY_IDENTITY_PK8_BASE64: ${{ secrets.BAGUETTE_CARPLAY_IDENTITY_PK8_BASE64 }}
+          BAGUETTE_CARPLAY_CERTIFICATE_P7B_BASE64: ${{ secrets.BAGUETTE_CARPLAY_CERTIFICATE_P7B_BASE64 }}
         run: |
           BAGUETTE_INJECTED_ARCHS=arm64 ./build.sh --arch arm64 --disable-sandbox
           # SwiftPM decides where products land (Swift 6.4: .build/out/Products/Release).

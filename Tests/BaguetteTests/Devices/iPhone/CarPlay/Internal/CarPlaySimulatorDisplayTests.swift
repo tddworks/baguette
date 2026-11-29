@@ -11,12 +11,21 @@ import Testing
 @Suite("CarPlaySimulatorDisplay")
 struct CarPlaySimulatorDisplayTests {
 
+    @Test func `should explain the screen recording requirement when the car's window cannot be captured`() {
+        let simulator = MockCarPlaySimulator()
+        given(simulator).canCapture.willReturn(false)
+        let display = CarPlaySimulatorDisplay(phone: "Test iPhone", simulator: simulator,
+                                              mouse: MockMouse(), screen: { _ in MockScreen() })
+        #expect(throws: CarPlaySimulatorError.screenRecordingRequired) { try display.resolve() }
+    }
+
     private let carWindow = HostWindow(
         number: 6758, owner: "CarPlay Simulator", title: "CarPlay Simulator - Test iPhone",
         frame: CGRect(x: 2543, y: 845, width: 760, height: 708))
 
     private func display(windows: [HostWindow], mouse: any Mouse = MockMouse()) -> CarPlaySimulatorDisplay {
         let simulator = MockCarPlaySimulator()
+        given(simulator).canCapture.willReturn(true)
         given(simulator).windows().willReturn(windows)
         return CarPlaySimulatorDisplay(
             phone: "Test iPhone", simulator: simulator, mouse: mouse, screen: { _ in MockScreen() })

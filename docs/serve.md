@@ -54,6 +54,7 @@ The server trusts only loopback `Host` / `Origin` values, so a request through a
 | `GET` `POST` `DELETE` | `/devices/:udid/network` *any device* | injected network conditioning | [network](features/network/README.md) |
 | `GET` `POST` | `/devices/:udid/hinge` *any device* | iPhone Duo hinge angle / fold (`pose=`, `angle=`, `duration=`); `504` when a fold is unconfirmed | [hinge](features/hinge/README.md) |
 | `GET` | `/devices/:udid/companion-screens.json` *any device* | CarPlay display + paired watch | [companion-screens](features/companion-screens/README.md) |
+| `GET` · `POST` | `/devices/:udid/carplay-receiver` *physical iPhones* | choose and remember the CarPlay receiver | [carplay](features/carplay/README.md#http) |
 | `POST` | `/devices/:udid/carplay-display` *any device* | attach a CarPlay car | [carplay](features/carplay/README.md) |
 | `POST` | `/devices/:udid/files`, `/apps`, `/media` *any device* | upload: by extension, app install, Photos | [file-upload](features/file-upload/README.md) |
 | `POST` | `/devices/:udid/camera-source?name=` *any device* | stage an image / video for the camera | [camera](features/camera/README.md) |

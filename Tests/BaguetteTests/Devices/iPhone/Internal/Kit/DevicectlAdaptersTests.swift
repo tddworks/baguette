@@ -357,14 +357,14 @@ struct CoreDevicePhonesTests {
     }
 
     /// Apple's CarPlay Simulator plays the car for an iPhone on a cable.
-    @Test func `should give an iPhone CarPlay with CarPlay Simulator as the car`() throws {
+    @Test func `should give an iPhone a choice of CarPlay receivers`() throws {
         let phone = CoreDevicePhone(
             PhysicalPhone(udid: phoneUDID, name: "Test iPhone", productType: "iPhone19,7",
                           marketingName: "iPhone 18 Pro Max", platform: .iOS, state: .ready,
                           coreDeviceIdentifier: UUID()),
             devicectl: Devicectl(makeSubprocess: FakeDevicectl().make))
 
-        #expect(try phone.require(.carPlay) is PhoneCarPlay)
+        #expect(try phone.require(.carPlay).receivers == [.native, .simulator])
     }
 
     /// CarPlay is an iPhone's: an iPad on the same platform has none.

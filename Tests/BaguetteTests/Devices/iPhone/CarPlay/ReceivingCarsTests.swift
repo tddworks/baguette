@@ -6,8 +6,9 @@ import Testing
 
 @Suite("ReceivingCars")
 struct ReceivingCarsTests {
-    @Test func `should require the user's identity before connecting a native car`() {
-        let car = ReceivingCars().car(phone: "phone", directory: nil)
+    @Test func `should explain the missing identity when a native car cannot authenticate`() {
+        let car = ReceivingCars(make: { _, _ in throw NativeCarPlayError.identityDirectoryMissing })
+            .car(phone: "phone", directory: nil)
         #expect(throws: NativeCarPlayError.identityDirectoryMissing) { try car.attach() }
     }
 

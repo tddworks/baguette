@@ -5,6 +5,23 @@ import Testing
 
 @Suite("AccessoryIdentity")
 struct AccessoryIdentityTests {
+    @Test func `should use the bundled identity when no accessory identity folder is chosen`() throws {
+        let bundled = URL(fileURLWithPath: "/resources/CarPlayIdentity")
+        #expect(try AccessoryIdentity.directory(override: nil, bundled: bundled) == bundled)
+    }
+
+    @Test func `should use the chosen identity when a bundled identity is also available`() throws {
+        let chosen = URL(fileURLWithPath: "/custom")
+        #expect(try AccessoryIdentity.directory(override: chosen,
+                    bundled: URL(fileURLWithPath: "/resources/CarPlayIdentity")) == chosen)
+    }
+
+    @Test func `should refuse native CarPlay when no accessory identity is available`() {
+        #expect(throws: NativeCarPlayError.identityDirectoryMissing) {
+            try AccessoryIdentity.directory(override: nil, bundled: nil)
+        }
+    }
+
     @Test func `should prove the car's identity when the iPhone presents an authentication challenge`() throws {
         let key = P256.Signing.PrivateKey()
         let certificate = Data([0x30, 0x03, 0x02, 0x01, 0x01])

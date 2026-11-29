@@ -43,13 +43,19 @@ final class PhoneCarPlay: CarPlay, Sendable {
     }
 
     func attach() throws {
+        guard simulator.canCapture else { throw CarPlaySimulatorError.screenRecordingRequired }
         if isAttached { return }
         try startSession(on: car ?? launch())
     }
 
-    /// Relaunches CarPlay Simulator, whatever it shows now, and connects.
+    /// Disconnects this phone through the car's own connection button.
+    func disconnect() throws {
+        guard let car, simulator.session(of: car) != .disconnected else { return }
+        try simulator.connect(car)
+    }
+
     func reattach() throws {
-        try startSession(on: launch())
+        try attach()
     }
 
     private var car: CarPlaySimulatorCar? {
@@ -78,7 +84,7 @@ final class PhoneCarPlay: CarPlay, Sendable {
     private func startSession(on car: CarPlaySimulatorCar) throws {
         if simulator.session(of: car) == .disconnected { try simulator.connect(car) }
         for _ in 0..<30 {
-            if simulator.session(of: car) == .connected { return }
+            if let current = self.car, simulator.session(of: current) == .connected { return }
             pause(0.5)
         }
         throw PhoneCarPlayError.notConnected(phone: phone)

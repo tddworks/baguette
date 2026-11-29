@@ -9,6 +9,11 @@ import Mockable
 public protocol CarPlay: Sendable {
     /// A car is attached, as far as the family can tell.
     var isAttached: Bool { get }
+    var receivers: [CarPlayReceiver] { get }
+    var receiver: CarPlayReceiver? { get }
+    var identityDirectory: String? { get }
+    func choose(_ receiver: CarPlayReceiver, identityDirectory: String?) throws
+    func disconnect() throws
 
     /// Attaches a car unless one is attached. Never called implicitly when
     /// the caller asked for an attached one only.
@@ -20,4 +25,12 @@ public protocol CarPlay: Sendable {
 
     /// The car's screen and touch: the `carPlay` display plane.
     var display: any Display { get }
+}
+
+public extension CarPlay {
+    var receivers: [CarPlayReceiver] { [] }
+    var receiver: CarPlayReceiver? { nil }
+    var identityDirectory: String? { nil }
+    func choose(_ receiver: CarPlayReceiver, identityDirectory: String?) throws { throw CarPlayChoiceError.unsupported }
+    func disconnect() throws { throw CarPlayChoiceError.unsupported }
 }

@@ -20,7 +20,7 @@
 //   GET  /devices/<udid>/companion-screens.json  → what's attached
 //   POST /devices/<udid>/boot                    → boot a paired watch
 import { CompanionScreens } from './companion-screens.js';
-import { carPlayAttachControls } from './carplay.js';
+import { carPlayAttachControls, carPlayReceiverControls } from './carplay.js';
 
 const STORAGE_KEY = 'baguette.companionScreens';
 
@@ -222,6 +222,10 @@ class ScreensRail {
   }
 
   clicked(entry) {
+    if (entry.id === 'external' && this.screenOptions.car === 'carplay-simulator') {
+      this.showCard(entry);
+      return;
+    }
     if (!entry.canOpen) {
       this.showCard(entry);
       return;
@@ -315,8 +319,10 @@ class ScreensRail {
     if (entry.status === 'needs-boot') {
       body.appendChild(this.bootControls(entry));
     } else if (entry.id === 'external') {
-      body.appendChild(carPlayAttachControls({
+      const physical = this.screenOptions.car === 'carplay-simulator';
+      body.appendChild((physical ? carPlayReceiverControls : carPlayAttachControls)({
         udid: this.udid,
+        onBeforeSwitch: () => this.closeScreen('external', { remember: false }),
         instructions: entry.instructions,
         // The route answers with the resulting availability, so the rail
         // can tell "attached" from "attached, and still nothing there".
@@ -330,6 +336,12 @@ class ScreensRail {
           return true;
         },
       }));
+      if (physical && this.open.has('external')) {
+        const hide = document.createElement('button');
+        hide.className = 'screens-card-btn'; hide.textContent = 'Hide CarPlay';
+        hide.addEventListener('click', () => { this.closeScreen('external'); this.closeCard(); });
+        body.appendChild(hide);
+      }
     } else {
       const list = document.createElement('ol');
       list.className = 'screens-steps';

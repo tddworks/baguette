@@ -24,6 +24,17 @@ extension Server {
         rejectUntrustedBrowser: @escaping @Sendable (Request) -> Response?
     ) {
         let devices = allDevices
+        for path in Self.deviceRoutes("carplay-receiver") {
+            router.get(RouterPath(path)) { r, _ in
+                if let rejected = rejectUntrustedBrowser(r) { return rejected }
+                return Self.carPlayReceiver(udid: Self.udidParam(r), body: nil, devices: devices)
+            }
+            router.post(RouterPath(path)) { r, _ in
+                if let rejected = rejectUntrustedBrowser(r) { return rejected }
+                let buffer = try? await r.body.collect(upTo: 64 * 1024)
+                return Self.carPlayReceiver(udid: Self.udidParam(r), body: buffer.map { String(buffer: $0) } ?? "", devices: devices)
+            }
+        }
 
         for path in Self.deviceRoutes("companion-screens.json") {
             router.get(RouterPath(path)) { r, _ in
@@ -60,6 +71,35 @@ extension Server {
                 }
             }
         }
+    }
+
+    static func carPlayReceiver(udid: String, body: String?, devices: any Devices) -> Response {
+        let car: any CarPlay
+        switch role(.carPlay, of: udid, in: devices) {
+        case .unknownDevice: return pluginError("unknown udid: " + udid, status: .notFound)
+        case .refused(let error): return refusal(error)
+        case .role(let value): car = value
+        }
+        struct Selection: Decodable {
+            let receiver: CarPlayReceiver
+            let identityDirectory: String?
+        }
+        struct State: Encodable {
+            let receiver: CarPlayReceiver?
+            let receivers: [CarPlayReceiver]
+            let identityDirectory: String?
+        }
+        do {
+            if let body {
+                let selection: Selection
+                do { selection = try JSONDecoder().decode(Selection.self, from: Data(body.utf8)) }
+                catch { return pluginError("Choose a valid CarPlay receiver", status: .badRequest) }
+                guard car.receivers.contains(selection.receiver) else { throw CarPlayChoiceError.unsupported }
+                try car.choose(selection.receiver, identityDirectory: selection.identityDirectory)
+            }
+            let data = try JSONEncoder().encode(State(receiver: car.receiver, receivers: car.receivers, identityDirectory: car.identityDirectory))
+            return jsonResponse(String(decoding: data, as: UTF8.self))
+        } catch { return pluginError(error.localizedDescription, status: .badRequest) }
     }
 
     enum CompanionScreensOutcome: Equatable {

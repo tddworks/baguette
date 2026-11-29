@@ -11,6 +11,26 @@ import Testing
 @Suite("PhoneCarPlay")
 struct PhoneCarPlayTests {
 
+    @Test func `should explain the screen recording requirement when macOS hides Apple's car`() {
+        let simulator = carPlaySimulator(running: true, canCapture: false)
+        let car = carPlay(simulator)
+        #expect(throws: CarPlaySimulatorError.screenRecordingRequired) { try car.attach() }
+        #expect(simulator.isRunning)
+        #expect(throws: CarPlaySimulatorError.screenRecordingRequired) { try car.reattach() }
+        #expect(simulator.isRunning)
+    }
+
+    @Test func `should disconnect only this phone's car when its receiver is changed`() throws {
+        let simulator = MockCarPlaySimulator(), state = SessionState(.connected)
+        given(simulator).windows().willReturn([carWindow])
+        given(simulator).session(of: .any).willProduce { _ in state.value }
+        given(simulator).quit().willReturn(())
+        given(simulator).connect(.any).willProduce { _ in state.value = .disconnected }
+        let car = carPlay(simulator)
+        try car.disconnect()
+        #expect(!car.isAttached)
+    }
+
     private let carWindow = HostWindow(
         number: 6758, owner: "CarPlay Simulator", title: "CarPlay Simulator - Test iPhone",
         frame: CGRect(x: 2543, y: 845, width: 760, height: 708))
@@ -21,15 +41,17 @@ struct PhoneCarPlayTests {
     /// CarPlay Simulator, not running yet unless said so; its car's session
     /// connects when pressed, unless the phone never answers.
     private func carPlaySimulator(
-        running: Bool = false, session: CarPlaySession = .connected, phoneAnswers: Bool = true,
-        presses: Presses = Presses()
+        running: Bool = false, canCapture: Bool = true,
+        session: CarPlaySession = .connected, phoneAnswers: Bool = true,
+        presses: Presses = Presses(), launches: Presses = Presses()
     ) -> MockCarPlaySimulator {
         let simulator = MockCarPlaySimulator()
+        given(simulator).canCapture.willReturn(canCapture)
         let state = Running(running)
         let current = SessionState(session)
         given(simulator).isRunning.willProduce { state.value }
         given(simulator).quit().willProduce { state.value = false }
-        given(simulator).open().willProduce { state.value = true }
+        given(simulator).open().willProduce { state.value = true; launches.count += 1 }
         given(simulator).session(of: .any).willProduce { _ in current.value }
         given(simulator).connect(.any).willProduce { _ in
             presses.count += 1
@@ -144,16 +166,32 @@ struct PhoneCarPlayTests {
         #expect(throws: PhoneCarPlayError.notConnected(phone: "Test iPhone")) { try carPlay(simulator).attach() }
     }
 
-    @Test func `should relaunch CarPlay Simulator when reattaching even with the phone's car there`() throws {
-        let simulator = carPlaySimulator(running: true)
+    @Test func `should preserve the working car when Connect is pressed again`() throws {
+        let launches = Presses()
+        let simulator = carPlaySimulator(running: true, launches: launches)
         given(simulator).windows().willReturn([carWindow])
+        let car = carPlay(simulator)
+        try car.reattach()
+        #expect(car.isAttached)
+        #expect(launches.count == 0)
+    }
 
-        try carPlay(simulator).reattach()
-
-        verify(simulator).quit().called(1)
-        verify(simulator).open().called(1)
+    @Test func `should follow the car when its window moves while CarPlay connects`() throws {
+        let simulator = MockCarPlaySimulator()
+        given(simulator).canCapture.willReturn(true)
+        let movement = WindowMovement()
+        let moved = HostWindow(number: carWindow.number, owner: carWindow.owner, title: carWindow.title,
+                               frame: carWindow.frame.offsetBy(dx: 200, dy: 100))
+        given(simulator).windows().willProduce { [movement.moved ? moved : self.carWindow] }
+        given(simulator).session(of: .any).willProduce { $0.frame == moved.frame ? .connected : .connecting }
+        let car = PhoneCarPlay(phone: "Test iPhone", simulator: simulator, display: MockDisplay(),
+                               pause: { _ in movement.moved = true })
+        try car.attach()
+        #expect(car.isAttached)
     }
 }
+
+private final class WindowMovement: @unchecked Sendable { var moved = false }
 
 /// Answers false for the first `n` checks, then true.
 private final class ShownAfter: @unchecked Sendable {

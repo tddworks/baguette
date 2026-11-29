@@ -13,7 +13,7 @@ struct CarPlayRouteTests {
         #expect(route == .native(directory: URL(fileURLWithPath: "/identity")))
     }
 
-    @Test func `should require an identity when the native car has no identity directory`() {
+    @Test func `should choose the bundled identity when the native car has no custom directory`() {
         #expect(CarPlayRoute(environment: ["BAGUETTE_CARPLAY_RECEIVER": "native"]) == .native(directory: nil))
     }
 }

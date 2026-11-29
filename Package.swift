@@ -207,6 +207,9 @@ let package = Package(
                 // simulator's CarKit lacks. Same build-and-stage path, same
                 // installer; armed device-wide when CarPlay is attached.
                 .copy("Baguette/Resources/CarPlaySupport"),
+                // Optional build-provisioned accessory identity. The source
+                // snapshot contains only its README; keys stay out of Git.
+                .copy("Baguette/Resources/CarPlayIdentity"),
                 // The programs spawned in the guest (`simctl spawn`), one per
                 // Apple subsystem they drive: not dylibs but executables.
                 // Same build-and-stage path, same installer

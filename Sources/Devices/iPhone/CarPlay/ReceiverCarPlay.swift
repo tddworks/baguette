@@ -19,6 +19,9 @@ final class ReceiverCarPlay: CarPlay, @unchecked Sendable {
             receiving = car
         }
     }
+    func disconnect() {
+        lock.withLock { receiving?.stop(); receiving = nil }
+    }
     func reattach() throws {
         try lock.withLock {
             receiving?.stop()
@@ -33,7 +36,7 @@ enum NativeCarPlayError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noPicture: "Baguette has no active CarPlay picture; unlock the selected iPhone and allow CarPlay"
-        case .identityDirectoryMissing: "Native CarPlay requires BAGUETTE_CARPLAY_IDENTITY_DIR containing identity.pk8 and certificate.p7b"
+        case .identityDirectoryMissing: "This build has no bundled CarPlay identity — choose a custom folder containing identity.pk8 and certificate.p7b, or set BAGUETTE_CARPLAY_IDENTITY_DIR"
         }
     }
 }
