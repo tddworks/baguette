@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+---
+
+## [0.5.3] - 2026-11-29
+
 ### Changed
 - Native USB CarPlay can use an identity provisioned into the build; leave the optional custom folder empty to connect. Identity files stay out of source control. → [docs](docs/features/carplay/identity.md)
 - **Attach a CarPlay display** and `--display carplay` work on Xcode 27 without Simulator.app: baguette plugs a CarPlay car into the iPhone simulator, touch included. A failed attach says what failed instead of asking for Automation access. → [docs](docs/features/carplay/README.md)
@@ -67,7 +71,8 @@ For releases prior to this changelog, see the
 
 [0.4](docs/changelog/0.4.md) · [0.3](docs/changelog/0.3.md) · [0.2](docs/changelog/0.2.md) · [0.1](docs/changelog/0.1.md)
 
-[Unreleased]: https://github.com/tddworks/baguette/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/tddworks/baguette/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/tddworks/baguette/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/tddworks/baguette/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/tddworks/baguette/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/tddworks/baguette/compare/v0.4.0...v0.5.0
