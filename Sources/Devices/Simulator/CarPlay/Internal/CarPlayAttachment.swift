@@ -15,8 +15,8 @@ enum CarPlayAttachmentError: Error, Equatable, LocalizedError {
 ///
 /// The order is the whole recipe: the guest reads the car's description
 /// only when TVOut is plugged in, the CarPlay app must carry the patch
-/// before a session launches it, and the session needs the car display to
-/// exist. Nothing is ever killed or restarted — a CarPlay app killed while
+/// before a session launches it, the session needs the car display to
+/// exist, and the description goes once both have read it. Nothing is ever killed or restarted — a CarPlay app killed while
 /// it waits on carkitd shows the user a crash dialog. Where this
 /// CoreSimulator can't start a session, the Simulator menu does it instead.
 final class CarPlayAttachment: ExternalDisplayPanel, Sendable {
@@ -37,7 +37,7 @@ final class CarPlayAttachment: ExternalDisplayPanel, Sendable {
     var hasCarPlay: Bool {
         guard connection.supportsSession else { return fallback.hasCarPlay }
         guard let screens = try? connection.screens(), let car = CarDisplay.among(screens) else { return false }
-        return connection.isDescribed(car) && connection.isPowered(car)
+        return connection.isPowered(car)
     }
 
     func enableCarPlay() throws {
@@ -69,6 +69,16 @@ final class CarPlayAttachment: ExternalDisplayPanel, Sendable {
         try connection.power(car, on: true)
         pause(1)
         try connection.startSession()
+        // carkitd builds the session from the description seconds later;
+        // once the dashboard shows, it goes: a carkitd started while it
+        // exists (the next boot) loops at full CPU once a car is attached.
+        // Bounded — a dashboard that never shows mustn't hang the attach,
+        // nor leave the description behind.
+        for _ in 0..<20 {
+            if connection.isDashboardShowing() { break }
+            pause(0.5)
+        }
+        try connection.withdrawDescription(car)
         // The dashboard's first frame takes a moment; until then it's black.
         pause(3)
         log("[carplay] car attached")

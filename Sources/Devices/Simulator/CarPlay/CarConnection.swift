@@ -20,10 +20,18 @@ protocol CarConnection: Sendable {
     /// is plugged in.
     func describe(_ car: CarDisplay) throws
 
-    /// The car's description is where the guest reads it.
-    func isDescribed(_ car: CarDisplay) -> Bool
+    /// Whether CarPlay's dashboard is showing — its wallpaper app runs only
+    /// once the dashboard has its session, which carkitd builds from the
+    /// car's description seconds after the session starts.
+    func isDashboardShowing() -> Bool
 
-    /// The car's screen is plugged in.
+    /// Removes the car's description once the hotplug and the session have
+    /// read it. A carkitd that starts while it exists — at the next boot —
+    /// loops at full CPU once a car is attached.
+    func withdrawDescription(_ car: CarDisplay) throws
+
+    /// The car's screen is plugged in. Only baguette powers TVOut, so this
+    /// is the attached car.
     func isPowered(_ car: CarDisplay) -> Bool
 
     /// Builds the CarPlay touch digitizer in the guest.

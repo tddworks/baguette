@@ -33,8 +33,15 @@ final class SimulatorCarConnection: CarConnection, @unchecked Sendable {
         try car.description().write(to: file, options: .atomic)
     }
 
-    func isDescribed(_ car: CarDisplay) -> Bool {
-        (try? descriptionFile()).map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+    func isDashboardShowing() -> Bool {
+        let set = deviceSetPath.map { ["--set", $0] } ?? []
+        let listed = try? SimctlCapture.run(udid: udid, arguments: ["simctl"] + set + ["spawn", udid, "launchctl", "list"])
+        return GuestJobs(listing: listed?.stdout ?? "").isAppRunning("com.apple.CarPlayWallpaper")
+    }
+
+    func withdrawDescription(_ car: CarDisplay) throws {
+        let file = try descriptionFile()
+        if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
     }
 
     func isPowered(_ car: CarDisplay) -> Bool {

@@ -308,7 +308,13 @@ Three facts, each found in the guest:
    With `stark = true` it logs `Making display 'PurpleTVOut' a car display
    for the simulator` and tags TVOut `(car)`; without the file, `a tvOut
    display`, then `(debounce | AirPlay)`. Nothing creates the file. It is
-   read only on the hotplug, so a TVOut already on must be replugged.
+   read on the hotplug, so a TVOut already on must be replugged — and again
+   by carkitd, which builds the session's screen from it about three
+   seconds after the session starts. Removed before that, CarPlay sits at
+   `Session not yet available` on a black car. **Left in place, it breaks
+   the next boot**: a carkitd that starts while the file exists loops once a
+   car is attached (~800 session updates a second, then a crash). So it is
+   written for the attach and withdrawn once the dashboard shows.
    `{stark, hasTouchScreen, width, height}` with the screen's declared
    720×480 is enough.
 3. **CarPlay's session comes from CoreSimulator.**
@@ -365,11 +371,13 @@ outside call, played by `System/SimulatorCarConnection` and
 | Arm the patch | `CarPlaySupport.dylib` into the launchd `DYLD_INSERT_LIBRARIES` | the session launches the CarPlay app |
 | Replug TVOut | `simctl io <udid> screenConfig --display=2 power off`, then `on` | only the hotplug reads the file |
 | Start the session | `-[SimDevice enableCarPlay:YES]` | needs the car display |
+| Wait for the dashboard | `launchctl list` until `UIKitApplication:com.apple.CarPlayWallpaper[…]` runs (`GuestJobs`), at most 10 s | the wallpaper app starts only once the dashboard has its session, ~3 s in; the CarPlay app's own process starts before that |
+| Withdraw the description | delete `extended_display.plist` | a carkitd started while it exists loops at the next boot |
 | Let it draw | 3 s | the first frame lags; a screenshot sooner is black |
 
-"Attached" is the description present **and** TVOut powered
-(`screenProperties.powerState`): `enumerate` lists TVOut whether it is on
-or not, so it can't say. Reattaching runs the same steps; it never ends
+"Attached" is TVOut powered (`screenProperties.powerState`): only baguette
+powers it, and `enumerate` lists TVOut whether it is on or not, so it
+can't say. Reattaching runs the same steps; it never ends
 the session. Capture needs nothing new: the framebuffer binder finds
 the car's surface once TVOut is on, and `IndigoHIDTouchTarget.carPlay`
 reaches its digitizer. A CoreSimulator without `enableCarPlay:error:`
