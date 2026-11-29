@@ -17,7 +17,7 @@ CLI: [`baguette screenshot`](../../commands.md#baguette-screenshot) and
 ## Quick start
 
 In focus mode (`/devices/<udid>`), the **screens rail** on the right offers an
-**External display** slot ([companion screens](../companion-screens/README.md)).
+**CarPlay** slot ([companion screens](../companion-screens/README.md)).
 With no car attached it shows **Attach a CarPlay display**: press it, wait a few
 seconds, and the CarPlay home screen opens in a pane. Opening a CarPlay stream
 attaches one too. On an Xcode older than 27, baguette uses Simulator.app →

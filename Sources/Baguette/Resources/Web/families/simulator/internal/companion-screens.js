@@ -21,17 +21,14 @@
 const KINDS = [
   {
     id: 'external',
-    // "External display", not "CarPlay". The plane binds whatever the
-    // External Displays menu attached — the CarPlay entry is only one
-    // of several resolutions it offers, and on some runtimes it is the
-    // one that doesn't work while the others do. Promising CarPlay and
-    // showing an 800×480 TVOut under that name is a small lie the rail
-    // has no reason to tell.
-    label: 'External display',
-    absentTitle: 'No external display to stream',
-    // baguette attaches the car itself: it describes a CarPlay car to the
-    // simulator, plugs it into the device's TVOut screen and starts a
-    // CarPlay session on it. Simulator.app's menu is only the older-Xcode fallback.
+    // What people read is CarPlay: baguette attaches a CarPlay car, nothing
+    // else. `id` and the payload key stay `external` — the server's word for
+    // the plane, and the wire contract.
+    label: 'CarPlay',
+    absentTitle: 'No CarPlay car attached',
+    // baguette describes a CarPlay car to the simulator, plugs it into the
+    // device's TVOut screen and starts a CarPlay session on it.
+    // Simulator.app's menu is only the older-Xcode fallback.
     instructions: [
       'Press Attach a CarPlay display. baguette plugs a CarPlay car into this simulator’s TVOut screen and starts CarPlay on it — this takes a few seconds.',
       'The simulator has to be a booted iPhone; other devices have no TVOut screen to attach a car to.',

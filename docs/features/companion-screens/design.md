@@ -44,13 +44,11 @@ in `CompanionScreensRouteTests`.
 
 The key is `external`, not `carplay`, and it carries the bound display's
 size. `DisplayKind.carPlay` names the **plane** — the wire query stays
-`?display=carplay` — but that plane binds *the best external display*,
-whatever the I/O → External Displays menu attached. That menu offers
-CarPlay alongside several plain resolutions, and they are not
-interchangeable: on an iOS 27 beta runtime the plain resolutions attach
-and stream while the CarPlay entry attaches nothing. Labelling the pane
-"CarPlay" while it shows an 800×480 TVOut is a small lie, so the size
-travels and the rail reports what it actually bound.
+`?display=carplay` — and the plane binds *the best external display*.
+That key dates from Simulator.app's I/O → External Displays menu, which
+offered CarPlay beside plain resolutions; it stays as the wire contract.
+What people read is **CarPlay**: on Xcode 27 baguette attaches a CarPlay
+car and nothing else ([carplay](../carplay/design.md)).
 
 Absence is an answer, not an error — a device with neither is the
 common case, so only an unknown udid is a failure (404). Both probes

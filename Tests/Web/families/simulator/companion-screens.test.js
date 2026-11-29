@@ -13,23 +13,24 @@ test('should give every companion screen an entry, in a stable order', () => {
   assert.deepEqual(ids, ['external', 'watch']);
 });
 
-test('should offer an attached external display ready to open, labelled by its size', () => {
+test('should offer an attached CarPlay car ready to open, labelled by its size', () => {
   const external = entriesFor({ external: { available: true, width: 800, height: 480 } }).external;
   assert.equal(external.status, 'ready');
-  assert.equal(external.label, 'External display');
+  assert.equal(external.label, 'CarPlay');
   assert.ok(external.canOpen);
   assert.equal(external.detail, '800 \u00d7 480');
 });
 
-test('should explain how to attach one when no external display is attached', () => {
+test('should explain how to attach one when no CarPlay car is attached', () => {
   const external = entriesFor({ external: { available: false } }).external;
   assert.equal(external.status, 'absent');
   assert.ok(!external.canOpen);
   assert.ok(external.instructions.length > 0);
   assert.ok(external.instructions.some((step) => /Attach a CarPlay display/.test(step)));
+  assert.equal(external.absentTitle, 'No CarPlay car attached');
 });
 
-test('should not send people to Simulator.app first when no external display is attached', () => {
+test('should not send people to Simulator.app first when no CarPlay car is attached', () => {
   const external = entriesFor({ external: { available: false } }).external;
   assert.ok(!/Simulator\.app/.test(external.instructions[0]));
 });
