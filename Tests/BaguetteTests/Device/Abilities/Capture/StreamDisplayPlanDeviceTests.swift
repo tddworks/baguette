@@ -71,6 +71,7 @@ struct StreamDisplayPlanDeviceTests {
         let carPlayRole = MockCarPlay()
         given(carPlayRole).display.willReturn(carPlay)
         given(carPlayRole).attach().willReturn()
+        given(carPlayRole).settle().willReturn()
         var abilities = Abilities(device: "iPhone 17 Pro")
         abilities.register(.carPlay) { carPlayRole }
 
@@ -78,6 +79,54 @@ struct StreamDisplayPlanDeviceTests {
 
         #expect(shown as AnyObject === screen)
         verify(carPlayRole).attach().called(1)
+    }
+
+    /// A still of a car taken before its dashboard is up is black.
+    @Test func `should let the car settle before showing its screen for a still`() throws {
+        let carPlayRole = attachingCarPlay()
+        var abilities = Abilities(device: "iPhone 17 Pro")
+        abilities.register(.carPlay) { carPlayRole }
+
+        _ = try StreamDisplayPlan(kind: .carPlay, attachCarPlay: true).screen(on: device(abilities))
+
+        verify(carPlayRole).settle().called(1)
+    }
+
+    /// Gestures sent before the CarPlay session is up land nowhere.
+    @Test func `should let the car settle before handing over its input`() throws {
+        let carPlayRole = attachingCarPlay()
+        var abilities = Abilities(device: "iPhone 17 Pro")
+        abilities.register(.carPlay) { carPlayRole }
+
+        _ = try StreamDisplayPlan(kind: .carPlay, attachCarPlay: true).input(on: device(abilities))
+
+        verify(carPlayRole).settle().called(1)
+    }
+
+    /// A stream binds as soon as the car's screen is plugged in; the
+    /// dashboard comes up on the live picture.
+    @Test func `should not wait for the car to settle when binding a stream`() throws {
+        let carPlayRole = attachingCarPlay()
+        var abilities = Abilities(device: "iPhone 17 Pro")
+        abilities.register(.carPlay) { carPlayRole }
+
+        _ = try StreamDisplayPlan(kind: .carPlay, attachCarPlay: true).bind(to: device(abilities))
+
+        verify(carPlayRole).settle().called(0)
+    }
+
+    private func attachingCarPlay() -> MockCarPlay {
+        let carPlay = MockDisplay()
+        given(carPlay).resolve().willReturn(DisplayBinding(
+            kind: .carPlay, connectedScreenId: 2,
+            portName: "com.apple.framebuffer.display", size: Size(width: 800, height: 480)))
+        given(carPlay).screen().willReturn(MockScreen())
+        given(carPlay).input().willReturn(InputMocks())
+        let carPlayRole = MockCarPlay()
+        given(carPlayRole).display.willReturn(carPlay)
+        given(carPlayRole).attach().willReturn()
+        given(carPlayRole).settle().willReturn()
+        return carPlayRole
     }
 
     @Test func `should refuse the CarPlay plane on a device that has no CarPlay`() {

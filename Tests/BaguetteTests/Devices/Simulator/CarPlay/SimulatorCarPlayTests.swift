@@ -13,6 +13,17 @@ struct SimulatorCarPlayTests {
         SimulatorCarPlay(attachment: attachment, display: display)
     }
 
+    /// A one-shot caller — a still, a gesture script — goes on only once the
+    /// car it attached has its session and its dashboard.
+    @Test func `should wait for the car to settle when asked`() {
+        let attachment = MockCarAttachment()
+        given(attachment).settle().willReturn()
+
+        carPlay(attachment).settle()
+
+        verify(attachment).settle().called(1)
+    }
+
     @Test func `should leave the car alone when attaching and a car is already attached`() throws {
         let attachment = MockCarAttachment()
         given(attachment).hasCar.willReturn(true)

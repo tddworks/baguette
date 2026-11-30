@@ -42,6 +42,8 @@ final class SimulatorCarPlay: CarPlay, @unchecked Sendable {
         lock.withLock { attachedAfterSuccess = true }
     }
 
+    func settle() { attachment.settle() }
+
     /// Deliberately doesn't consult `isAttached` — see `CarPlay.reattach`.
     /// The remembered success is dropped first, so an attach that plugs in
     /// nothing can't leave `isAttached` claiming a car.

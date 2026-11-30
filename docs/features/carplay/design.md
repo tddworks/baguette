@@ -382,7 +382,7 @@ SIGKILLs it (`XPC_EXIT_REASON_SIGTERM_TIMEOUT`), and macOS shows the user
 
 `TVOutCarAttachment` owns the order; `CarConnection` has one member per
 outside call, played by `System/SimulatorCarConnection` and
-`System/CoreSimulatorCarPlay`.
+`System/CoreSimulatorCarPlay`; `CarState` decides what counts as attached.
 
 | Step | Call | Why here |
 | --- | --- | --- |
@@ -390,11 +390,80 @@ outside call, played by `System/SimulatorCarConnection` and
 | Describe it | write `extended_display.plist` (`TVOutCar.description`) | must exist before the hotplug |
 | Build its digitizer | `IndigoHIDMessageToCreateCarPlayService(1)` | touches need the service |
 | Arm the patch | `CarPlaySupport.dylib` into the launchd `DYLD_INSERT_LIBRARIES` | the session launches the CarPlay app |
-| Replug TVOut | `simctl io <udid> screenConfig --display=2 power off`, then `on` | only the hotplug reads the file |
-| Start the session | `-[SimDevice enableCarPlay:YES]` | needs the car display |
-| Wait for the dashboard | `launchctl list` until `UIKitApplication:com.apple.CarPlayWallpaper[…]` runs (`GuestJobs`), at most 10 s | the wallpaper app starts only once the dashboard has its session, ~3 s in; the CarPlay app's own process starts before that |
+| Plug TVOut in | `simctl io <udid> screenConfig --display=2 power on` when it is off; reattaching turns one that is on `off`, waits half a second, then `on` | only the hotplug reads the file |
+| Start the session | `-[SimDevice enableCarPlay:YES]`, at once | needs the patch armed, not the car display: started with no wait after the hotplug, CarPlay comes up (measured) |
+| *— `attach` returns here: the stream binds now —* | | the rest settles on the attachment's serial lane, under the live picture |
+| Wait for the dashboard | `launchctl list` until `UIKitApplication:com.apple.CarPlayWallpaper[…]` runs (`GuestJobs`), at most 10 s | the wallpaper app starts only once the dashboard has its session, 3–8 s in; the CarPlay app's own process starts before that |
 | Withdraw the description | delete `extended_display.plist` | a carkitd started while it exists loops at the next boot |
-| Let it draw | 3 s | the first frame lags; a screenshot sooner is black |
+| Let it draw | 3 s | the first frame lags; a still sooner is black |
+
+`CarPlay.settle()` waits for that lane. A stream never calls it — the
+dashboard comes up on its live picture — but a still (`screenshot`) and a
+gesture script (`input`) do, through `StreamDisplayPlan.screen(on:)` /
+`input(on:)`: one wants the dashboard drawn, the other its session up, and
+both are processes that exit, which would otherwise take the withdrawal
+with them.
+
+**Attached means CarPlay's dashboard shows on the car** (`CarState`): a
+powered TVOut with no dashboard is `plugged`, not attached. That is what an
+attach leaves when its process dies before the session starts; counted as
+attached, it was never finished and streamed black. Attaching such a car
+starts its session again and leaves the screen on — its dashboard may
+still be coming up — while reattaching replugs it.
+
+### Why the stream binds at the plug-in
+
+The guest draws its dashboard at its own pace — a car display ~0.7 s after
+the hotplug, the CarPlay app ~2 s, the wallpaper 3–8 s — and nothing on the
+host makes that faster. Until 0.5.3 the attach held the stream back for all
+of it, plus fixed sleeps; now the stream binds as soon as TVOut is powered
+and the session started, and the dashboard comes up on the live picture.
+
+```
+BEFORE (0.5.3) — the stream waits for everything
+ t(s)  0        2        4        6        8        10       12       14
+       ├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+attach │█ enumerate (×2)
+       │ █ arm patch (launchctl getenv + setenv)
+       │  ▌power OFF ░░ sleep 0.5 ▌power ON ░░░░ sleep 1.0
+       │                                   ▌enableCarPlay
+       │                                    ⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳ poll launchctl list
+       │                                    (wait for the dashboard, 3–8 s)
+       │                                              ▌delete plist
+       │                                               ░░░░░░░░ sleep 3
+stream │· · · · · · · · · · · · · · · · · · · · · · · · · · · · ▶ binds ~13 s
+
+AFTER — the stream binds at the plug-in; the guest settles behind it
+ t(s)  0        2        4        6        8        10       12       14
+       ├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+attach │█ enumerate
+       │ █ arm patch
+       │  ▌power ON (no OFF pulse, no sleeps)
+       │  ▌enableCarPlay (no wait for the car display)
+stream │   ▶ binds ~0.8 s ───────────────────────────────────────────────▶
+pane   │   ▓▓▓▓▓▓▓▓ black car ▓▓▓▓▓▓▓│ dashboard comes up on the stream
+lane   │   └▶                         │
+(bg)   │      ⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳⟳ wait for the dashboard
+       │                              ▌delete plist ░░░ sleep 3
+CLI    │  screenshot / input → settle() waits here, so a still shows the
+only   │  dashboard and an exiting process never leaves the plist behind
+```
+
+```
+                     the guest's own pace (the same for every host)
+                    ┌──────────────────────────────────────────┐
+ plug TVOut in ───▶ │ backboardd makes it a car    ~0.7 s       │
+                    │ CarPlay app launches         ~2 s         │
+                    │ dashboard / wallpaper        ~3–8 s       │
+                    └──────────────────────────────────────────┘
+   before: the stream waited for this box, then 3 s more  → ~13 s
+   after:  the stream starts at "plug TVOut in"           → ~0.8 s
+```
+
+Measured on a cold-booted iPhone 18 Pro (iOS 27.2): 0.5.3 took 13.3 s
+to its first CarPlay frame; the plug-in now takes 0.76 s, of which ~0.6 s
+is arming the patch through `launchctl` — arming it at boot is the next
+step.
 
 "Attached" is TVOut powered (`screenProperties.powerState`): only baguette
 powers it, and `enumerate` lists TVOut whether it is on or not, so it
