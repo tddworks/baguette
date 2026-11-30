@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+---
+
+## [0.5.4] - 2026-11-30
+
 ### Fixed
 - A simulator's CarPlay screen streams within about a second of being attached, instead of after five to ten: the dashboard comes up on the live picture. → [docs](docs/features/carplay/design.md)
 - A simulator CarPlay car left half-attached — its screen plugged in but no dashboard, after baguette stopped mid-attach — is finished on the next attach instead of streaming black. → [docs](docs/features/carplay/design.md)
@@ -76,7 +80,8 @@ For releases prior to this changelog, see the
 
 [0.4](docs/changelog/0.4.md) · [0.3](docs/changelog/0.3.md) · [0.2](docs/changelog/0.2.md) · [0.1](docs/changelog/0.1.md)
 
-[Unreleased]: https://github.com/tddworks/baguette/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/tddworks/baguette/compare/v0.5.4...HEAD
+[0.5.4]: https://github.com/tddworks/baguette/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/tddworks/baguette/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/tddworks/baguette/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/tddworks/baguette/compare/v0.5.0...v0.5.1
