@@ -14,4 +14,7 @@ protocol CarAttachment: Sendable {
 
     /// Plugs the car in afresh, unconditionally.
     func reattach() throws
+
+    /// Returns once what follows plugging the car in has finished.
+    func settle()
 }

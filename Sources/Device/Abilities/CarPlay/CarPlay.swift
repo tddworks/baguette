@@ -23,6 +23,12 @@ public protocol CarPlay: Sendable {
     /// seen what's there and it is no good.
     func reattach() throws
 
+    /// Waits until an attach has settled — the session started, the
+    /// dashboard up and drawn. A stream never needs to: the dashboard comes
+    /// up on its live picture. A still, a gesture script or a process about
+    /// to exit does.
+    func settle()
+
     /// The car's screen and touch: the `carPlay` display plane.
     var display: any Display { get }
 }
@@ -33,4 +39,5 @@ public extension CarPlay {
     var identityDirectory: String? { nil }
     func choose(_ receiver: CarPlayReceiver, identityDirectory: String?) throws { throw CarPlayChoiceError.unsupported }
     func disconnect() throws { throw CarPlayChoiceError.unsupported }
+    func settle() {}
 }

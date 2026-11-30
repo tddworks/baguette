@@ -42,6 +42,9 @@ final class SimulatorMenuCarAttachment: CarAttachment, @unchecked Sendable {
             """)
     }
 
+    /// Simulator.app's menu attaches the car whole; nothing follows.
+    func settle() {}
+
     private func run(menu clicks: String) throws {
         let script = """
             tell application "Simulator" to activate

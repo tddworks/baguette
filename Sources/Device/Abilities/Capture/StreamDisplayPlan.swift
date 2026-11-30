@@ -102,7 +102,7 @@ public extension StreamDisplayPlan {
     /// from its `displays`, CarPlay from its `carPlay`.
     /// CarPlay fails closed, as `bind(to:)` does.
     func screen(on device: any Device) throws -> any Screen {
-        try plane(on: device)?.screen() ?? device.require(.screen)
+        try plane(on: device, settled: true)?.screen() ?? device.require(.screen)
     }
 
     /// The planned plane's input on any device, chosen as `screen(on:)` is:
@@ -110,7 +110,7 @@ public extension StreamDisplayPlan {
     /// once, so a finger lifts where it went down. Refused when the device
     /// has nothing to touch or isn't running.
     func input(on device: any Device) throws -> Abilities {
-        if let plane = try plane(on: device) {
+        if let plane = try plane(on: device, settled: true) {
             return .input(of: device.name, all: plane.input())
         }
         return try device.input()
@@ -128,10 +128,13 @@ public extension StreamDisplayPlan {
     }
 
     /// The display a pinned panel or CarPlay names; nil for the device's
-    /// own screen.
-    private func plane(on device: any Device) throws -> (any Display)? {
+    /// own screen. `settled` waits for an attached car's dashboard: a still
+    /// and a gesture script need it, a stream shows it arriving.
+    private func plane(on device: any Device, settled: Bool = false) throws -> (any Display)? {
         if attachCarPlay {
-            try device.require(.carPlay).attach()
+            let carPlay = try device.require(.carPlay)
+            try carPlay.attach()
+            if settled { carPlay.settle() }
         }
         switch kind {
         case .phone:

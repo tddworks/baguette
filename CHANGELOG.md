@@ -11,6 +11,8 @@ For releases prior to this changelog, see the
 ## [Unreleased]
 
 ### Fixed
+- A simulator's CarPlay screen streams within about a second of being attached, instead of after five to ten: the dashboard comes up on the live picture. → [docs](docs/features/carplay/design.md)
+- A simulator CarPlay car left half-attached — its screen plugged in but no dashboard, after baguette stopped mid-attach — is finished on the next attach instead of streaming black. → [docs](docs/features/carplay/design.md)
 - The CarPlay pane beside a device fills its share of the window again (42% of the width, up to 720px), instead of shrinking to a third of that when the toolbar was long.
 
 ---

@@ -66,6 +66,7 @@ struct CaptureCommandsTests {
         let carPlayRole = MockCarPlay()
         given(carPlayRole).display.willReturn(display)
         given(carPlayRole).attach().willReturn()
+        given(carPlayRole).settle().willReturn()
 
         let ran = try await run(
             try ScreenshotCommand.parse(["--udid", "U", "--display", "carplay", "-o", temporary("x.png").path]),
