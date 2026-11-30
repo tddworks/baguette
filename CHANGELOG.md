@@ -10,6 +10,9 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Fixed
+- A plugin's panel opens over the device's screen instead of behind it when the screen reaches the right rail, as in a narrow window or on a Mac display.
+
 ---
 
 ## [0.5.4] - 2026-11-30

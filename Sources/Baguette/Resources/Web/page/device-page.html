@@ -1009,6 +1009,7 @@
      page/device-page.js. */
   #simNativeView .right-rails {
     position: fixed;
+    z-index: 20; /* over the screen area (2), under page sheets (40+) */
     right: 16px; top: 12px; bottom: 12px;
     display: flex; flex-direction: column;
     align-items: flex-end; justify-content: center;
