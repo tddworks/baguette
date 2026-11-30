@@ -31,6 +31,17 @@ struct MacDisplaysTests {
         #expect(all.map(\.state) == [.ready, .ready])
     }
 
+    @Test(arguments: [
+        (false, false, nil), (true, false, "Asleep"), (false, true, "Locked"), (true, true, "Asleep · Locked"),
+    ] as [(Bool, Bool, String?)])
+    func `should say whether a display is asleep and the Mac locked, and nothing when neither`(
+        asleep: Bool, locked: Bool, status: String?
+    ) {
+        var display = Self.builtIn
+        (display.isAsleep, display.isLocked) = (asleep, locked)
+        #expect(devices([display]).all.first?.listing["status"] as? String == status)
+    }
+
     @Test func `should list no displays when the Mac reports none`() {
         #expect(devices([]).all.isEmpty)
     }

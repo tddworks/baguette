@@ -14,6 +14,9 @@ For releases prior to this changelog, see the
 - A plugin's panel opens over the device's screen instead of behind it when the screen reaches the right rail, as in a narrow window or on a Mac display.
 - A Mac display that has gone to sleep stays in `list --mac` and on the devices list, and opening its page or driving it wakes it, instead of the display disappearing until someone touches the Mac.
 
+### Added
+- The devices list marks a Mac display `Asleep`, `Locked`, or both, instead of `Running`: `/devices.json` carries it as the display's `status`.
+
 ---
 
 ## [0.5.4] - 2026-11-30

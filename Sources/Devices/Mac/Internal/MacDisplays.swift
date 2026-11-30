@@ -72,3 +72,16 @@ struct MacDisplay: Device {
         return abilities
     }
 }
+
+extension MacDisplay: StatusDescribed {
+    /// Asleep is still ready: watching or driving it wakes it. Locked is
+    /// still ready too: its password is typed on it.
+    var status: String? {
+        switch (info.isAsleep, info.isLocked) {
+        case (true, true): "Asleep · Locked"
+        case (true, false): "Asleep"
+        case (false, true): "Locked"
+        case (false, false): nil
+        }
+    }
+}

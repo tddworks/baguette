@@ -109,6 +109,7 @@ public extension Device {
             "abilities": abilities.names,
         ]
         if case let .unavailable(reason) = state { result["reason"] = reason }
+        if let status = (self as? any StatusDescribed)?.status { result["status"] = status }
         return result
     }
 }

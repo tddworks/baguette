@@ -32,7 +32,7 @@ The server trusts only loopback `Host` / `Origin` values, so a request through a
 | `POST` · `PUT` · `DELETE` | `/mac/shares`, `/mac/shares/:id` *with `--share-mac`* | start, reshape, end a share: a display of the viewer's shape | [mac-screen](features/mac-screen/README.md#share-to-your-device) |
 | `WS` · `GET` | `/mac/pointer`, `/mac/pointer/:id.png` *with `--share-mac`* | the Mac's pointer shape as it changes, and each shape's image | [mac-screen](features/mac-screen/README.md#input) |
 | `GET` | `/mac-frames.json?width=&height=` | `{frames}`: the installed Mac frames a display of that size fits | [mac-screen](features/mac-screen/README.md#frames) |
-| `GET` | `/devices.json` | `{devices}`: every device of every family, its kind (platform, reality, model, OS), state and abilities; what the list page reads | |
+| `GET` | `/devices.json` | `{devices}`: every device of every family, its kind (platform, reality, model, OS), state, abilities and, when it has more to say, a `status` (a Mac display's `Asleep`, `Locked`); what the list page reads | |
 | `GET` | `/devices/:udid` | focus-mode page, for any device (`/simulators/:udid` serves it too) | [baguette-sdk](features/baguette-sdk/README.md) |
 | `POST` | `/devices/:udid/boot`, `/shutdown` *any device* | boot / shut down | [boot](features/boot/README.md) |
 | `POST` | `/devices/:udid/orientation?value=` *any device* | `portrait`, `landscape-left`, `landscape-right`, `portrait-upside-down`; `504` when an iPhone Duo change is unconfirmed | [hinge](features/hinge/README.md#rotation) |

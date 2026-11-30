@@ -15,7 +15,15 @@ public enum HostDisplayList {
         guard CGGetOnlineDisplayList(0, nil, &count) == .success, count > 0 else { return [] }
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
         guard CGGetOnlineDisplayList(count, &ids, &count) == .success else { return [] }
+        let locked = isLocked()
         return ids.prefix(Int(count)).filter { CGDisplayIsAsleep($0) != 0 || isListed($0) }.compactMap(info)
+            .map { var display = $0; display.isLocked = locked; return display }
+    }
+
+    /// Whether the Mac's screen is locked, as the login window says.
+    private static func isLocked() -> Bool {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
 
     /// Wake display `id` when it is asleep, as someone at the Mac touching it
@@ -58,7 +66,8 @@ public enum HostDisplayList {
         return MacDisplayInfo(
             id: id, uuid: text, name: name(of: id), isMain: CGDisplayIsMain(id) != 0,
             bounds: Rect(origin: Point(x: bounds.origin.x, y: bounds.origin.y),
-                         size: Size(width: bounds.width, height: bounds.height)))
+                         size: Size(width: bounds.width, height: bounds.height)),
+            isAsleep: CGDisplayIsAsleep(id) != 0)
     }
 
     /// The name System Settings shows ("Built-in Retina Display").
