@@ -10,6 +10,9 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Fixed
+- The CarPlay pane beside a device fills its share of the window again (42% of the width, up to 720px), instead of shrinking to a third of that when the toolbar was long.
+
 ---
 
 ## [0.5.3] - 2026-11-29

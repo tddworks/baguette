@@ -230,8 +230,14 @@
        toolbar pill set the column's width and a `100%` inside it
        resolved against the pill itself — no constraint at all. Capping
        the column against the row gives that percentage something real
-       to measure, and stops the pill hanging off both edges. */
-    max-width: 100%;
+       to measure, and stops the pill hanging off both edges.
+
+       Capped at the device's share, not the whole row: the row's flex
+       shrink is weighted by each column's natural width, and the pill's
+       natural width is every toolbar button laid end to end. Left at
+       `100%`, that swelled the device column past its budget and the
+       shrink came out of the CarPlay pane — down to a third of its share. */
+    max-width: var(--nv-device-max-w);
   }
 
   #simNativeView .companion-column {
@@ -245,6 +251,11 @@
     flex-shrink: 1;
   }
   #simNativeView .companion-column[hidden] { display: none; }
+  /* The CarPlay column takes its budget outright. Shrink-wrapped, its
+     width was whatever the flex shrink left it, and the frame's `100%`
+     followed that instead of the budget. (The watch is sized from its
+     height, so its column stays shrink-wrapped.) */
+  #simNativeView #nativeCarPlayColumn { width: var(--nv-companion-max-w); }
 
   #simNativeView .companion-label {
     height: 36px;
