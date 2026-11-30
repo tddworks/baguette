@@ -21,10 +21,18 @@ final class ScreenCaptureKitFeed: NSObject, DisplayFeed, SCStreamOutput, SCStrea
             CGRequestScreenCaptureAccess()
             throw ScreenRecordingRefused()
         }
-        let content: SCShareableContent = try wait { done in
-            SCShareableContent.getExcludingDesktopWindows(false, onScreenWindowsOnly: true) { done($0, $1) }
+        // A display just woken reaches ScreenCaptureKit about 150 ms after the Mac draws it again.
+        var target: SCDisplay?
+        for attempt in 0..<10 {
+            if attempt > 0 { Thread.sleep(forTimeInterval: 0.1) }
+            let content: SCShareableContent = try wait { done in
+                SCShareableContent.getExcludingDesktopWindows(false, onScreenWindowsOnly: true) { done($0, $1) }
+            }
+            target = content.displays.first { $0.displayID == display }
+            // Asleep or gone: no point asking again.
+            if target != nil || !HostDisplayList.isListed(display) { break }
         }
-        guard let target = content.displays.first(where: { $0.displayID == display }) else {
+        guard let target else {
             throw CocoaError(.fileNoSuchFile, userInfo: [NSLocalizedDescriptionKey: "display \(display) is gone"])
         }
         let filter = SCContentFilter(display: target, excludingWindows: [])

@@ -8,27 +8,33 @@ import IOSurface
 /// repeats the last. When the feed fails (sleep, a display change), the
 /// screen is still there: the feed starts again, a second later, for as long
 /// as the screen is started. When the person stops sharing from macOS, it
-/// stays stopped: that is theirs to decide.
+/// stays stopped: that is theirs to decide. Starting wakes a display that has
+/// gone to sleep; starting again doesn't, so a watched display still sleeps.
 final class MacScreen: Screen, @unchecked Sendable {
     private let display: MacDisplayInfo
     private let feed: any DisplayFeed
     private let madePixels: Size?
     private let pause: @Sendable (TimeInterval) -> Void
+    private let wake: @Sendable (UInt32) -> Void
     private let lock = NSLock()
     private var onFrame: (@Sendable (IOSurface) -> Void)?
 
     /// `madePixels`: a display baguette made itself is captured at the pixels
     /// it made it with — a long-running process can read it stale, as 1×.
+    /// `wake`: wakes the display when it is asleep.
     init(display: MacDisplayInfo, feed: any DisplayFeed, madePixels: Size? = nil,
-         pause: @escaping @Sendable (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) }) {
+         pause: @escaping @Sendable (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) },
+         wake: @escaping @Sendable (UInt32) -> Void = { _ in }) {
         self.display = display
         self.feed = feed
         self.madePixels = madePixels
         self.pause = pause
+        self.wake = wake
     }
 
     func start(onFrame: @escaping @Sendable (IOSurface) -> Void) throws {
         lock.withLock { self.onFrame = onFrame }
+        wake(display.id)
         do { try open() } catch { stop(); throw error }
     }
 

@@ -59,8 +59,11 @@ struct MacDisplay: Device {
         var abilities = Abilities(device: name)
         let (info, feed, madePixels) = (info, feed, madePixels)
         let bounds = bounds
-        let input = MacInput(display: { DisplayEvents(bounds: bounds(info.id) ?? info.bounds) }, events: events)
-        abilities.register(.screen) { MacScreen(display: info, feed: feed(), madePixels: madePixels(info.uuid)) }
+        let input = MacInput(display: { DisplayEvents(bounds: bounds(info.id) ?? info.bounds) }, events: events,
+                             wake: { HostDisplayList.wake(info.id) })
+        abilities.register(.screen) {
+            MacScreen(display: info, feed: feed(), madePixels: madePixels(info.uuid), wake: HostDisplayList.wake)
+        }
         abilities.register(.touch) { input }
         abilities.register(.pointer) { input }
         abilities.register(.scroll) { input }

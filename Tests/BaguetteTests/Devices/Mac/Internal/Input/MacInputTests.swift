@@ -52,6 +52,35 @@ struct MacInputTests {
         #expect(desktop.posted.last == .mouseUp(Point(x: 60, y: 0)))
     }
 
+    @Test func `should wake the Mac's display before a tap lands on it`() {
+        let desktop = Desktop()
+        let postedAtWake = Counter()
+        let mac = MacInput(display: { [size] in DisplayEvents(bounds: Rect(origin: Point(x: 0, y: 0), size: size)) },
+                           events: desktop.events, wake: { postedAtWake.add(desktop.posted.count) })
+        #expect(mac.tap(at: Point(x: 5, y: 6), size: size, duration: 0, edge: nil))
+        #expect(postedAtWake.values == [0])
+        #expect(!desktop.posted.isEmpty)
+    }
+
+    @Test func `should wake the Mac's display for a scroll, a key and typing`() {
+        let desktop = Desktop()
+        let wakes = Counter()
+        let mac = MacInput(display: { [size] in DisplayEvents(bounds: Rect(origin: Point(x: 0, y: 0), size: size)) },
+                           events: desktop.events, wake: { wakes.add(1) })
+        #expect(mac.scroll(deltaX: 0, deltaY: 3))
+        #expect(mac.key(KeyboardKey(hidUsage: HIDUsage(page: 7, usage: 0x04)), modifiers: [], duration: 0))
+        #expect(mac.type("hi"))
+        #expect(wakes.values.count == 3)
+    }
+
+    /// Numbers noted as they happen.
+    final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _values: [Int] = []
+        var values: [Int] { lock.withLock { _values } }
+        func add(_ value: Int) { lock.withLock { _values.append(value) } }
+    }
+
     @Test func `should report a tap unsent when the Mac refuses its events`() {
         #expect(!input(on: Desktop(accepts: false)).tap(at: Point(x: 5, y: 6), size: size, duration: 0, edge: nil))
     }
