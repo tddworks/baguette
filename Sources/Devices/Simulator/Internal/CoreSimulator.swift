@@ -113,10 +113,12 @@ final class CoreSimulator: Simulator, @unchecked Sendable {
     }
 
     func displays() -> any Displays {
-        SimulatorKitDisplays(
+        let platform = DeviceKind.Platform(runtime: runtime)
+        return SimulatorKitDisplays(
             udid: udid, host: host, hinge: hinge(),
             keys: HIDButtonsKeys.forDevice(udid, deviceSetPath: deviceSetPath, path: programs.hidButtons),
-            body: ButtonUsage.onBody(of: DeviceKind.Platform(runtime: runtime)),
+            body: ButtonUsage.onBody(of: platform),
+            rotates: platform != .tvOS,
             angleReader: CoreMotionHinge(udid: udid, deviceSetPath: deviceSetPath, path: programs.coreMotionAngle),
             deviceSetPath: deviceSetPath)
     }

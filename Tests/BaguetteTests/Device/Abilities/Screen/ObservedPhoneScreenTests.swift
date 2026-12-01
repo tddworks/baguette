@@ -66,4 +66,32 @@ struct ObservedPhoneScreenTests {
             try ConnectedScreens.observedPhone(ports: [Self.ports[0]], screens: [unscaled], litPanel: nil)
         }
     }
+
+    @Test func `should observe a sole TVOut screen when a device has no integrated display`() throws {
+        let tvOut = ConnectedScreenRecord(
+            screenId: 1, name: "TVOut", screenType: .tvOut,
+            size: Size(width: 1920, height: 1080), deviceName: "external-0", scale: 1)
+        let tvPort = SizedFramebuffer(portName: "com.apple.framebuffer.display", size: tvOut.size)
+        let observed = try ConnectedScreens.observedPhone(ports: [tvPort], screens: [tvOut], litPanel: nil)
+        #expect(observed.binding.connectedScreenId == 1)
+        #expect(observed.binding.panel == nil)
+        #expect(observed.multiplePanels == false)
+        #expect(observed.binding.pointSize(scale: observed.scale) == Size(width: 1920, height: 1080))
+    }
+
+    @Test func `should report the screen unavailable when multiple TVOut screens exist with no integrated display`() {
+        let first = ConnectedScreenRecord(
+            screenId: 1, name: "TVOut", screenType: .tvOut,
+            size: Size(width: 1920, height: 1080), deviceName: "external-0", scale: 1)
+        let second = ConnectedScreenRecord(
+            screenId: 2, name: "TVOut", screenType: .tvOut,
+            size: Size(width: 1280, height: 720), deviceName: "external-1", scale: 1)
+        let ports = [
+            SizedFramebuffer(portName: "tv0", size: first.size),
+            SizedFramebuffer(portName: "tv1", size: second.size),
+        ]
+        #expect(throws: ObservedScreenError.unavailable) {
+            try ConnectedScreens.observedPhone(ports: ports, screens: [first, second], litPanel: nil)
+        }
+    }
 }

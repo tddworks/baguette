@@ -38,11 +38,10 @@ final class SimulatorKitDisplay: Display, @unchecked Sendable {
         keys: (any DeviceKeys)? = nil,
         body: [ButtonUsage] = ButtonUsage.iOS,
         pinnedPanel: IntegratedPanel? = nil,
+        rotates: Bool = true,
         guestHinge: (any Hinge)? = nil,
-        readOrientation: @escaping (NSObject, UInt32) throws -> DeviceOrientation =
-            SimulatorKitScreenOrientation.read(device:screenID:),
-        readScreen: @escaping (NSObject, UInt32, IntegratedPanel?) throws -> AXScreen =
-            SimulatorKitScreenOrientation.readScreen(device:screenID:panel:),
+        readOrientation: ((NSObject, UInt32) throws -> DeviceOrientation)? = nil,
+        readScreen: ((NSObject, UInt32, IntegratedPanel?) throws -> AXScreen)? = nil,
         environment: @escaping () -> [String: String] = { ProcessInfo.processInfo.environment }
     ) {
         self.kind = kind
@@ -55,8 +54,12 @@ final class SimulatorKitDisplay: Display, @unchecked Sendable {
         self.body = body
         self.pinnedPanel = pinnedPanel
         self.guestHinge = guestHinge ?? CoreMotionHinge(udid: udid, deviceSetPath: deviceSetPath)
-        self.readOrientation = readOrientation
-        self.readScreen = readScreen
+        self.readOrientation = readOrientation ?? (rotates
+            ? SimulatorKitScreenOrientation.read(device:screenID:)
+            : { _, _ in .portrait })
+        self.readScreen = readScreen ?? {
+            try SimulatorKitScreenOrientation.readScreen(device: $0, screenID: $1, panel: $2, rotates: rotates)
+        }
         self.environment = environment
     }
 

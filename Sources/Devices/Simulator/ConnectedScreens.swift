@@ -38,6 +38,9 @@ enum ConnectedScreens {
         let record: ConnectedScreenRecord
         if integrated.count == 1, let only = integrated.first {
             record = only
+        } else if integrated.isEmpty, screens.count == 1, let only = screens.first, only.screenType == .tvOut {
+            // An Apple TV has no integrated panel — its sole screen is TVOut.
+            record = only
         } else {
             guard integrated.count > 1, let litPanel,
                 let lit = integrated.first(where: { $0.panel == litPanel })

@@ -73,6 +73,20 @@ struct SimulatorKitScreenOrientationTests {
             try SimulatorKitScreenOrientation.readScreen(properties: properties, panel: nil)
         }
     }
+
+    @Test func `should treat an ambiguous orientation as unrotated when the screen does not rotate`() throws {
+        let properties = LiveProperties()
+        properties.pixelSize = CGSize(width: 1920, height: 1080)
+        properties.screenID = 1
+        properties.uiOrientation = 0
+        properties.currentMode.preferredUIScale = 1
+        let screen = try SimulatorKitScreenOrientation.readScreen(properties: properties, panel: nil, rotates: false)
+        #expect(
+            screen
+                == AXScreen(
+                    width: 1920, height: 1080, orientation: .portrait,
+                    target: ScreenTarget(screenId: 1, litPanel: nil, pixelSize: Size(width: 1920, height: 1080))))
+    }
 }
 
 private final class LiveMode: NSObject {
