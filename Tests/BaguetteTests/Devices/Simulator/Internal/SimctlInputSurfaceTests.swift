@@ -26,9 +26,9 @@ struct SimctlInputSurfaceTests {
         var states: [String?] = []
     }
 
-    private func guestListing(springBoard: Int32?) -> String {
+    private func guestListing(springBoard: Int32?, home: String = "com.apple.SpringBoard") -> String {
         let pid = springBoard.map(String.init) ?? "-"
-        return "42499\t0\tcom.apple.backboardd\n\(pid)\t0\tcom.apple.SpringBoard\n"
+        return "42499\t0\tcom.apple.backboardd\n\(pid)\t0\t\(home)\n"
     }
 
     /// - Parameters:
@@ -42,12 +42,15 @@ struct SimctlInputSurfaceTests {
         springBoardPids: [Int32?] = [100, 100, 200],
         failing: String? = nil,
         deviceHubRunning: Bool = false,
-        deviceSetPath: String? = nil
+        deviceSetPath: String? = nil,
+        runtime: String = "iOS 27.2",
+        home: String = "com.apple.SpringBoard"
     ) -> (SimctlInputSurface, MockSimulator, Captures) {
         let sub = MockSubprocess()
         let sim = MockSimulator()
         given(sim).udid.willReturn("U")
         given(sim).deviceSetPath.willReturn(deviceSetPath)
+        given(sim).runtime.willReturn(runtime)
         let captures = Captures()
         captures.springBoardPids = springBoardPids
         captures.states = states ?? []
@@ -71,7 +74,7 @@ struct SimctlInputSurfaceTests {
                 let pid = captures.springBoardPids.count > 1
                     ? captures.springBoardPids.removeFirst()
                     : captures.springBoardPids[0]
-                onBytes(Data(self.guestListing(springBoard: pid).utf8))
+                onBytes(Data(self.guestListing(springBoard: pid, home: home).utf8))
                 onExit(0)
             } else {
                 onExit(0)
@@ -197,6 +200,15 @@ struct SimctlInputSurfaceTests {
         let polls = captures.spawns.filter { $0.contains("list") }
         #expect(polls.count == 4)  // one before the restart, three after
         #expect(captures.sleeps.count == 4)  // one before each poll, plus a settle
+    }
+
+    @Test func `should wait for PineBoard, an Apple TV's home screen, to come back when reclaiming an Apple TV`() async throws {
+        let (surface, _, captures) = makeSurface(
+            springBoardPids: [100, 200], runtime: "tvOS 27.2", home: "com.apple.PineBoard")
+
+        try await surface.reclaim()
+
+        #expect(captures.spawns.filter { $0.contains("list") }.count == 2)
     }
 
     @Test func `should give up reclaiming when SpringBoard never returns`() async {

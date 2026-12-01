@@ -1,7 +1,8 @@
 import BaguetteDevice
 
-/// An `HID` that only touches: presses, keys and scrolls are refused rather
-/// than dropped, so the wire answers `{"ok":false}`.
+/// An `HID` that only touches: it lays out no buttons, so it has no
+/// `buttons` ability, and keys and scrolls are refused rather than dropped,
+/// so the wire answers `{"ok":false}`.
 struct TouchOnly: HID {
     let touch: any Touch
 
@@ -22,8 +23,7 @@ struct TouchOnly: HID {
     }
     /// The car has no buttons baguette can press: its own controls sit
     /// outside the streamed screen.
-    var available: Set<DeviceButton> { [] }
-    func button(_ button: DeviceButton, duration: Double) -> Bool { false }
+    var buttons: ButtonLayout { .none }
     func key(_ key: KeyboardKey, modifiers: Set<KeyModifier>, duration: Double) -> Bool { false }
     func scroll(deltaX: Double, deltaY: Double) -> Bool { false }
 }

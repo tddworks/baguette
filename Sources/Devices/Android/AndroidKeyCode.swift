@@ -2,20 +2,10 @@ import BaguetteDevice
 import Foundation
 
 /// Android's own key codes (`KEYCODE_*` in `android.view.KeyEvent`) — what
-/// `adb shell input keyevent` takes — for baguette's buttons, keyboard keys
-/// (by HID usage, page 7) and modifiers. Nil for what Android has no key for.
+/// `adb shell input keyevent` takes — for keyboard keys (by HID usage,
+/// page 7) and modifiers. Nil for what Android has no key for. Its buttons'
+/// codes are on its buttons (`AdbKeys.buttons`).
 enum AndroidKeyCode {
-    static func of(_ button: DeviceButton) -> Int? {
-        switch button {
-        case .navigation(.home): 3
-        case .navigation(.back): 4
-        case .navigation(.appSwitcher): 187
-        case .hardware(.power), .hardware(.lock): 26
-        case .hardware(.volumeUp): 24
-        case .hardware(.volumeDown): 25
-        default: nil
-        }
-    }
 
     static func of(usage: UInt32) -> Int? {
         switch usage {

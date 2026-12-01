@@ -44,6 +44,8 @@ final class SimctlInputSurface: InputSurface, @unchecked Sendable {
     private let sleep: Sleep
 
     private static let springBoard = "com.apple.SpringBoard"
+    /// An Apple TV's home screen, in SpringBoard's place.
+    private static let pineBoard = "com.apple.PineBoard"
     private static let backboardd = "system/com.apple.backboardd"
     /// SpringBoard is usually back within ~4 s; anything past this is a
     /// device that isn't coming back on its own.
@@ -121,9 +123,11 @@ final class SimctlInputSurface: InputSurface, @unchecked Sendable {
         throw InputSurfaceError.springBoardMissing
     }
 
+    /// The home screen's pid — SpringBoard's, or PineBoard's on an Apple TV.
     private func springBoardPid(on simulator: any Simulator) async -> Int32? {
         let listing = try? await spawn(on: simulator, ["launchctl", "list"])
-        return LaunchdJobs.parsing(listing).pid(of: Self.springBoard)
+        let home = DeviceKind.Platform(runtime: simulator.runtime) == .tvOS ? Self.pineBoard : Self.springBoard
+        return LaunchdJobs.parsing(listing).pid(of: home)
     }
 
     /// Runs one command inside the simulator, returning its stdout.

@@ -174,8 +174,8 @@ aggregate protocols at the boundaries the ways in wire up.
 | Simulator | `Simulator` | value | identity (`udid`, `name`, `state`, `runtime`); rich verbs `boot()` / `shutdown()` / `screen()` / `input()` / `chrome(in:)` delegate to the injected aggregate |
 | Simulator | `Simulators` | aggregate | `@Mockable` protocol — `all`, `find`, `boot`, `shutdown`, `screen(for:)`, `input(for:)`. Default-impl `running` / `available` / `listJSON` |
 | Screen | `Screen` | port | `@Mockable` protocol — `start(onFrame:)` / `stop`. Emits `IOSurface` per frame |
-| Input | `Touch` · `Press` · `Key` · `Scroll` | role | `@Mockable` protocols, one per input ability — `tap` / `swipe` / `touch1` / `touch2` / `twoFingerPath`; `button`; `key`; `scroll`. A device registers only those it has |
-| Input | `Gesture` | protocol | one act of one ability, which it names: `Tap` / `Swipe` / `Touch1` / `Touch2` / `Pinch` / `Pan` (Touch), `ButtonPress` (Press), `Keystroke` / `TypeText` (Key), `WheelEvent` (Scroll) |
+| Input | `Touch` · `Button` · `Key` · `Scroll` | role | `@Mockable` protocols — `tap` / `swipe` / `touch1` / `touch2` / `twoFingerPath`; a `Button` presses itself, and a device's `ButtonLayout` is its `buttons` ability; `key`; `scroll`. A device registers only those it has |
+| Input | `Gesture` | protocol | one act of one ability, which it names: `Tap` / `Swipe` / `Touch1` / `Touch2` / `Pinch` / `Pan` (Touch), `Press` (Buttons), `Keystroke` / `TypeText` (Key), `WheelEvent` (Scroll) |
 | Input | `GestureRegistry` | strategy | maps wire `"type"` strings to per-gesture parsers |
 | Stream | `Stream` | port | `@Mockable` protocol — `start(on:)` / `stop` / `apply(_:)` / `requestKeyframe` / `requestSnapshot` |
 | Stream | `StreamConfig` / `StreamFormat` | value | runtime knobs + `mjpeg` / `avcc` enum |

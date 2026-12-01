@@ -206,3 +206,45 @@ struct DeviceProfileCapabilitiesTests {
         #expect(profile.chromeIdentifier == "tablet5")
     }
 }
+
+/// An Apple TV's device type names no chrome and has no integrated screen:
+/// its one display is the TVOut a TV is plugged into. DeviceKit still
+/// ships a `tv` bezel — a monitor's nine-slice frame — for it.
+@Suite("DeviceProfile of an Apple TV")
+struct AppleTVDeviceProfileTests {
+    /// Xcode 27.2's Apple TV 4K (4th generation) (at 1080p), trimmed.
+    private func profile(families: [Int] = [3]) -> Data {
+        try! PropertyListSerialization.data(
+            fromPropertyList: ["modelIdentifier": "AppleTV18,1", "supportedProductFamilyIDs": families]
+                as [String: Any],
+            format: .binary, options: 0)
+    }
+
+    private func capabilities() -> Data {
+        let tvOut: [String: Any] = [
+            "displayType": "tvOut", "deviceName": "external-0", "displayName": "TVOut",
+            "width": 1920, "height": 1080, "scale": 1,
+        ]
+        return try! PropertyListSerialization.data(
+            fromPropertyList: ["capabilities": ["displays": [tvOut]]] as [String: Any],
+            format: .binary, options: 0)
+    }
+
+    @Test func `should dress an Apple TV in DeviceKit's tv bezel when its profile names no chrome`() throws {
+        let profile = try DeviceProfile.parsing(plistData: profile(), capabilitiesData: capabilities())
+
+        #expect(profile.chromeIdentifier == "tv")
+    }
+
+    @Test func `should size an Apple TV's screen from the TVOut display it drives`() throws {
+        let profile = try DeviceProfile.parsing(plistData: profile(), capabilitiesData: capabilities())
+
+        #expect(profile.screenSize == Size(width: 1920, height: 1080))
+    }
+
+    @Test func `should still reject a profile with no chrome that isn't an Apple TV's`() {
+        #expect(throws: DeviceProfileParseError.missingChromeIdentifier) {
+            _ = try DeviceProfile.parsing(plistData: profile(families: [1]), capabilitiesData: capabilities())
+        }
+    }
+}

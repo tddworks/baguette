@@ -27,13 +27,17 @@ struct FoldableInputTests {
         return (FoldableInput(touches: touches, keys: keys), touches, presses)
     }
 
-    @Test func `should press a foldable's hardware keys as Device Hub presses them`() {
+    private func press(_ input: FoldableInput, _ name: String, seconds: Double = 0) -> Bool {
+        input.buttons.button(named: name)?.press(holding: Hold(seconds: seconds)) ?? false
+    }
+
+    @Test func `should press a foldable's body buttons and lock as Device Hub presses them`() {
         let (input, _, presses) = make()
-        #expect(input.button(.hardware(.volumeUp), duration: 0) == true)
-        #expect(input.button(.hardware(.volumeDown), duration: 0) == true)
-        #expect(input.button(.hardware(.power), duration: 0) == true)
-        #expect(input.button(.hardware(.lock), duration: 0) == true)
-        #expect(input.button(.hardware(.action), duration: 2) == true)
+        #expect(press(input, "volume-up"))
+        #expect(press(input, "volume-down"))
+        #expect(press(input, "power"))
+        #expect(press(input, "lock"))
+        #expect(press(input, "action", seconds: 2))
         #expect(presses.keys.map(\.0) == [
             HIDUsage(page: 12, usage: 233), HIDUsage(page: 12, usage: 234),
             HIDUsage(page: 12, usage: 48), HIDUsage(page: 12, usage: 48),
@@ -43,19 +47,32 @@ struct FoldableInputTests {
         #expect(presses.keys.map(\.2) == [0.25, 0.25, 0.25, 0.25, 2])
     }
 
-    @Test func `should send touches and keyless buttons to the panel on a foldable`() {
+    @Test func `should lay out a foldable's body as Device Hub's buttons and keep the panel's toolbar`() {
+        let (input, touches, _) = make()
+        touches.layout = ButtonLayout([
+            button("power", .body), button("home", .toolbar), button("lock", .toolbar), button("app-switcher", .toolbar),
+        ])
+
+        #expect(input.buttons.buttons.map(\.name)
+            == ["power", "volume-up", "volume-down", "action", "lock", "home", "app-switcher"])
+        #expect(input.buttons.buttons.map(\.placement)
+            == [.body, .body, .body, .body, .toolbar, .toolbar, .toolbar])
+    }
+
+    @Test func `should send touches and the toolbar's buttons to the panel on a foldable`() {
         let (input, touches, presses) = make()
+        let home = button("home", .toolbar)
+        touches.layout = ButtonLayout([home])
         given(touches.touch).tap(at: .any, size: .any, duration: .any, edge: .any).willReturn(true)
-        given(touches.press).button(.any, duration: .any).willReturn(true)
         #expect(input.tap(at: Point(x: 1, y: 2), size: Size(width: 10, height: 20), duration: 0.05, edge: nil))
-        #expect(input.button(.navigation(.home), duration: 0) == true)
+        #expect(press(input, "home"))
         #expect(presses.keys.isEmpty)
-        verify(touches.press).button(.value(.navigation(.home)), duration: .value(0)).called(1)
+        verify(home).press(holding: .value(.tap)).called(1)
     }
 
     @Test func `should fail a press when the guest refuses the key`() {
         let (input, _, _) = make(refusing: true)
-        #expect(input.button(.hardware(.volumeUp), duration: 0) == false)
+        #expect(!press(input, "volume-up"))
     }
 
     @Test func `should type a key on a foldable through the guest with its modifiers held`() {

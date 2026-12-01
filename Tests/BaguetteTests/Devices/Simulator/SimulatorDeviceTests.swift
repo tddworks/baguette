@@ -48,7 +48,7 @@ struct SimulatorDeviceTests {
 
         let screen = try device.input()
         _ = try screen.require(.touch)
-        _ = try screen.require(.press)
+        _ = try screen.require(.buttons)
         _ = try screen.require(.key)
         _ = try screen.require(.scroll)
 
@@ -59,11 +59,43 @@ struct SimulatorDeviceTests {
         let device = SimulatorDevice(simulator())
 
         #expect(device.abilities.names == [
-            "power", "screen", "touch", "press", "key", "scroll", "type", "displays", "hinge", "carPlay",
+            "power", "screen", "touch", "buttons", "key", "scroll", "type", "displays", "hinge", "carPlay",
             "accessibility", "logs", "orientation", "statusBar", "interface", "location",
             "motion", "network", "inputSurface", "camera", "pasteboard", "apps", "notify", "defaults", "photos", "shake",
             "watchPairing",
         ])
+    }
+
+    @Test func `should register an Apple TV's remote and keyboard, and nothing to touch`() {
+        let device = SimulatorDevice(simulator(runtime: "tvOS 27.2"))
+
+        #expect(device.abilities.names == [
+            "power", "screen", "buttons", "key", "type", "accessibility", "logs", "statusBar", "interface",
+            "location", "motion", "network", "inputSurface", "camera", "pasteboard", "apps", "notify", "defaults",
+            "photos",
+        ])
+    }
+
+    @Test func `should press an Apple TV's buttons on its Siri Remote`() throws {
+        let sim = simulator(state: .booted, runtime: "tvOS 27.2")
+        given(sim).appleTVInput().willReturn(AppleTVInput(over: connection()))
+
+        let buttons = try SimulatorDevice(sim).input().require(.buttons)
+
+        #expect(buttons.buttons.map(\.name) == ["home", "back", "select", "up", "down", "left", "right", "play-pause"])
+    }
+
+    @Test func `should make an Apple TV's remote and keyboard once, so both ride one connection`() throws {
+        let sim = simulator(state: .booted, runtime: "tvOS 27.2")
+        let made = HIDsMade()
+        given(sim).appleTVInput().willProduce { made.count += 1; return AppleTVInput(over: connection()) }
+
+        let input = try SimulatorDevice(sim).input()
+        _ = try input.require(.buttons)
+        _ = try input.require(.key)
+        _ = try input.require(.typing)
+
+        #expect(made.count == 1)
     }
 
     @Test func `should hand back the simulator's own role for an ability`() throws {
@@ -133,4 +165,9 @@ private func simulator(
 
 private final class HIDsMade: @unchecked Sendable {
     var count = 0
+}
+
+/// A connection to a simulator no test reaches.
+private func connection() -> IndigoConnection {
+    IndigoConnection(udid: "TV-1", host: MockDeviceHost(), channel: MockIndigoChannel(), wait: { _ in })
 }

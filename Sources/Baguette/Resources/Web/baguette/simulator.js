@@ -1,5 +1,5 @@
 // Simulator — the facade. Composes Bezel + Screen + Buttons (+
-// optional Crown / Keyboard / Remote in later slices) from a
+// optional Keyboard / Remote, and a Crown in a later slice) from a
 // SimulatorDefinition; exposes `mount(container)` as the entire
 // view-side API consumer pages need.
 //
@@ -16,6 +16,7 @@
 import { Bezel } from './parts/bezel.js';
 import { Button } from './parts/button.js';
 import { Keyboard } from './parts/keyboard.js';
+import { Remote } from './parts/remote.js';
 import { Screen } from './parts/screen.js';
 
 class Simulator {
@@ -38,11 +39,12 @@ class Simulator {
     this.buttons  = (def.buttons || []).map(
       b => new Button(Object.assign({}, frame, b), transport));
     // Optional parts: instantiated iff the definition carries the
-    // field. Apple TV omits `keyboard`; Apple Watch will populate
-    // `crown` when that part lands.
+    // field. A watch omits `keyboard`; only a device with a remote (an
+    // Apple TV) carries `remote`.
     this.keyboard = def.keyboard
       ? new Keyboard(def.keyboard, transport)
       : null;
+    this.remote = def.remote ? new Remote(def.remote, transport) : null;
     this._bezel = new Bezel(def.screen);
   }
 
@@ -55,11 +57,13 @@ class Simulator {
     });
     for (const b of this.buttons) b.mount(this._bezel.wrapper);
     if (this.keyboard) this.keyboard.attach(this._bezel.screenArea);
+    if (this.remote) this.remote.mount(container);
   }
 
   /** Tear everything down. Idempotent. */
   detach() {
     if (this.keyboard) this.keyboard.detach();
+    if (this.remote) this.remote.detach();
     for (const b of this.buttons) b.detach();
     this.screen.detach();
     this._bezel.detach();

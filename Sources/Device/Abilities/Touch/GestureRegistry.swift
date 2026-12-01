@@ -50,7 +50,7 @@ public final class GestureRegistry {
         let r = GestureRegistry()
         r.register(Tap.self)
         r.register(Swipe.self)
-        r.register(ButtonPress.self)
+        r.register(Press.self)
         r.register(WheelEvent.self)
         r.register(Hover.self)
         r.register(Pinch.self)

@@ -65,13 +65,19 @@ baguette press --udid <X> --button home
 baguette press --udid <X> --button action --duration 2     # long press
 ```
 
-`home`, `lock`, `power`, `volume-up`, `volume-down`, `action`,
-`digital-crown`, `side-button`, `left-side-button`, plus gesture
-shortcuts: `app-switcher` (two home presses ~150 ms apart),
-`swipe-to-app-switcher` (slow drag and hold), `swipe-to-home` (fast edge
-flick), `pull-down-to-lock-screen` (top-left), `pull-down-to-notification-center`
-(top-right). `--duration` gives long-press semantics (action "Hold for Ring",
-power → Siri / SOS). `siri` is refused: it crashes backboardd.
+Each device has its own buttons; name one it has. An iPhone or iPad:
+`power`, `volume-up`, `volume-down`, `action` on its body; a watch:
+`digital-crown`, `side-button`, `left-side-button`. Both have the toolbar's
+`home`, `lock`, `software-keyboard`, `app-switcher` (two home presses ~150 ms
+apart), `swipe-to-app-switcher` (slow drag and hold), `swipe-to-home` (fast
+edge flick), `pull-down-to-lock-screen` (top-left) and
+`pull-down-to-notification-center` (top-right). Android: `power`,
+`volume-up`, `volume-down`, `home`, `back`, `app-switcher`, `lock`. Apple
+TV (no touch at all): its remote's `home`, `back`, `select`, `up`, `down`,
+`left`, `right`, `play-pause`; `key` arrows / `Enter` / `Escape` work too. A button
+the device lacks exits 1 with `<device> can't do <button>`. `--duration`
+gives long-press semantics (action "Hold for Ring", power → Siri / SOS).
+`siri` is refused: it crashes backboardd.
 
 ## Text
 

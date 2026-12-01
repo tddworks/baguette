@@ -96,8 +96,8 @@ alone and is not plugin-reachable.
 
 ## Watch buttons
 
-Both buttons ride the ordinary `button` envelope down the watch's own socket — `DeviceButton` already carried
-`digital-crown` / `side-button` / `left-side-button` on HID page 12, so
+Both buttons ride the ordinary `button` envelope down the watch's own socket — a watch lays out
+`digital-crown` / `side-button` / `left-side-button` on its body (`ButtonUsage.watchOS`), so
 nothing new was needed on the wire.
 
 ## The rail re-probes when the page regains focus

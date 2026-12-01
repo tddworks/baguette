@@ -283,6 +283,9 @@ private extension BezelRoutesTests {
         given(sim).deviceTypeName.willReturn("iPhone 17 Pro")
         given(sim).state.willReturn(.booted)
         given(sim).runtime.willReturn("iOS 26.4")
+        let input = InputMocks()
+        input.layout = ButtonLayout([button("power", .body)])
+        given(sim).input().willReturn(input)
         return (sim, chromes)
     }
 

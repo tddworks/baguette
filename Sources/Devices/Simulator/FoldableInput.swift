@@ -11,36 +11,16 @@ struct FoldableInput: HID {
     let touches: any HID
     let keys: any DeviceKeys
 
-    /// Device Hub's hold: a quarter second between down and up.
-    static let hold: TimeInterval = 0.25
-
-    /// The key Device Hub sends for a button, measured on iPhone Duo.
-    /// Power and the sleep/wake key are the same consumer `Power`
-    /// usage; the camera control is Apple's vendor keyboard `0x66`.
-    static func key(for button: DeviceButton) -> HIDUsage? {
-        guard case .hardware(let hardware) = button else { return nil }
-        switch hardware {
-        case .power, .lock:  return HIDUsage(page: 0x0C, usage: 0x30)
-        case .volumeUp:      return HIDUsage(page: 0x0C, usage: 0xE9)
-        case .volumeDown:    return HIDUsage(page: 0x0C, usage: 0xEA)
-        case .action:        return HIDUsage(page: 0xFF00, usage: 0x66)
-        case .digitalCrown, .sideButton, .leftSideButton: return nil
+    /// The device's buttons: its body's and sleep/wake pressed as Device Hub
+    /// presses them (`ButtonUsage.deviceHub`; sleep/wake is the same
+    /// consumer `Power` usage as the side button), then the panel's toolbar.
+    var buttons: ButtonLayout {
+        let body: [any Button] = ButtonUsage.deviceHub.map {
+            DeviceHubButton(name: $0.name, placement: .body, usage: $0.usage, keys: keys)
         }
-    }
-
-    var available: Set<DeviceButton> { touches.available }
-
-    func button(_ button: DeviceButton, duration: Double) -> Bool {
-        guard let key = Self.key(for: button) else {
-            return touches.button(button, duration: duration)
-        }
-        do {
-            try keys.press(key, holding: [], hold: duration > 0 ? duration : Self.hold)
-            return true
-        } catch {
-            log("[keys] press \(button.rawValue) failed: \(error)")
-            return false
-        }
+        let lock = DeviceHubButton(name: "lock", placement: .toolbar, usage: HIDUsage(page: 12, usage: 0x30), keys: keys)
+        let toolbar = touches.buttons.buttons.filter { $0.placement == .toolbar && $0.name != lock.name }
+        return ButtonLayout(body + [lock] + toolbar)
     }
 
     func tap(at point: Point, size: Size, duration: Double, edge: DeviceEdge?) -> Bool {
@@ -84,5 +64,28 @@ struct FoldableInput: HID {
     ) -> Bool {
         touches.twoFingerPath(
             start1: start1, end1: end1, start2: start2, end2: end2, size: size, duration: duration)
+    }
+}
+
+/// A foldable's button pressed the way Device Hub presses it: its usage sent
+/// to the guest's own buttons service (`DeviceKeys`), held a quarter second
+/// unless the press asks for longer.
+struct DeviceHubButton: Button {
+    let name: String
+    let placement: Placement
+    let usage: HIDUsage
+    let keys: any DeviceKeys
+
+    /// Device Hub's hold: a quarter second between down and up.
+    static let hold: TimeInterval = 0.25
+
+    func press(holding hold: Hold) -> Bool {
+        do {
+            try keys.press(usage, holding: [], hold: hold.seconds > 0 ? hold.seconds : Self.hold)
+            return true
+        } catch {
+            log("[keys] press \(name) failed: \(error)")
+            return false
+        }
     }
 }

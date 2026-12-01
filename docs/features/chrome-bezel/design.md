@@ -209,14 +209,13 @@ Ring", iPhone power's Siri / SOS).
 1. Confirm the simulator name maps to a chrome ID via its
    `profile.plist` (`chromeIdentifier`). Apple ships everything we
    need at `/Library/Developer/DeviceKit/Chrome/<id>.devicechrome/`.
-2. If the new button has a wire-distinct HID code, add it to
-   `DeviceButton` with the (page, usage) pair from chrome.json's `usagePage` /
-   `usage` fields and a wire name matching chrome.json's `name`.
-3. Extend `Press.allowed` so the gesture registry accepts the new wire name. Also widen
-   `SimulatorDefinition.Button.wireButton(for:)` so the chrome.json
-   name flows into the SDK's `definition.json` payload — the JS
-   `_Button` part routes clicks through whatever envelope the
-   definition advertises, no per-button JS edit needed.
+2. If the new button is on the device's body, add it to its platform's
+   `ButtonUsage` table with the (page, usage) pair from chrome.json's
+   `usagePage` / `usage` fields, named as chrome.json's `name`. The device
+   then lays it out, so its cap flows into `definition.json` and a press of
+   it reaches the device — the JS `_Button` part routes clicks through
+   whatever envelope the definition advertises, no per-button JS edit
+   needed. See [buttons](../buttons/design.md).
 4. The geometry path is data-driven — no code change needed for
    new chrome bundles unless their `inputs[]` carries a previously
    unseen `anchor` or `align` value.

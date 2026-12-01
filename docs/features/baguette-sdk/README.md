@@ -113,18 +113,19 @@ Optional fields arrive on devices that have them:
 
 - `"crown": { ... }` — Apple Watch's Digital Crown (rotary + click)
 - `"keyboard": { ... }` — software keyboard input
-- `"remote": { ... }` — Apple TV's Siri Remote (future)
+- `"remote": { "buttons": [{ "id": "back", "envelope": {...} }, …] }` — a remote's
+  buttons (an Apple TV's Siri Remote), in the order of the remote; the `Remote`
+  part draws them beside the device
 
 **No `kind:` tagged union.** Parts are member fields: the SDK constructs a
 `Crown` part if `def.crown` is present, a `Keyboard` part if `def.keyboard` is
-present, otherwise skips. Watch's Digital Crown is its own class with
+present, a `Remote` part if `def.remote` is present, otherwise skips. Watch's Digital Crown is its own class with
 `rotate()` + `click()` — never confused with a press button.
 
 ## Gotchas
 
-- **Apple Watch's crown and Apple TV's remote aren't there yet.** The crown
-  part and the remote part are planned; today's parts are bezel, screen,
-  buttons and keyboard.
+- **Apple Watch's crown isn't there yet.** Today's parts are bezel, screen,
+  buttons, keyboard and remote.
 - **Pages that have their own canvas** (the farm tile) don't call
   `Baguette.use`; they assemble the SDK's parts — transport, screen,
   keyboard — by hand.

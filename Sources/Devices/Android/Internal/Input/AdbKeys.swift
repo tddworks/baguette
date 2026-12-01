@@ -6,7 +6,7 @@ import Foundation
 /// device, emulator or phone, with a hardware keyboard or without one (an
 /// emulator booted without one drops its control API's key events). A key
 /// held down is a long press; a key with modifiers is one key combination.
-final class AdbKeys: Press, Key, Typing, @unchecked Sendable {
+final class AdbKeys: Key, Typing, @unchecked Sendable {
     private let serial: String
     private let adb: AndroidTool
 
@@ -15,12 +15,23 @@ final class AdbKeys: Press, Key, Typing, @unchecked Sendable {
         self.adb = adb
     }
 
-    /// The buttons Android has a key code for.
-    var available: Set<DeviceButton> { Set(DeviceButton.allCases.filter { AndroidKeyCode.of($0) != nil }) }
+    /// Android's buttons: power and volume on its body, then its navigation
+    /// bar's Home, Back and Recents, and sleep/wake — each its key code.
+    var buttons: ButtonLayout {
+        ButtonLayout([
+            KeyEventButton(name: "power", placement: .body, code: 26, keys: self),
+            KeyEventButton(name: "volume-up", placement: .body, code: 24, keys: self),
+            KeyEventButton(name: "volume-down", placement: .body, code: 25, keys: self),
+            KeyEventButton(name: "home", placement: .toolbar, code: 3, keys: self),
+            KeyEventButton(name: "back", placement: .toolbar, code: 4, keys: self),
+            KeyEventButton(name: "app-switcher", placement: .toolbar, code: 187, keys: self),
+            KeyEventButton(name: "lock", placement: .toolbar, code: 26, keys: self),
+        ])
+    }
 
-    func button(_ button: DeviceButton, duration: Double) -> Bool {
-        guard let code = AndroidKeyCode.of(button) else { return false }
-        return input(["keyevent"] + (duration > 0 ? ["--longpress"] : []) + ["\(code)"])
+    /// One key event — a long press when held.
+    func keyEvent(_ code: Int, held: Bool) -> Bool {
+        input(["keyevent"] + (held ? ["--longpress"] : []) + ["\(code)"])
     }
 
     func key(_ key: KeyboardKey, modifiers: Set<KeyModifier>, duration: Double) -> Bool {
@@ -54,5 +65,18 @@ final class AdbKeys: Press, Key, Typing, @unchecked Sendable {
             log("[android] input \(arguments.joined(separator: " ")) failed: \(error)")
             return false
         }
+    }
+}
+
+/// An Android button: pressing it sends its key code through adb, as a long
+/// press when it is held.
+struct KeyEventButton: Button {
+    let name: String
+    let placement: Placement
+    let code: Int
+    let keys: AdbKeys
+
+    func press(holding hold: Hold) -> Bool {
+        keys.keyEvent(code, held: hold.seconds > 0)
     }
 }

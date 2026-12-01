@@ -117,7 +117,7 @@ struct AndroidDevice: Device {
             abilities.register(.screen) { EmulatorScreen(emulator: emulator, screen: adb.screenPixels(of: serial)) }
         }
         if let input { abilities.register(.touch) { input.value } }
-        abilities.register(.press) { keys }
+        abilities.register(.buttons) { keys.buttons }
         abilities.register(.key) { keys }
         if let input { abilities.register(.scroll) { input.value } }
         abilities.register(.typing) { keys }

@@ -108,10 +108,15 @@ final class CoreSimulator: Simulator, @unchecked Sendable {
         displays().phone.input()
     }
 
+    func appleTVInput() -> AppleTVInput {
+        AppleTVInput(over: IndigoConnection(udid: udid, host: host))
+    }
+
     func displays() -> any Displays {
         SimulatorKitDisplays(
             udid: udid, host: host, hinge: hinge(),
             keys: HIDButtonsKeys.forDevice(udid, deviceSetPath: deviceSetPath, path: programs.hidButtons),
+            body: ButtonUsage.onBody(of: DeviceKind.Platform(runtime: runtime)),
             angleReader: CoreMotionHinge(udid: udid, deviceSetPath: deviceSetPath, path: programs.coreMotionAngle),
             deviceSetPath: deviceSetPath)
     }

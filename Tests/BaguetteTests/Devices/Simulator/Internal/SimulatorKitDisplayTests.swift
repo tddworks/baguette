@@ -60,6 +60,7 @@ struct SimulatorKitDisplayTests {
         var hinge = MockHinge()
         var guestHinge = MockHinge()
         var keys: (any DeviceKeys)? = nil
+        var body: [ButtonUsage] = ButtonUsage.iOS
         var orientation: DeviceOrientation = .portrait
         var live = AXScreen(width: 1, height: 1, orientation: .portrait)
         var environment: [String: String] = [:]
@@ -73,7 +74,7 @@ struct SimulatorKitDisplayTests {
             let environment = environment
             return SimulatorKitDisplay(
                 kind: kind, udid: "U", host: host, enumerateIO: { enumerate }, hinge: hinge, keys: keys,
-                pinnedPanel: pinned, guestHinge: guestHinge,
+                body: body, pinnedPanel: pinned, guestHinge: guestHinge,
                 readOrientation: { _, _ in orientation },
                 readScreen: { _, _, _ in live },
                 environment: { environment })
@@ -196,6 +197,16 @@ struct SimulatorKitDisplayTests {
         let input = single().display().input()
 
         #expect((input as? IndigoHIDInput)?.touchTarget == IndigoHIDTouchTarget.phone)
+    }
+
+    @Test func `should lay out the device's own body buttons on its screen's input`() {
+        var watch = single()
+        watch.body = ButtonUsage.watchOS
+
+        let input = watch.display().input()
+
+        #expect(input.buttons.buttons.filter { $0.placement == .body }.map(\.name)
+            == ["digital-crown", "side-button", "left-side-button"])
     }
 
     @Test func `should touch the lit panel's own digitizer and press keys through the guest on a foldable`() throws {

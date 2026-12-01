@@ -23,7 +23,7 @@ struct GestureRegistryTests {
 
     @Test func `should read a button envelope as a press`() throws {
         let g = try GestureRegistry.standard.parse(["type": "button", "button": "home"])
-        #expect(g is ButtonPress)
+        #expect(g is Press)
     }
 
     @Test func `should read a scroll envelope by its wire type`() throws {

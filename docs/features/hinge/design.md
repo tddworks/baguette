@@ -175,9 +175,9 @@ second. Measured with the same monitor, one click each in Device Hub:
 `HIDButtons` registers a service of that shape and presses them:
 `button <page> <usage> <ms>`. On the host, `DeviceKeys` is the domain
 role (`HIDButtonsKeys` plays it, one serving child per device), and a foldable's `HID` is `FoldableInput`: touches go to the
-lit panel's digitizer as before, and a `DeviceButton` with a Device Hub
-key (`power`, `lock`, `volume-up`, `volume-down`, `action`) goes to the
-guest, held `duration` seconds or Device Hub's 0.25 s. The CLI, the
+lit panel's digitizer as before, and its buttons with a Device Hub
+key (`power`, `lock`, `volume-up`, `volume-down`, `action`, each a
+`DeviceHubButton`) go to the guest, held `duration` seconds or Device Hub's 0.25 s. The CLI, the
 `POST …/input` route and the stream sockets all press through it
 without change; `home` and the edge gestures still take the legacy
 path.

@@ -93,11 +93,15 @@ public struct DeviceProfile: Equatable, Sendable {
         guard let dict = raw as? [String: Any] else {
             throw DeviceProfileParseError.malformedPlist
         }
-        guard let fullID = dict["chromeIdentifier"] as? String else {
+        // An Apple TV's device type names no chrome; DeviceKit's `tv` bezel
+        // — a monitor's nine-slice frame — is its, and its screen is the
+        // TVOut display it drives rather than an integrated panel.
+        let appleTV = (dict["supportedProductFamilyIDs"] as? [Int])?.contains(Self.appleTVFamily) == true
+        guard let fullID = dict["chromeIdentifier"] as? String ?? (appleTV ? "tv" : nil) else {
             throw DeviceProfileParseError.missingChromeIdentifier
         }
 
-        let displays = capabilitiesData.flatMap(integratedDisplays) ?? []
+        let displays = capabilitiesData.flatMap { appleTV ? Self.displays($0, ofType: "tvOut") : integratedDisplays($0) } ?? []
         let cover = displays.first { $0["deviceName"] as? String == "primary" } ?? displays.first
         let unfolded = displays.first { $0["deviceName"] as? String == "primary-1" }
 
@@ -135,7 +139,15 @@ public struct DeviceProfile: Equatable, Sendable {
     /// profile's own screen; the unfolded one is `secondaryPanel`. Any
     /// integrated entry is the fallback for the single-panel devices
     /// that predate the name.
+    /// Apple's device-family number for Apple TV (`UIDeviceFamily`: 1
+    /// iPhone, 2 iPad, 3 Apple TV, 4 Watch).
+    private static let appleTVFamily = 3
+
     private static func integratedDisplays(_ data: Data) -> [[String: Any]]? {
+        displays(data, ofType: "integrated")
+    }
+
+    private static func displays(_ data: Data, ofType type: String) -> [[String: Any]]? {
         guard let raw = try? PropertyListSerialization.propertyList(
                   from: data, options: [], format: nil
               ),
@@ -143,7 +155,7 @@ public struct DeviceProfile: Equatable, Sendable {
               let capabilities = root["capabilities"] as? [String: Any],
               let displays = capabilities["displays"] as? [[String: Any]]
         else { return nil }
-        return displays.filter { $0["displayType"] as? String == "integrated" }
+        return displays.filter { $0["displayType"] as? String == type }
     }
 
     /// Same arithmetic as `parseScreenSize`, over the capabilities

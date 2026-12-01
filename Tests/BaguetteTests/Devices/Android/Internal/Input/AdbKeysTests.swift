@@ -8,6 +8,10 @@ import Testing
 /// with adb's child process stood in for.
 @Suite("AdbKeys")
 struct AdbKeysTests {
+    private func press(_ keys: AdbKeys, _ name: String, seconds: Double = 0) -> Bool {
+        keys.buttons.button(named: name)?.press(holding: Hold(seconds: seconds)) ?? false
+    }
+
     private func keys(_ fake: FakeDevicectl) -> AdbKeys {
         AdbKeys(serial: "emulator-5554",
                 adb: AndroidTool(executable: URL(fileURLWithPath: "/opt/homebrew/bin/adb"), makeSubprocess: fake.make))
@@ -16,7 +20,7 @@ struct AdbKeysTests {
     @Test func `should press a button as its key event`() {
         let fake = FakeDevicectl()
 
-        #expect(keys(fake).button(.navigation(.back), duration: 0))
+        #expect(press(keys(fake), "back"))
 
         #expect(fake.arguments == [["-s", "emulator-5554", "shell", "input", "keyevent", "4"]])
     }
@@ -24,15 +28,29 @@ struct AdbKeysTests {
     @Test func `should hold a button as a long press`() {
         let fake = FakeDevicectl()
 
-        #expect(keys(fake).button(.hardware(.power), duration: 1))
+        #expect(press(keys(fake), "power", seconds: 1))
 
         #expect(fake.arguments == [["-s", "emulator-5554", "shell", "input", "keyevent", "--longpress", "26"]])
     }
 
-    @Test func `should offer the buttons Android has`() {
-        #expect(keys(FakeDevicectl()).available == [.navigation(.home), .navigation(.back), .navigation(.appSwitcher),
-                                                    .hardware(.power), .hardware(.lock),
-                                                    .hardware(.volumeUp), .hardware(.volumeDown)])
+    @Test func `should lay out Android's body buttons, then its navigation bar's`() {
+        let layout = keys(FakeDevicectl()).buttons
+
+        #expect(layout.buttons.map(\.name)
+            == ["power", "volume-up", "volume-down", "home", "back", "app-switcher", "lock"])
+        #expect(layout.buttons.map(\.placement) == [.body, .body, .body, .toolbar, .toolbar, .toolbar, .toolbar])
+    }
+
+    @Test(arguments: [
+        ("power", "26"), ("volume-up", "24"), ("volume-down", "25"),
+        ("home", "3"), ("back", "4"), ("app-switcher", "187"), ("lock", "26"),
+    ])
+    func `should press each of Android's buttons as its key code`(name: String, code: String) {
+        let fake = FakeDevicectl()
+
+        #expect(press(keys(fake), name))
+
+        #expect(fake.arguments == [["-s", "emulator-5554", "shell", "input", "keyevent", code]])
     }
 
     @Test func `should type a key as its key event`() {
@@ -78,6 +96,6 @@ struct AdbKeysTests {
         let fake = FakeDevicectl()
         fake.status = 1
 
-        #expect(!keys(fake).button(.navigation(.home), duration: 0))
+        #expect(!press(keys(fake), "home"))
     }
 }

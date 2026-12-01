@@ -26,7 +26,7 @@ struct LitPanelInputTests {
             given(panel.touch).touch1(phase: .any, at: .any, size: .any, edge: .any).willReturn(true)
             given(panel.touch).touch2(phase: .any, first: .any, second: .any, size: .any).willReturn(true)
             given(panel.touch).swipe(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
-            given(panel.press).button(.any, duration: .any).willReturn(true)
+            panel.layout = ButtonLayout([button("home", .toolbar)])
             given(panel.scroll).scroll(deltaX: .any, deltaY: .any).willReturn(true)
             given(panel.touch).twoFingerPath(
                 start1: .any, end1: .any, start2: .any, end2: .any, size: .any, duration: .any
@@ -69,16 +69,16 @@ struct LitPanelInputTests {
         verify(cover.key).key(.any, modifiers: .any, duration: .any).called(1)
     }
 
-    @Test func `should send swipes, buttons, scrolls and two-finger paths to the unfolded panel when the device is unfolded`() {
+    @Test func `should send swipes, buttons, scrolls and two-finger paths to the unfolded panel when the device is unfolded`() throws {
         let (input, cover, unfolded, hinge) = make()
         hinge.lit = .secondary
         #expect(input.swipe(from: point, to: Point(x: 100, y: 500), size: size, duration: 0.3))
-        #expect(input.button(.navigation(.home), duration: 0))
+        #expect(input.buttons.button(named: "home")?.press(holding: .tap) == true)
         #expect(input.scroll(deltaX: 0, deltaY: 40))
         #expect(input.twoFingerPath(
             start1: point, end1: point, start2: point, end2: point, size: size, duration: 0.3))
         verify(unfolded.touch).swipe(from: .any, to: .any, size: .any, duration: .any).called(1)
-        verify(unfolded.press).button(.any, duration: .any).called(1)
+        verify(try #require(unfolded.layout.buttons.first as? MockButton)).press(holding: .any).called(1)
         verify(unfolded.scroll).scroll(deltaX: .any, deltaY: .any).called(1)
         verify(unfolded.touch).twoFingerPath(
             start1: .any, end1: .any, start2: .any, end2: .any, size: .any, duration: .any

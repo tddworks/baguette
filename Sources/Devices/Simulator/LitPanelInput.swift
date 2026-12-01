@@ -64,11 +64,8 @@ public final class LitPanelInput: HID, @unchecked Sendable {
         contact(.twoFingers, phase).touch2(phase: phase, first: first, second: second, size: size)
     }
 
-    public var available: Set<DeviceButton> { lit.available }
-
-    public func button(_ button: DeviceButton, duration: Double) -> Bool {
-        lit.button(button, duration: duration)
-    }
+    /// The lit panel's buttons, as the fold stands when they are asked for.
+    public var buttons: ButtonLayout { lit.buttons }
 
     public func key(_ key: KeyboardKey, modifiers: Set<KeyModifier>, duration: Double) -> Bool {
         lit.key(key, modifiers: modifiers, duration: duration)
