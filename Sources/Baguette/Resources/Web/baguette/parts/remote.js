@@ -63,7 +63,10 @@ class Remote {
 
     const face = Remote.face(this.def.buttons);
     // The aluminium body: a tall rounded slab, lit from the top left.
-    const body = document.createElement('div');
+    // A <section>, not a <div>: the page styles its device frame's child
+    // divs as the bezel (a capped size, a transform transition), and a
+    // remote laid on its own layer that way smears its straight edges.
+    const body = document.createElement('section');
     body.className = 'bg-remote';
     body.setAttribute('role', 'group');
     body.setAttribute('aria-label', 'Siri Remote');
@@ -96,7 +99,7 @@ class Remote {
       const key = this._key(button, spots[id]);
       // A dot marks where each edge clicks.
       if (id !== 'select') key.innerHTML = '<span style="width:4px;height:4px;border-radius:50%;'
-        + 'background:rgba(255,255,255,.45);pointer-events:none"></span>';
+        + 'background:rgba(255,255,255,.45);pointer-events:none;transition:background .09s,transform .09s"></span>';
       pad.appendChild(key);
     }
     body.appendChild(pad);
@@ -137,21 +140,38 @@ class Remote {
     key.setAttribute('aria-label', Remote.label(button.id));
     if (ICONS[button.id]) key.innerHTML = svg(ICONS[button.id]);
     else if (!CLICKPAD.includes(button.id)) key.textContent = Remote.label(button.id);
-    key.style.cssText = 'border:none;padding:0;margin:0;cursor:pointer;color:#f5f5f7;'
-      + 'font:600 9px -apple-system,system-ui,sans-serif;transition:filter .08s,transform .08s;' + style;
+    key.style.cssText = 'border:none;padding:0;margin:0;cursor:pointer;color:#f5f5f7;outline:none;'
+      + 'font:600 9px -apple-system,system-ui,sans-serif;transition:filter .09s,transform .09s,background .09s;' + style;
     let pressedAt = 0;
-    const lit = (on) => {
-      key.style.filter = on ? 'brightness(1.5)' : '';
-      key.style.transform = on && button.id !== 'select' && !CLICKPAD.includes(button.id) ? 'scale(.94)' : '';
+    const isEdge = CLICKPAD.includes(button.id) && button.id !== 'select';
+    const dot = () => key.firstElementChild;
+    /** How the key looks: at rest, under the pointer, or held down. */
+    const look = (state) => {
+      if (isEdge) {
+        // An edge has no face of its own: it glows on the ring, and its dot lights.
+        key.style.background = state === 'down'
+          ? 'radial-gradient(ellipse at center,rgba(255,255,255,.30) 0%,rgba(255,255,255,0) 70%)'
+          : state === 'hover'
+            ? 'radial-gradient(ellipse at center,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 70%)'
+            : 'transparent';
+        if (dot()) {
+          dot().style.background = state === 'rest' ? 'rgba(255,255,255,.45)' : 'rgba(255,255,255,.95)';
+          dot().style.transform = state === 'down' ? 'scale(1.4)' : '';
+        }
+      } else {
+        key.style.filter = state === 'down' ? 'brightness(.8)' : state === 'hover' ? 'brightness(1.25)' : '';
+        key.style.transform = state === 'down' ? 'scale(.93)' : '';
+      }
     };
-    key.addEventListener('pointerenter', () => { if (!pressedAt) key.style.filter = 'brightness(1.2)'; });
+    key.addEventListener('pointerenter', () => { if (!pressedAt) look('hover'); });
     key.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
       pressedAt = performance.now();
-      lit(true);
+      look('down');
     });
+    // Let go over the key, it is still under the pointer; off it, at rest.
     const release = (send) => {
-      lit(false);
+      look(send ? 'hover' : 'rest');
       if (!pressedAt) return;
       const seconds = (performance.now() - pressedAt) / 1000;
       pressedAt = 0;
