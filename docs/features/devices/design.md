@@ -350,10 +350,10 @@ the simulator family forwards to.
   as an alias? Same for `/simulators/:udid` vs `/devices/:id`: plugins
   (`PluginRoute`) and the page use `/simulators/`, so the old tree stays as an
   alias for at least one release.
-- **Platform-shaped words in the shared kernel.** `DeviceButton` (Common) is
-  iOS's buttons; Android has back and recents. A family not registering `Press`
-  when it lacks iOS's buttons is the first answer, but the kernel may need a platform-neutral
-  set.
+- ~~**Platform-shaped words in the shared kernel.** `DeviceButton` (Common) is
+  iOS's buttons; Android has back and recents.~~ Settled: the kernel names no
+  device's buttons. Each family lays out its own `Button`s, each pressing
+  itself ([buttons](../buttons/design.md)).
 - **Accessibility across platforms.** Can `AXNode` hold a uiautomator tree
   without iOS-only roles leaking into it? Decided when Android arrives.
 - **Chrome and 3D by `kind.model`.** A phone's model is a product type

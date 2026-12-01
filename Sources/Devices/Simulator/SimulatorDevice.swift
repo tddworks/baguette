@@ -32,20 +32,32 @@ struct SimulatorDevice: Device {
         var abilities = Abilities(device: sim.name)
         abilities.register(.power) { SimulatorPower(simulator: sim) }
         abilities.register(.screen) { sim.screen() }
-        // One HID for the four input roles: a keystroke has to ride the
-        // Indigo services a gesture warmed, never a second client of its own.
-        let hid = OneHID { sim.input() }
-        abilities.register(.touch) { hid.surface }
-        abilities.register(.press) { hid.surface }
-        abilities.register(.key) { hid.surface }
-        abilities.register(.scroll) { hid.surface }
-        abilities.register(.typing) { KeystrokeTyping(key: hid.surface) }
-        abilities.register(.displays) { sim.displays() }
-        abilities.register(.hinge) { sim.hinge() }
-        abilities.register(.carPlay) { sim.carPlay() }
+        let tv = DeviceKind.Platform(runtime: sim.runtime) == .tvOS
+        if tv {
+            // An Apple TV has nothing to touch: its remote's buttons and a
+            // keyboard, made once so both ride one connection. Nothing that
+            // reaches an iPhone's input surface is registered — the tvOS
+            // guest kills backboardd on an event for 0x32 or 0x33.
+            let input = Once { sim.appleTVInput() }
+            abilities.register(.buttons) { input.value.remote.buttons }
+            abilities.register(.key) { input.value.keyboard }
+            abilities.register(.typing) { KeystrokeTyping(key: input.value.keyboard) }
+        } else {
+            // One HID for the four input roles: a keystroke has to ride the
+            // Indigo services a gesture warmed, never a second client of its own.
+            let hid = Once { sim.input() }
+            abilities.register(.touch) { hid.value }
+            abilities.register(.buttons) { hid.value.buttons }
+            abilities.register(.key) { hid.value }
+            abilities.register(.scroll) { hid.value }
+            abilities.register(.typing) { KeystrokeTyping(key: hid.value) }
+            abilities.register(.displays) { sim.displays() }
+            abilities.register(.hinge) { sim.hinge() }
+            abilities.register(.carPlay) { sim.carPlay() }
+        }
         abilities.register(.accessibility) { sim.accessibility() }
         abilities.register(.logs) { sim.logs() }
-        abilities.register(.orientation) { sim.orientation() }
+        if !tv { abilities.register(.orientation) { sim.orientation() } }
         abilities.register(.statusBar) { sim.statusBar() }
         abilities.register(.interface) { sim.interface() }
         abilities.register(.location) { sim.location() }
@@ -58,8 +70,10 @@ struct SimulatorDevice: Device {
         abilities.register(.notify) { sim.notify() }
         abilities.register(.defaults) { sim.defaults() }
         abilities.register(.photos) { sim.photos() }
-        abilities.register(.shake) { sim.shake() }
-        abilities.register(.watchPairing) { sim.watchPairing() }
+        if !tv {
+            abilities.register(.shake) { sim.shake() }
+            abilities.register(.watchPairing) { sim.watchPairing() }
+        }
         return abilities
     }
 }
@@ -79,23 +93,23 @@ final class SimulatorDevices: Devices {
     }
 }
 
-/// The HID a simulator's abilities share, made the first time a role asks.
-private final class OneHID: @unchecked Sendable {
-    private let make: @Sendable () -> any HID
+/// A role a simulator's abilities share, made the first time one asks.
+private final class Once<Value>: @unchecked Sendable {
+    private let make: @Sendable () -> Value
     private let lock = NSLock()
-    private var made: (any HID)?
+    private var made: Value?
 
-    init(_ make: @escaping @Sendable () -> any HID) {
+    init(_ make: @escaping @Sendable () -> Value) {
         self.make = make
     }
 
-    var surface: any HID {
+    var value: Value {
         lock.lock()
         defer { lock.unlock() }
         if let made { return made }
-        let surface = make()
-        made = surface
-        return surface
+        let value = make()
+        made = value
+        return value
     }
 }
 

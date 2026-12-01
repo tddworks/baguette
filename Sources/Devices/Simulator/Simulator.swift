@@ -52,6 +52,10 @@ public protocol Simulator: Sendable {
     /// once Infra wires the display aggregate.
     func input() -> any HID
 
+    /// An Apple TV's input: its Siri Remote and a paired keyboard, over one
+    /// HID connection. Only a tvOS simulator is driven this way.
+    func appleTVInput() -> AppleTVInput
+
     /// This simulator's own display planes: the phone and a foldable's panels.
     func displays() -> any Displays
 

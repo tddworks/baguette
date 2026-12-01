@@ -5,7 +5,7 @@ import Foundation
 /// pipeline using the 9-arg `IndigoHIDMessageForMouseNSEvent` recipe
 /// (Xcode 26 preview-kit, verified on iOS 26.4) for two fingers, real
 /// `IOHIDEvent` digitizer touches for one, and button / HID-usage messages
-/// for buttons and keys.
+/// for its buttons (`buttons`, each pressing itself through it) and keys.
 ///
 /// It decides; the `IndigoChannel` only builds and sends: which messages a
 /// gesture becomes, in what order, with which waits between them, in which
@@ -29,6 +29,8 @@ final class IndigoHIDInput: HID, @unchecked Sendable {
     /// `warmServices`.
     private let plane: DisplayKind
     private let screenGuard: InputScreenGuard?
+    /// The buttons on the device's body, each with the usage it sends.
+    private let body: [ButtonUsage]
     private let channel: any IndigoChannel
     /// Sleeps for the given microseconds — `usleep` outside tests.
     private let wait: (UInt32) -> Void
@@ -48,10 +50,11 @@ final class IndigoHIDInput: HID, @unchecked Sendable {
         udid: String, host: any DeviceHost,
         touchTarget: UInt32 = IndigoHIDTouchTarget.phone,
         plane: DisplayKind = .phone,
-        screenGuard: InputScreenGuard? = nil
+        screenGuard: InputScreenGuard? = nil,
+        body: [ButtonUsage] = ButtonUsage.iOS
     ) {
         self.init(
-            udid: udid, host: host, touchTarget: touchTarget, plane: plane, screenGuard: screenGuard,
+            udid: udid, host: host, touchTarget: touchTarget, plane: plane, screenGuard: screenGuard, body: body,
             channel: SimulatorKitIndigoChannel(), wait: { usleep($0) })
     }
 
@@ -60,6 +63,7 @@ final class IndigoHIDInput: HID, @unchecked Sendable {
         touchTarget: UInt32 = IndigoHIDTouchTarget.phone,
         plane: DisplayKind = .phone,
         screenGuard: InputScreenGuard? = nil,
+        body: [ButtonUsage] = ButtonUsage.iOS,
         channel: any IndigoChannel, wait: @escaping (UInt32) -> Void
     ) {
         self.udid = udid
@@ -67,6 +71,7 @@ final class IndigoHIDInput: HID, @unchecked Sendable {
         self.touchTarget = touchTarget
         self.plane = plane
         self.screenGuard = screenGuard
+        self.body = body
         self.channel = channel
         self.wait = wait
     }
@@ -193,95 +198,57 @@ final class IndigoHIDInput: HID, @unchecked Sendable {
         return touchIdentifierCounter
     }
 
-    // MARK: - Press
+    // MARK: - Buttons
 
-    /// Every navigation and button.
-    var available: Set<DeviceButton> { DeviceButton.onSimulator }
+    /// The device's buttons: its body's, each its HID usage on this surface,
+    /// then the toolbar's — what iOS reaches without a drawn button, the
+    /// way SpringBoard is reached for it: the home button's message, two of
+    /// them for the app switcher, an edge-flagged drag for the swipes.
+    var buttons: ButtonLayout {
+        let home = IndigoButton(name: "home", code: LegacyButton.home, input: self)
+        return ButtonLayout(body.map { HIDButton(name: $0.name, usage: $0.usage, input: self) } + [
+            home,
+            IndigoButton(name: "lock", code: LegacyButton.lock, input: self),
+            IndigoButton(name: "software-keyboard", code: LegacyButton.softwareKeyboard, input: self),
+            DoublePress(name: "app-switcher", of: home, input: self),
+            EdgeSwipe(name: "swipe-to-home", stroke: .toHome, input: self),
+            EdgeSwipe(name: "swipe-to-app-switcher", stroke: .toAppSwitcher, input: self),
+            EdgeSwipe(name: "pull-down-to-lock-screen", stroke: .toLockScreen, input: self),
+            EdgeSwipe(name: "pull-down-to-notification-center", stroke: .toNotificationCenter, input: self),
+        ])
+    }
 
-    func button(_ button: DeviceButton, duration: Double) -> Bool {
+    /// `usage` down, held, up, on this surface's target.
+    func press(_ usage: HIDUsage, named name: String, holding hold: Hold) -> Bool {
         guard ensureWarm() else { return false }
-        let holdUs = holdMicroseconds(for: duration)
-        switch button {
-        case .hardware(let hardware):
-            // A body button is its standard HID usage; lock (sleep/wake)
-            // is a button message of its own.
-            guard let usage = hardware.standardHIDUsage else {
-                return pressLegacyButton(button, code: LegacyButton.lock, holdUs: holdUs)
-            }
-            return press(
-                button.rawValue,
-                down: .usage(usage, operation: 1, target: touchTarget),
-                up: .usage(usage, operation: 2, target: touchTarget), holdUs: holdUs)
-        case .navigation(let navigation):
-            return navigate(navigation, holdUs: holdUs)
-        }
+        trace("[hid] press \(name) page=\(usage.page) usage=\(usage.usage) hold=\(hold.microseconds)us")
+        return press(
+            name,
+            down: .usage(usage, operation: 1, target: touchTarget),
+            up: .usage(usage, operation: 2, target: touchTarget), holdUs: hold.microseconds)
     }
 
-    /// A navigation, the way SpringBoard is reached for it: the home
-    /// button's message, or an edge-flagged drag.
-    private func navigate(_ navigation: Navigation, holdUs: UInt32) -> Bool {
-        let button = DeviceButton.navigation(navigation)
-        switch navigation {
-        case .home:
-            return pressLegacyButton(button, code: LegacyButton.home, holdUs: holdUs)
-        case .softwareKeyboard:
-            return pressLegacyButton(button, code: LegacyButton.softwareKeyboard, holdUs: holdUs)
-        case .appSwitcher:
-            // Two consecutive home-button presses ~150 ms apart.
-            // SpringBoard listens to the home `IndigoHIDMessageForButton`
-            // event source regardless of whether the device has a
-            // physical home button, so this works on Face ID iPhones
-            // (iPhone X+) too. Recipe matches idb's
-            // FBSimulatorPurpleHID app-switcher path. Cleaner than
-            // synthesising the slow swipe-and-hold gesture and
-            // doesn't depend on the mouse-event signature.
-            guard pressLegacyButton(button, code: LegacyButton.home, holdUs: holdUs) else { return false }
-            wait(150_000)
-            return pressLegacyButton(button, code: LegacyButton.home, holdUs: holdUs)
-        case .swipeToAppSwitcher:
-            // Slow edge-flagged drag from the home indicator with
-            // a long dwell at the midpoint. iOS's home-indicator
-            // gesture recognizer fires App Switcher when the
-            // finger settles below ~y=0.6 for more than ~500 ms;
-            // a fast flick goes Home instead. Empirical recipe
-            // verified on iPhone 17 Pro Max / iOS 26.4: 30 steps
-            // × 35 ms + 900 ms dwell at y=0.58 fires cards.
-            // Kept as a wire-only fallback for callers that need
-            // the gesture path rather than the home-press recipe.
-            return stroke(
-                from: CGPoint(x: 0.5, y: 0.998), to: CGPoint(x: 0.5, y: 0.58),
-                steps: 30, stepMs: 35, dwellMs: 900, edge: .bottom)
-        case .swipeToHome:
-            // Fast edge-flagged flick from the home indicator up
-            // to ~mid screen. iOS's home-indicator recognizer
-            // routes a quick swipe to Home (no dwell, ends below
-            // halfway). Empirical: 12 steps × 16 ms reaching
-            // y=0.30 lands on the home screen reliably.
-            return stroke(
-                from: CGPoint(x: 0.5, y: 0.998), to: CGPoint(x: 0.5, y: 0.30),
-                steps: 12, stepMs: 16, dwellMs: 0, edge: .bottom)
-        case .pullDownToLockScreen:
-            // Slow drag down from top-LEFT (above the dynamic
-            // island, on the camera side) with edge=top flagged.
-            // iOS's status-bar gesture recognizer routes a
-            // top-left-origin pull to the lock-screen cover sheet.
-            return stroke(
-                from: CGPoint(x: 0.25, y: 0.002), to: CGPoint(x: 0.25, y: 0.55),
-                steps: 24, stepMs: 25, dwellMs: 0, edge: .top)
-        case .pullDownToNotificationCenter:
-            // Slow drag down from top-RIGHT (above the dynamic
-            // island, on the battery / time side) with edge=top
-            // flagged. iOS routes a top-right-origin pull to
-            // Notification Center.
-            return stroke(
-                from: CGPoint(x: 0.75, y: 0.002), to: CGPoint(x: 0.75, y: 0.55),
-                steps: 24, stepMs: 25, dwellMs: 0, edge: .top)
-        default:
-            // Not one of a simulator's (`DeviceButton.onSimulator`): refused
-            // by name before it gets here.
-            return false
-        }
+    /// The simulator's own button message `code`, down, held, up.
+    func pressButtonMessage(_ code: UInt32, named name: String, holding hold: Hold) -> Bool {
+        guard ensureWarm() else { return false }
+        trace("[hid] press \(name) via legacy arg0=\(code) target=\(hex(LegacyButton.target)) hold=\(hold.microseconds)us")
+        // Release — direction 2; 0 crashes backboardd on iOS 26.4.
+        return press(
+            name,
+            down: .button(code: code, direction: 1, target: LegacyButton.target),
+            up: .button(code: code, direction: 2, target: LegacyButton.target), holdUs: hold.microseconds)
     }
+
+    /// An edge-flagged drag the system gesture recognizer routes.
+    func swipe(_ edgeStroke: EdgeStroke) -> Bool {
+        guard ensureWarm() else { return false }
+        return stroke(
+            from: edgeStroke.from, to: edgeStroke.to, steps: edgeStroke.steps, stepMs: edgeStroke.stepMs,
+            dwellMs: edgeStroke.dwellMs, edge: edgeStroke.edge)
+    }
+
+    /// Sleep between two presses — `usleep` outside tests.
+    func pause(_ microseconds: UInt32) { wait(microseconds) }
 
     /// `IndigoHIDMessageForButton`'s arg0 per button; the 3rd arg is a
     /// routing target on iOS 26.4 (0x33 = digitizer), not a timestamp
@@ -292,17 +259,6 @@ final class IndigoHIDInput: HID, @unchecked Sendable {
         /// SimulatorHID maps button 1008 to the consumer Eject key.
         static let softwareKeyboard: UInt32 = 1008
         static let target: UInt32 = 0x33
-    }
-
-    private func pressLegacyButton(_ button: DeviceButton, code: UInt32, holdUs: UInt32) -> Bool {
-        trace(
-            "[hid] press \(button.rawValue) via legacy arg0=\(code) target=\(hex(LegacyButton.target)) hold=\(holdUs)us"
-        )
-        // Release — direction 2; 0 crashes backboardd on iOS 26.4.
-        return press(
-            button.rawValue,
-            down: .button(code: code, direction: 1, target: LegacyButton.target),
-            up: .button(code: code, direction: 2, target: LegacyButton.target), holdUs: holdUs)
     }
 
     /// Down, hold, up. A press that could not even be built is not
@@ -327,47 +283,8 @@ final class IndigoHIDInput: HID, @unchecked Sendable {
 
     func key(_ key: KeyboardKey, modifiers: Set<KeyModifier>, duration: Double) -> Bool {
         guard ensureWarm() else { return false }
-        let holdUs = holdMicroseconds(for: duration)
-        let target = touchTarget
-        // Sort modifiers so the down/up order is deterministic; iOS
-        // doesn't care, but tests + logs become reproducible.
-        let mods = modifiers.sorted { $0.rawValue < $1.rawValue }
-        trace(
-            "[hid] key page=\(key.hidUsage.page) usage=\(key.hidUsage.usage) modifiers=\(mods.map(\.rawValue)) hold=\(holdUs)us"
-        )
-
-        func press(_ usage: HIDUsage, while action: () -> Bool) -> Bool {
-            let down = channel.send(.usage(usage, operation: 1, target: target))
-            guard down.built else {
-                if down == .unavailable { log("[hid] key — IndigoHIDMessageForHIDArbitrary unresolved") }
-                return false
-            }
-            let performed = down == .delivered && action()
-            // A failed send can have an unknown delivery outcome. Always release.
-            let up = channel.send(.usage(usage, operation: 2, target: target))
-            guard up.built else { return false }
-            return performed && up == .delivered
-        }
-        func pressModifiers(_ remaining: ArraySlice<KeyModifier>) -> Bool {
-            if let modifier = remaining.first {
-                return press(modifier.hidUsage) { pressModifiers(remaining.dropFirst()) }
-            }
-            return press(key.hidUsage) {
-                wait(holdUs)
-                return true
-            }
-        }
-        return pressModifiers(mods[...])
-    }
-
-    /// Default tap is 100 ms — long enough for iOS to register the press
-    /// without crossing into "long press" territory. A non-zero duration
-    /// (in seconds) overrides; we clamp the floor so a 0.001 s request
-    /// doesn't underrun the simulator's HID dispatch.
-    private func holdMicroseconds(for duration: Double) -> UInt32 {
-        guard duration > 0 else { return 100_000 }
-        let us = duration * 1_000_000
-        return UInt32(min(max(us, 20_000), Double(UInt32.max)))
+        return IndigoKeystroke(channel: channel, wait: wait)
+            .press(key, modifiers: modifiers, holding: Hold(seconds: duration), on: touchTarget)
     }
 
     // MARK: - Scroll

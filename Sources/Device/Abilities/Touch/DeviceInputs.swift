@@ -17,7 +17,8 @@ public final class DeviceInputs: @unchecked Sendable {
     public func letGo(of id: DeviceID) { lock.withLock { kept[id] = nil } }
 
     /// `device`'s input: the kept one, or one made now. Refused, as
-    /// `Device.input()` refuses, when it has nothing to touch or isn't running.
+    /// `Device.input()` refuses, when it has nothing to touch, press or key, or
+    /// isn't running.
     public func input(of device: any Device) throws -> Abilities {
         let id = device.id
         let state = device.state

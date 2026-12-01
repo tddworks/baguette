@@ -115,7 +115,7 @@ Negative `deltaY` scrolls content up, as on macOS. Both deltas default to `0`.
 {"type":"button","button":"action","duration":1.0}
 ```
 
-`home`, `lock`, `power`, `volume-up`, `volume-down`, `action`, `software-keyboard`, `app-switcher`, `swipe-to-app-switcher`, `swipe-to-home`, `pull-down-to-lock-screen`, `pull-down-to-notification-center`; on Apple Watch `digital-crown`, `side-button`, `left-side-button`. `duration` holds the button (`0` = short press). `software-keyboard` toggles the on-screen keyboard for a focused text field. See [buttons](https://github.com/tddworks/baguette/blob/main/docs/features/buttons/README.md).
+`button` names one of the device's own buttons. On an iPhone or iPad: `power`, `volume-up`, `volume-down`, `action`, and the toolbar's `home`, `lock`, `software-keyboard`, `app-switcher`, `swipe-to-app-switcher`, `swipe-to-home`, `pull-down-to-lock-screen`, `pull-down-to-notification-center`; on Apple Watch `digital-crown`, `side-button`, `left-side-button` with the same toolbar; on Android `power`, `volume-up`, `volume-down`, `home`, `back`, `app-switcher`, `lock`; on Apple TV its Siri Remote's `home`, `back`, `select`, `up`, `down`, `left`, `right`, `play-pause`. A button the device doesn't have is refused by name: `{"ok":false,"error":"<device> can't do <button>"}`. `duration` holds the button (`0` = short press). `software-keyboard` toggles the on-screen keyboard for a focused text field. See [buttons](https://github.com/tddworks/baguette/blob/main/docs/features/buttons/README.md).
 
 ### `key`
 
@@ -167,7 +167,7 @@ These ride the same channels but belong to one feature; their shapes and replies
 
 ## Known limits
 
-- **`siri`** is not a button: every known Indigo path crashes `backboardd`, so it is refused before it reaches the simulator.
+- **`siri`** is no device's button: every known Indigo path crashes `backboardd`, so it is refused before it reaches the simulator.
 - **`key` / `type`** cover US-ASCII only; no IME, dead keys or emoji. Use `paste`.
 - **Pinch needs two fingers.** `touch1-*` routes correctly but `UIPinchGestureRecognizer` treats it as a pan; use `touch2-*` or `pinch`.
 - **Xcode 27's Device Hub** can leave every gesture acking `ok` while landing nowhere. `baguette boot` repairs it; otherwise run `baguette heal`. See [device-hub](https://github.com/tddworks/baguette/blob/main/docs/features/device-hub/README.md).

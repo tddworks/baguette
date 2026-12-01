@@ -124,15 +124,7 @@ struct GestureCommandsTests {
     @Test func `should press the button named, held for the duration given`() throws {
         let cmd = try PressCommand.parse(["--udid", "U", "--button", "home", "--duration", "1"])
 
-        #expect(try cmd.gesture() == ButtonPress(button: .navigation(.home), duration: 1))
-    }
-
-    @Test func `should refuse a button that doesn't exist, naming the allowed ones`() throws {
-        let cmd = try PressCommand.parse(["--udid", "U", "--button", "turbo"])
-
-        #expect(throws: ArgumentRefusal("Unknown button: turbo (allowed: \(ButtonPress.allowed))")) {
-            try cmd.gesture()
-        }
+        #expect(cmd.gesture == Press(button: "home", hold: Hold(seconds: 1)))
     }
 
     // MARK: - key

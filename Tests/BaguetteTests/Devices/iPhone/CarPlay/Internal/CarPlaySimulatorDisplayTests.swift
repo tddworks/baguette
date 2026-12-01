@@ -65,8 +65,7 @@ struct CarPlaySimulatorDisplayTests {
     @Test func `should refuse buttons, keys and scrolls on the car`() {
         let input = display(windows: [carWindow]).input()
 
-        #expect(!input.button(.navigation(.home), duration: 0))
-        #expect(input.available.isEmpty)
+        #expect(input.buttons.buttons.isEmpty)
         #expect(!input.key(KeyboardKey.from(wireCode: "KeyA")!, modifiers: [], duration: 0))
         #expect(!input.scroll(deltaX: 0, deltaY: 10))
     }

@@ -58,7 +58,7 @@ iPhone is data only.
 5. **(landed)** Cutover of all three consumer pages: `page/devices-stream.js`, `page/device-page.js` (with orientation-aware coord remap at the send boundary), `farm/farm-tile.js` (uses SDK parts à la carte — Transport + Screen + Keyboard — since the tile has its own canvas surface).
 6. **(landed)** Deleted: `bezel-buttons.js`, `sim-input.js`, `sim-input-bridge.js`, `device-frame.js`, `keyboard-capture.js`.
 7. **(next)** Add a crown part. Apple Watch correctness lands (rotary input, not button).
-8. **(eventually)** Add a remote part for Apple TV. Vision Pro adds whatever parts it needs.
+8. **(landed)** Remote part for Apple TV: `parts/remote.js` draws `def.remote`'s buttons beside the device. Vision Pro adds whatever parts it needs.
 
 The cutover is complete — every browser-side simulator interaction flows
 through `Baguette.use({...}).mount(container)` (or, in farm-tile's case,

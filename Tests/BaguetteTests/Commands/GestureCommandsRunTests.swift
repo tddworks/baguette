@@ -19,9 +19,7 @@ struct GestureCommandsRunTests {
         given(touch).touch1(phase: .any, at: .any, size: .any, edge: .any).willReturn(lands)
         given(touch).twoFingerPath(start1: .any, end1: .any, start2: .any, end2: .any, size: .any, duration: .any)
             .willReturn(lands)
-        let press = MockPress()
-        given(press).button(.any, duration: .any).willReturn(lands)
-        given(press).available.willReturn([.navigation(.home), .hardware(.lock)])
+        let buttons = ButtonLayout([button("home", .toolbar, lands: lands), button("lock", .toolbar, lands: lands)])
         let key = MockKey()
         given(key).key(.any, modifiers: .any, duration: .any).willReturn(lands)
         let accessibility = MockAccessibility()
@@ -31,7 +29,7 @@ struct GestureCommandsRunTests {
         given(accessibility).press(.any).willReturn(lands)
         return routeDevices {
             $0.register(.touch) { touch }
-            $0.register(.press) { press }
+            $0.register(.buttons) { buttons }
             $0.register(.key) { key }
             $0.register(.typing) { KeystrokeTyping(key: key) }
             $0.register(.accessibility) { accessibility }
@@ -166,11 +164,11 @@ struct GestureCommandsRunTests {
         #expect(ran.said == [#"{"ok":true,"action":"press"}"#])
     }
 
-    @Test func `should exit 1 naming the buttons when the button is unknown`() async throws {
+    @Test func `should exit 1 naming a button the device doesn't have`() async throws {
         let ran = try await run(try PressCommand.parse(["--udid", "U", "--button", "turbo"]), on: screen())
 
         #expect(ran.exit == 1)
-        #expect(ran.told == ["Unknown button: turbo (allowed: \(ButtonPress.allowed))"])
+        #expect(ran.told == ["iPhone 17 can't do turbo"])
     }
 
     @Test func `should answer ok when a keystroke lands`() async throws {

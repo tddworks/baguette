@@ -25,12 +25,15 @@ public struct SimulatorDefinition: Equatable, Sendable {
     let identity: Identity
     let screen:   Screen
     let buttons:  [Button]
-    /// Present on devices that accept software keyboard input
-    /// (iPhone, iPad). Absent on devices whose primary text input
-    /// is mediated elsewhere (Apple TV's Siri Remote, watchOS's
-    /// Scribble). The JS SDK instantiates a `Keyboard` part iff
-    /// this field is present.
+    /// Present on devices that take a keyboard's keys (iPhone, iPad,
+    /// and the keyboard paired to an Apple TV). Absent on a watch,
+    /// whose text input is Scribble. The JS SDK instantiates a
+    /// `Keyboard` part iff this field is present.
     let keyboard: Keyboard?
+    /// Present on a device with a remote (an Apple TV's Siri Remote):
+    /// its buttons in the order of the remote. The JS SDK instantiates a
+    /// `Remote` part iff this field is present.
+    let remote: Remote?
 
     /// Stable identification of *which* simulator this definition
     /// describes. `model` is the CoreSimulator device-type name
@@ -162,6 +165,24 @@ public struct SimulatorDefinition: Equatable, Sendable {
     /// the W3C-code allow-list and HID resolution (the backend
     /// already maps `code → HIDUsage` via `KeyboardKey.from(wireCode:)`,
     /// so shipping that table over the wire would duplicate it).
+    /// A device's remote: the buttons the device lays out on it, each
+    /// with the envelope a press sends.
+    struct Remote: Equatable, Sendable {
+        struct Key: Equatable, Sendable {
+            let id: String
+            let envelope: [String: String]
+        }
+        let buttons: [Key]
+
+        /// The remote of `layout`, or nil when it lays out no remote buttons.
+        static func of(_ layout: ButtonLayout) -> Remote? {
+            let keys = layout.buttons.filter { $0.placement == .remote }.map {
+                Key(id: $0.name, envelope: ["type": "button", "button": $0.name])
+            }
+            return keys.isEmpty ? nil : Remote(buttons: keys)
+        }
+    }
+
     struct Keyboard: Equatable, Sendable {
         // Reserved for per-device variation (different layouts,
         // language hints, …). Empty today; the struct exists so
@@ -230,6 +251,9 @@ extension SimulatorDefinition {
             // Presence alone tells the SDK to instantiate the part.
             dict["keyboard"] = [String: Any]()
         }
+        if let remote {
+            dict["remote"] = ["buttons": remote.buttons.map { ["id": $0.id, "envelope": $0.envelope] }]
+        }
         let data = try! JSONSerialization.data(
             withJSONObject: dict, options: [.sortedKeys]
         )
@@ -252,7 +276,8 @@ extension SimulatorDefinition {
         from simulator: any Simulator,
         chrome assets: DeviceChromeAssets,
         urlPrefix: String,
-        panel: IntegratedPanel = .primary
+        panel: IntegratedPanel = .primary,
+        buttons: ButtonLayout = .none
     ) -> SimulatorDefinition {
         compose(
             identity: Identity(
@@ -262,7 +287,8 @@ extension SimulatorDefinition {
             ),
             chrome: assets,
             urlPrefix: urlPrefix,
-            panel: panel
+            panel: panel,
+            buttons: buttons
         )
     }
 
@@ -281,7 +307,8 @@ extension SimulatorDefinition {
         identity: Identity,
         chrome assets: DeviceChromeAssets,
         urlPrefix: String,
-        panel: IntegratedPanel = .primary
+        panel: IntegratedPanel = .primary,
+        buttons layout: ButtonLayout = .none
     ) -> SimulatorDefinition {
         let chrome = assets.chrome
         // The SDK always renders the bare bezel + button overlays, so
@@ -312,7 +339,10 @@ extension SimulatorDefinition {
                     bare: "\(urlPrefix)/bezel.png?buttons=false" + panelQuery(panel, first: false)
                 )
             ),
-            buttons: chrome.buttons.compactMap { b in
+            // A chrome draws more buttons than a device presses (an old
+            // iPhone's ring/silent switch); only the ones it lays out are
+            // drawn, so a cap on the page is always one a press reaches.
+            buttons: chrome.buttons.filter { layout.button(named: $0.name) != nil }.compactMap { b in
                 Button(
                     fromChrome: b,
                     imageSize: assets.buttonImages[b.name]?.size,
@@ -321,30 +351,27 @@ extension SimulatorDefinition {
                     query: panelQuery(panel, first: true)
                 )
             },
-            keyboard: Self.keyboard(for: chrome.identifier)
+            keyboard: Self.keyboard(for: chrome.identifier),
+            remote: Remote.of(layout)
         )
     }
 
-    /// Devices whose primary text input is mediated by a companion
-    /// surface (Apple TV's Siri Remote) or a non-keyboard modality
-    /// (watchOS Scribble) don't get a Keyboard part — the JS SDK
-    /// then doesn't attach any keydown listeners. Anything else
-    /// gets the standard part; the JS owns the W3C-code whitelist.
+    /// A watch's text input is Scribble, not a keyboard, so it gets no
+    /// Keyboard part — the JS SDK then attaches no keydown listeners.
+    /// Anything else gets the standard part, an Apple TV included (the
+    /// keyboard paired to it moves focus); the JS owns the W3C-code
+    /// whitelist.
     fileprivate static func keyboard(for identifier: String) -> Keyboard? {
-        let id = identifier.lowercased()
-        if id.hasPrefix("tv") { return nil }
-        if id.hasPrefix("watch") { return nil }
-        return Keyboard()
+        identifier.lowercased().hasPrefix("watch") ? nil : Keyboard()
     }
 }
 
 extension SimulatorDefinition.Button {
 
     /// Project one `ChromeButton` into the SDK's `Button` shape.
-    /// Returns `nil` for chrome inputs whose `name` doesn't map to
-    /// a known wire button — keeps the SDK surface honest (no
-    /// inert "tooltip-only" buttons; if it isn't wired, it isn't
-    /// in the definition).
+    /// Its wire name is the chrome's: Apple's `chrome.json` already names
+    /// each button the way the device lays it out (`power`, `volume-up`,
+    /// `digital-crown`). Which of them are drawn is the device's layout's.
     /// `query` is appended to every image URL — the unfolded panel's
     /// `?panel=secondary`, empty for the primary.
     init?(
@@ -354,7 +381,6 @@ extension SimulatorDefinition.Button {
         urlPrefix: String,
         query: String = ""
     ) {
-        guard let wire = Self.wireButton(for: b.name) else { return nil }
         // The button overlay needs a real image size to size its
         // wrapper. Falling back to a hardcoded default would let the
         // SDK ship visually-broken overlays; better to drop the
@@ -365,7 +391,7 @@ extension SimulatorDefinition.Button {
 
         self.init(
             id: b.name,
-            envelope: ["type": "button", "button": wire],
+            envelope: ["type": "button", "button": b.name],
             images: SimulatorDefinition.ButtonImages(
                 rest:    "\(urlPrefix)/chrome-button/\(b.name).png\(query)",
                 pressed: b.imageDownName != nil
@@ -501,24 +527,4 @@ extension SimulatorDefinition.Button {
         v == v.rounded() ? String(Int(v)) : String(v)
     }
 
-    /// Apple's chrome.json `name` is already the hyphenated
-    /// lowercase form (`"power"`, `"volume-up"`, `"action"`,
-    /// `"digital-crown"`, `"side-button"`, …) — same vocabulary
-    /// the GestureRegistry's `DeviceButton` enum speaks. The
-    /// mapping is the identity for every wired name today, but
-    /// the switch stays as the explicit allow-list: an unknown
-    /// name returns nil so the overlay isn't rendered for
-    /// gestures we don't dispatch. One source of truth, replacing
-    /// the JS `WIRE_BUTTON` map that used to live in
-    /// `bezel-buttons.js`.
-    private static func wireButton(for chromeName: String) -> String? {
-        switch chromeName {
-        case "power", "volume-up", "volume-down", "action",
-             "home", "lock",
-             "digital-crown", "side-button", "left-side-button":
-            return chromeName
-        default:
-            return nil
-        }
-    }
 }

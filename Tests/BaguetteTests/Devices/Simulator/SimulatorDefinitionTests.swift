@@ -136,6 +136,12 @@ struct SimulatorDefinitionTests {
 
     // MARK: - buttons
 
+    @Test func `should draw only the chrome's buttons the device can press`() {
+        let def = Self.composeFixtureWithButtons(pressable: ["volume-up"])
+
+        #expect(def.buttons.map(\.id) == ["volume-up"])
+    }
+
     @Test func `should list buttons in the chrome's order`() {
         let def = Self.composeFixtureWithButtons()
         // Apple's chrome.json `name` is already hyphenated lowercase —
@@ -258,13 +264,38 @@ struct SimulatorDefinitionTests {
         #expect(def.keyboard != nil)
     }
 
-    @Test func `should offer no keyboard on an Apple TV`() {
-        // tv5 / tv6 chrome identifier — Apple TV's screen isn't a
-        // touch surface and software keyboard input is mediated by
-        // the Siri Remote, not the device. Definition omits the
-        // `keyboard` field; SDK instantiates no Keyboard part.
+    @Test func `should offer a keyboard on an Apple TV, for the keyboard paired to it`() {
         let def = Self.composeAppleTVFixture()
-        #expect(def.keyboard == nil)
+        #expect(def.keyboard != nil)
+    }
+
+    @Test func `should offer an Apple TV its remote's buttons, in the order of the remote`() throws {
+        let remote = try #require(Self.composeAppleTVFixture().remote)
+
+        #expect(remote.buttons.map(\.id)
+            == ["home", "back", "select", "up", "down", "left", "right", "play-pause"])
+        #expect(remote.buttons[1].envelope == ["type": "button", "button": "back"])
+    }
+
+    @Test func `should offer no remote on a device without one`() {
+        #expect(Self.composeFixtureWithButtons().remote == nil)
+    }
+
+    @Test func `should carry the remote's buttons in the definition JSON`() throws {
+        let json = try #require(Self.composeAppleTVFixture().toJSON().data(using: .utf8))
+        let parsed = try #require(try JSONSerialization.jsonObject(with: json) as? [String: Any])
+        let remote = try #require(parsed["remote"] as? [String: Any])
+        let buttons = try #require(remote["buttons"] as? [[String: Any]])
+
+        #expect(buttons.first?["id"] as? String == "home")
+        #expect(buttons.first?["envelope"] as? [String: String] == ["type": "button", "button": "home"])
+    }
+
+    @Test func `should carry no remote in the definition JSON of a device without one`() throws {
+        let json = try #require(Self.composeFixtureWithButtons().toJSON().data(using: .utf8))
+        let parsed = try #require(try JSONSerialization.jsonObject(with: json) as? [String: Any])
+
+        #expect(parsed["remote"] == nil)
     }
 
     // MARK: - fixture
@@ -317,8 +348,10 @@ struct SimulatorDefinitionTests {
             chrome: chrome,
             composite: ChromeImage(data: Data("TV".utf8), size: Size(width: 1920, height: 1080))
         )
+        let remote = ["home", "back", "select", "up", "down", "left", "right", "play-pause"]
         return SimulatorDefinition.compose(
-            from: sim, chrome: assets, urlPrefix: "/simulators/UDID-TV"
+            from: sim, chrome: assets, urlPrefix: "/simulators/UDID-TV",
+            buttons: ButtonLayout(remote.map { button($0, .remote) })
         )
     }
 
@@ -391,14 +424,15 @@ struct SimulatorDefinitionTests {
             buttonMargins: Insets(top: 9, left: 0, bottom: 0, right: 10)
         )
         return SimulatorDefinition.compose(
-            from: sim, chrome: assets, urlPrefix: "/simulators/UDID-IPAD"
+            from: sim, chrome: assets, urlPrefix: "/simulators/UDID-IPAD",
+            buttons: ButtonLayout([button("power", .body)])
         )
     }
 
     /// Same simulator, but a chrome carrying two buttons: a power
     /// button with a pressed-state sprite, and a volume-up button
     /// without one. Exercises both `images.pressed` branches.
-    static func composeFixtureWithButtons() -> SimulatorDefinition {
+    static func composeFixtureWithButtons(pressable: [String] = ["power", "volume-up"]) -> SimulatorDefinition {
         let sim = MockSimulator()
         given(sim).udid.willReturn("UDID-1")
         given(sim).name.willReturn("iPhone 17 Pro")
@@ -443,7 +477,8 @@ struct SimulatorDefinitionTests {
         )
 
         return SimulatorDefinition.compose(
-            from: sim, chrome: assets, urlPrefix: "/simulators/UDID-1"
+            from: sim, chrome: assets, urlPrefix: "/simulators/UDID-1",
+            buttons: ButtonLayout(pressable.map { button($0, .body) })
         )
     }
 }

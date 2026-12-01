@@ -344,22 +344,17 @@ struct PanCommand: ParsableCommand {
 struct PressCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "press",
-        abstract: "Press-and-release a device button (\(ButtonPress.allowed))"
+        abstract: "Press-and-release one of the device's buttons (power, volume-up, home, app-switcher, …)"
     )
 
     @OptionGroup var options: DeviceOption
-    @Option(help: "Device button: \(ButtonPress.allowed)") var button: String
+    @Option(help: "The button, by the device's name for it: on its body (power, volume-up, action, digital-crown) or in the toolbar (home, lock, app-switcher, swipe-to-home, software-keyboard)")
+    var button: String
     @Option(help: "Hold duration in seconds (0 = short tap)") var duration: Double = 0
 
-    func gesture() throws -> ButtonPress {
-        guard let device = DeviceButton(rawValue: button) else {
-            throw ArgumentRefusal("Unknown button: \(button) (allowed: \(ButtonPress.allowed))")
-        }
-        return ButtonPress(button: device, duration: duration)
-    }
+    var gesture: Press { Press(button: button, hold: Hold(seconds: duration)) }
 
     func run() throws {
-        let gesture = try orExitNow { try gesture() }
         let sim = try resolve(udid: options.udid, deviceSet: options.deviceSet)
         try runOrExit(gesture.execute(on: try sim.roleOrExit(for: gesture)), action: "press")
     }

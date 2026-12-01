@@ -55,8 +55,8 @@ export function toolbarView(page) {
       id: 'control', label: 'Control', fold: 4, icon: 'home',
       members: [
         { id: 'nativeRotate', label: 'Rotate', role: 'action', needs: 'orientation' },
-        { id: 'nativeHome', label: 'Home', role: 'action', needs: 'press' },
-        { id: 'nativeAppSwitcher', label: 'App switcher', role: 'action', needs: 'press' },
+        { id: 'nativeHome', label: 'Home', role: 'action', needs: 'buttons' },
+        { id: 'nativeAppSwitcher', label: 'App switcher', role: 'action', needs: 'buttons' },
         { id: 'nativeShake', label: 'Shake', role: 'action', needs: 'shake' },
       ],
     },

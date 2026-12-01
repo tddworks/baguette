@@ -82,7 +82,7 @@ Chicago-school state-based throughout. Every external boundary is an `@Mockable`
 One line each; the research behind every line is in the linked `design.md`. Read it before touching that path.
 
 - **Xcode 27's Device Hub shadows the legacy input surface.** `baguette boot` / `heal` repair it with `notifyutil -s … 0` *then* a backboardd kickstart, in that order; don't try to prevent it during boot (#77) → [device-hub](docs/features/device-hub/design.md)
-- **A HID target is only a constant some create-service message registered, never computed.** An unknown target kills backboardd; `IndigoHIDTargetForScreen` is a trap → [carplay](docs/features/carplay/design.md)
+- **A HID target is only a constant some create-service message registered, never computed.** An unknown one kills backboardd (tvOS too); `IndigoHIDTargetForScreen` is a trap → [carplay](docs/features/carplay/design.md), [apple-tv](docs/features/apple-tv/design.md)
 - **iPhone Duo: the hinge decides which of two panels is lit.** `0x32` is a slot, not the cover; never power a screen off; its keys go through `dtuhidd`, not Indigo → [iphone-duo](docs/features/iphone-duo/design.md), [hinge](docs/features/hinge/design.md)
 - **`key` / `type` are US-ASCII only** (HID page 7); anything else goes through `paste` → [keyboard](docs/features/keyboard/design.md)
 - **`siri` crashes backboardd** via every known Indigo path; it is rejected → [buttons](docs/features/buttons/design.md)

@@ -54,14 +54,15 @@ Devices  ◆                                  EVERY DEVICE — one list from eve
     └── input() → Abilities  ◇           ITS SCREEN'S INPUT — the roles below, each made once, so a
         │                                   finger lifts where it went down. `ok` = sent, not landed
         ├── Touch  ◆                        tap · swipe · touch1 · touch2 · twoFingerPath, in device points
-        ├── Press  ◆                        what it presses — available · button(_:duration:); a
-        │                                   DeviceButton ◇ is a Navigation ◇ (home, app switcher,
-        │                                   edge pulls, keyboard) or a HardwareButton ◇ (lock,
-        │                                   power, volume, action, the watch's crown and sides)
+        ├── buttons → ButtonLayout  ◇       ITS BUTTONS — button(named:); each a Button ◆ (name ·
+        │                                   placement ◇ body | remote | toolbar · press(holding:
+        │                                   Hold ◇)) that presses itself: the simulator's HIDButton ·
+        │                                   IndigoButton · DoublePress · EdgeSwipe · DeviceHubButton,
+        │                                   Android's KeyEventButton ([buttons](features/buttons/design.md))
         ├── Key  ◆                          the keyboard — key(_:modifiers:duration:)
         ├── Scroll  ◆                       the wheel — scroll(deltaX:deltaY:)
         └── Gesture  ◇ (GestureRegistry)    an act of ONE of them, named by the wire `type`: Tap · Swipe ·
-                                            Touch1 · Touch2 · Pinch · Pan → Touch; ButtonPress → Press;
+                                            Touch1 · Touch2 · Pinch · Pan → Touch; Press → ButtonLayout;
                                             Keystroke · TypeText → Key; WheelEvent → Scroll.
                                             parse(dict); execute(on:) its role, refused by name without it
         sources (one per device family):    SimulatorDevices (the tree below) · CompanionDevices ·
@@ -90,9 +91,14 @@ Simulators  ◆                               THE SIMULATOR FAMILY — a device 
     │   │                                   session (CarPlaySession ◇) connected by the car's own button
     │   └── ReceiverCarPlay  ◆              a physical phone's — its car is baguette's native receiver,
     │                                       with a bundled or custom accessory identity: ReceivingCar ◆
-    ├── input → HID  ◆                      ONE INDIGO SURFACE playing Touch · Press · Key · Scroll; the
-    │   │                                   four abilities share one per screen, so keys ride the
-    │   │                                   services gestures warmed
+    ├── appleTVInput → AppleTVInput  ◇      AN APPLE TV'S INPUT — its SiriRemote ◇ (buttons on target 21)
+    │                                       and an ExternalKeyboard ◆ (keys on 100), over one
+    │                                       IndigoConnection ◆; a tvOS simulator registers these for
+    │                                       buttons · key · type and nothing to touch
+    │                                       ([apple-tv](features/apple-tv/design.md))
+    ├── input → HID  ◆                      ONE INDIGO SURFACE playing Touch · Key · Scroll and laying
+    │   │                                   out the device's buttons; the four abilities share one per
+    │   │                                   screen, so keys and presses ride the services gestures warmed
     │   ├── Fill  ◇                         make one named text field hold this text → FillOutcome ◇;
     │   │                                   takes Accessibility, Pasteboard and the screen's input
     │   ├── FoldableInput  ◆                a foldable's keys — hardware and keyboard — through DeviceKeys
@@ -178,12 +184,16 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | an Indigo mouse message is built on the main thread — that call alone, never a whole gesture | `IndigoHIDInput` (`onMainThread`) |
 | an id that no source knows is a refusal naming the id | `Devices.require(_:of:)` |
 | one id names one device across every source; asking for an id two sources claim is a refusal, never a pick | `CombinedDevices` |
-| an ability that drives the running screen (screen, touch, press, key, scroll, displays, hinge, orientation, shake, accessibility) is refused while the device isn't ready; the key says whether it needs one | `Device.require` (the key: `Ability.needsReady`) |
+| an ability that drives the running screen (screen, touch, buttons, key, scroll, displays, hinge, orientation, shake, accessibility) is refused while the device isn't ready; the key says whether it needs one | `Device.require` (the key: `Ability.needsReady`) |
 | what a device family can do is decided once, where its device is built | each family's device (`CoreSimulator`, …) |
 | the list a client sees names each device's abilities, and the page shows only those | `Devices.listJSON` |
 | every coordinate is in device points, with the plane's `width` / `height` beside it; the adapter divides by size, the domain never normalizes | `Point` · `Size` · `IndigoHIDInput.sendMouse` |
 | a display's screen and input come from one binding, so a framebuffer never pairs with another plane's digitizer | `Display` · `DisplayBinding` |
-| a HID target is a registration, never computed from a screen id; an unregistered one kills backboardd. The phone plane uses its bound panel's `0x40000000 \| screenId`, else `0x32`; CarPlay its own `1` | `IndigoHIDTouchTarget` · `DisplayTouchTarget.resolve` |
+| a HID target is a registration, never computed from a screen id; an unregistered one kills backboardd. The phone plane uses its bound panel's `0x40000000 \| screenId`, else `0x32`; CarPlay its own `1`; an Apple TV its remote's `21` and its keyboard's `100` | `IndigoHIDTouchTarget` · `DisplayTouchTarget.resolve` · `SiriRemote` · `ExternalKeyboard` |
+| an Apple TV is sent nothing an iPhone's input surface would: no touch, scroll or displays are registered for it | `SimulatorDevice.abilities` |
+| an Apple TV's profile with no chrome takes DeviceKit's `tv` bezel around its TVOut display | `DeviceProfile.parsing` |
+| a page definition carries a remote only for a device that lays out remote buttons, in the remote's order | `SimulatorDefinition.Remote.of(_:)` |
+| a device's input is refused, naming touch, only when it has nothing to touch, press or key | `Device.input()` |
 | a read of the frontmost app asks the bridge first and runs the guest helper only when the bridge can't read it, then gives an app that shows only the status bar a moment to appear; where the helper can't run, what the bridge read is the answer; no PID outlives its query | `AXFrontmostRead` |
 | `AXPFrontmost` is built for the iOS simulator and runs only in an iOS guest; another guest refuses at once | `AXPTranslatorFrontmost.runs(onRuntime:)` |
 | each program run in the guest drives one Apple subsystem and serves one domain port: `CoreMotionAngle` → `Hinge`, `DeviceHubControls` → `HingeMotor`, `HIDButtons` → `DeviceKeys`, `AXPFrontmost` → the frontmost app; a serving one is kept per device and program | `InjectedPrograms` · `SimctlSpawnSession` |
@@ -245,11 +255,13 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | a phone's accessibility service serves one session at a time; reads of one phone share the one in flight, never open a second | `SharedRead` |
 | a phone's tree takes its screen from the app at its root, which fills it | `AXNode.onItsAppsScreen` |
 | the external digitizer is never released | `InputTeardown.forPlane` |
-| an unknown edge, modifier, phase or button is an error, never a fallback | `Field` · `Keystroke.parseModifiers` · `ButtonPress.parse` |
+| an unknown edge, modifier or phase is an error, never a fallback | `Field` · `Keystroke.parseModifiers` |
 | `type` / `key` are US-layout printable ASCII; anything else fails to parse and goes through `paste` | `KeyboardKey.decompose` · `TypeText.parse` |
 | a typed key is held 30 ms, because a burst needs it short; a single key press keeps its own hold | `TypeText` |
-| `siri` is not a button: every known path crashes backboardd | `HardwareButton` (left out on purpose) |
-| a press of a navigation or button the device doesn't list `available` is refused by name before it reaches the device | `ButtonPress` (the list: `Press.available`) |
+| `siri` is not a button: every known path crashes backboardd | every `ButtonLayout` (left out on purpose) |
+| a press of a button the device doesn't lay out is refused by name before it reaches the device | `ButtonLayout.button(named:)` (asked by `Press`) |
+| a press is held 100 ms when no duration is asked, and never under 20 ms | `Hold` |
+| a bezel cap is drawn only for a button the device lays out | `SimulatorDefinition.compose(…, buttons:)` |
 | no hinge reading means as booted: folded, the cover | `Hinge.litPanel` |
 | 90° or more lights the unfolded panel | `HingeAngle.litPanel` |
 | everything on the phone plane follows the lit panel; a socket that outlives a fold asks per gesture, and a touch stays on the digitizer it went down on until it lifts | `Displays.phone` · `LitPanelInput` |
@@ -293,7 +305,8 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | a ViewModel, or rules in the page's JS | the page is a dumb sender; `KeyboardKey.from(wireCode:)` resolves keys in Swift |
 | a second input hierarchy for tests | `IndigoHIDInput` is the simulator's only adapter; tests mock the role they test (`MockTouch`, `MockKey`, …) |
 | a role that answers `false` for what its device can't do | the device doesn't register it; a phone on a cable has `Touch` only |
-| one protocol for every input role (an 8-method `Input`) | `Touch`, `Press`, `Key`, `Scroll`; a simulator's `HID` is only their name together |
+| one protocol for every input role (an 8-method `Input`) | `Touch`, `Key`, `Scroll`, and a `ButtonLayout` of buttons; a simulator's `HID` is those together |
+| a role that presses buttons by name, or a closed enum of every device's buttons | a device lays out its own `Button`s, and each presses itself |
 
 ## 5 · The contexts
 
@@ -315,7 +328,7 @@ and `Sources/Server/`. `Tests/BaguetteTests/` mirrors `Sources/`
 | **Device** (core) | *which devices are there, and what can each do?* | ◆ `Devices` → `Device` · ◇ `Abilities` `DeviceKind` `DeviceState` |
 | **Simulator** | *what is a simulator made of?* | ◆ `Simulators` → `Simulator` → `Displays` · `InputSurface` · `SimulatorInjection` |
 | **Screen** | *which framebuffer is this plane, which panel is it?* | ◆ `Screen` · ◇ `DisplayBinding` `ConnectedScreens` `IntegratedPanel` |
-| **Input** (core) | *how does a gesture reach the device?* | ◆ `Touch` · `Press` · `Key` · `Scroll` · `DeviceKeys` · ◇ `Gesture` `DeviceButton` `Navigation` `HardwareButton` |
+| **Input** (core) | *how does a gesture reach the device?* | ◆ `Touch` · `Button` · `Key` · `Scroll` · `DeviceKeys` · ◇ `Gesture` `ButtonLayout` `Placement` `Hold` `Press` |
 | **Hinge** | *how far open is the fold?* | ◆ `Hinge` · `HingeMotor` · ◇ `HingeAngle` `HingeCommand` |
 | **Orientation** | *which way is it turned?* | ◆ `Orientation` |
 | **Accessibility** | *what is on screen?* | ◆ `Accessibility` · ◇ `AXNode` `AXScreen` |

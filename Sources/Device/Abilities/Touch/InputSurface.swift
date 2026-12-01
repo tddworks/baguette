@@ -64,7 +64,7 @@ public enum HealOutcome: Equatable, Sendable {
         case .unshadowed:
             return "Input surface is not shadowed by Device Hub — nothing to heal"
         case .reclaimed:
-            return "Input surface reclaimed from Device Hub (SpringBoard restarted)"
+            return "Input surface reclaimed from Device Hub (home screen restarted)"
         }
     }
 }
@@ -80,7 +80,7 @@ public enum InputSurfaceError: Error, Equatable, CustomStringConvertible {
         case .simctlFailed(let status):
             return "xcrun simctl exited \(status) while reclaiming the input surface"
         case .springBoardMissing:
-            return "SpringBoard did not come back after restarting backboardd — reboot the simulator"
+            return "The home screen did not come back after restarting backboardd — reboot the simulator"
         }
     }
 }

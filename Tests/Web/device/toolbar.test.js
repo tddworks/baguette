@@ -7,7 +7,7 @@ import { toolbarFor } from '../../../Sources/Baguette/Resources/Web/device/toolb
 
 const clusters = [
   { id: 'control', members: [{ id: 'nativeRotate', label: 'Rotate', role: 'action', needs: 'orientation' },
-                             { id: 'nativeHome', label: 'Home', role: 'action', needs: 'press' }] },
+                             { id: 'nativeHome', label: 'Home', role: 'action', needs: 'buttons' }] },
   { id: 'simulate', members: [] },
   { id: 'inspect', members: [{ id: 'nativeAxToggle', label: 'Accessibility', role: 'state', needs: 'accessibility' }] },
   { id: 'capture', members: [{ id: 'nativeScreenshot', label: 'Screenshot', role: 'action' }] },
@@ -18,7 +18,7 @@ const panels = [panel('location', 'Location', 'simulate', 'location'), panel('ne
 const ids = (toolbar) => toolbar.clusters.map((c) => [c.id, c.members.map((m) => m.id)]);
 
 test('should place each panel\'s control in the cluster it names, after the cluster\'s own', () => {
-  const toolbar = toolbarFor(clusters, { panels, abilities: ['orientation', 'press', 'location', 'network', 'logs', 'accessibility'] });
+  const toolbar = toolbarFor(clusters, { panels, abilities: ['orientation', 'buttons', 'location', 'network', 'logs', 'accessibility'] });
   assert.deepEqual(ids(toolbar), [
     ['control', ['nativeRotate', 'nativeHome']],
     ['simulate', ['nativeLocationToggle', 'nativeNetworkToggle']],

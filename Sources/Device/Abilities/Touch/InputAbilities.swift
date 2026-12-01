@@ -4,10 +4,6 @@ public extension Ability where Role == any Touch {
     static var touch: Self { .init(name: "touch", needsReady: true) }
 }
 
-public extension Ability where Role == any Press {
-    static var press: Self { .init(name: "press", needsReady: true) }
-}
-
 public extension Ability where Role == any Key {
     static var key: Self { .init(name: "key", needsReady: true) }
 }
@@ -18,11 +14,17 @@ public extension Ability where Role == any Scroll {
 
 public extension Device {
     /// Its own screen's input: its input abilities, each made once, so a
-    /// finger lifts where it went down. Refused when the device has nothing
-    /// to touch or isn't running.
+    /// finger lifts where it went down. An Apple TV has nothing to touch,
+    /// only its remote's buttons and a keyboard. Refused, naming touch, when
+    /// the device has nothing to touch, press or key, or isn't running.
     func input() throws -> Abilities {
         let screen = abilities.resolvingInputOnce()
-        _ = try require(.touch, from: screen)
+        do {
+            _ = try require(.touch, from: screen)
+        } catch {
+            guard (try? require(.buttons, from: screen)) != nil || (try? require(.key, from: screen)) != nil
+            else { throw error }
+        }
         return screen
     }
 }
@@ -34,12 +36,12 @@ public extension Abilities {
     /// never answered by a role that pretends.
     static func input(
         of device: String, touch: any Touch,
-        press: (any Press)? = nil, key: (any Key)? = nil, scroll: (any Scroll)? = nil,
+        buttons: ButtonLayout? = nil, key: (any Key)? = nil, scroll: (any Scroll)? = nil,
         typing: (any Typing)? = nil
     ) -> Abilities {
         var abilities = Abilities(device: device)
         abilities.register(.touch) { touch }
-        if let press { abilities.register(.press) { press } }
+        if let buttons { abilities.register(.buttons) { buttons } }
         if let key { abilities.register(.key) { key } }
         if let scroll { abilities.register(.scroll) { scroll } }
         if let typing = typing ?? key.map(KeystrokeTyping.init(key:)) { abilities.register(.typing) { typing } }
@@ -52,7 +54,7 @@ public extension Abilities {
     func resolvingInputOnce() -> Abilities {
         var abilities = self
         abilities.keep(.touch)
-        abilities.keep(.press)
+        abilities.keep(.buttons)
         abilities.keep(.key)
         abilities.keep(.scroll)
         abilities.keep(.typing)

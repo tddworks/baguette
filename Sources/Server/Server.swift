@@ -744,7 +744,8 @@ struct Server: Sendable {
                 udid: device.id.raw, name: device.name, model: device.kind.model),
             chrome: assets,
             urlPrefix: "/\(tree)/\(udid)",
-            panel: panel
+            panel: panel,
+            buttons: device.buttonLayout
         )
         return def.toJSON()
     }
@@ -1537,7 +1538,8 @@ struct Server: Sendable {
         let definition = SimulatorDefinition.compose(
             identity: SimulatorDefinition.Identity(udid: device.id.raw, name: device.name, model: device.kind.model),
             chrome: assets,
-            urlPrefix: "/devices/\(device.id.raw)/chrome/\(encodedName)"
+            urlPrefix: "/devices/\(device.id.raw)/chrome/\(encodedName)",
+            buttons: device.buttonLayout
         )
         return Response(
             status: .ok,
@@ -2647,4 +2649,13 @@ private func contentType(for filename: String) -> String {
 private extension HTTPField.Name {
     static let secFetchSite = Self("Sec-Fetch-Site")!
     static let contentSecurityPolicy = Self("Content-Security-Policy")!
+}
+
+private extension Device {
+    /// The buttons it lays out, whether or not it is running — what the page
+    /// draws on its bezel. Asked of its abilities, which make its input
+    /// without reaching the device.
+    var buttonLayout: ButtonLayout {
+        (try? abilities.require(.buttons)) ?? .none
+    }
 }

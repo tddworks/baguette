@@ -316,18 +316,42 @@ struct IndigoHIDGestureTests {
         .message(.button(code: code, direction: direction, target: 0x33))
     }
 
+    /// Press the input's own button `name`, as the user would.
+    private func press(_ input: IndigoHIDInput, _ name: String, seconds: Double = 0) -> Bool {
+        input.buttons.button(named: name)?.press(holding: Hold(seconds: seconds)) ?? false
+    }
+
+    @Test func `should lay out an iPhone's body buttons, then the toolbar's`() {
+        let (input, _) = Rig.make()
+
+        #expect(input.buttons.buttons.map(\.name) == [
+            "power", "volume-up", "volume-down", "action",
+            "home", "lock", "software-keyboard", "app-switcher", "swipe-to-home", "swipe-to-app-switcher",
+            "pull-down-to-lock-screen", "pull-down-to-notification-center",
+        ])
+        #expect(input.buttons.buttons.map(\.placement) == Array(repeating: .body, count: 4)
+            + Array(repeating: .toolbar, count: 8))
+    }
+
+    @Test func `should lay out a watch's crown and side buttons on its body`() {
+        let (input, _) = Rig.make(body: ButtonUsage.watchOS)
+
+        #expect(input.buttons.buttons.filter { $0.placement == .body }.map(\.name)
+            == ["digital-crown", "side-button", "left-side-button"])
+    }
+
     @Test func `should press home as the home button's down, hold and up`() {
         let (input, log) = Rig.make()
 
-        #expect(input.button(.navigation(.home), duration: 0))
+        #expect(press(input, "home"))
         #expect(log.steps == warmUp + [legacy(0, 1), .wait(100_000), legacy(0, 2)])
     }
 
     @Test func `should press lock and the software keyboard as buttons of their own`() {
         let (input, log) = Rig.make()
 
-        _ = input.button(.hardware(.lock), duration: 0.5)
-        _ = input.button(.navigation(.softwareKeyboard), duration: 0.001)
+        _ = press(input, "lock", seconds: 0.5)
+        _ = press(input, "software-keyboard", seconds: 0.001)
 
         #expect(
             log.steps == warmUp + [
@@ -340,7 +364,7 @@ struct IndigoHIDGestureTests {
         let (input, log) = Rig.make()
         let volumeUp = HIDUsage(page: 12, usage: 233)
 
-        #expect(input.button(.hardware(.volumeUp), duration: 0))
+        #expect(press(input, "volume-up"))
         #expect(
             log.steps == warmUp + [
                 .message(.usage(volumeUp, operation: 1, target: phone)), .wait(100_000),
@@ -351,7 +375,7 @@ struct IndigoHIDGestureTests {
     @Test func `should open the app switcher with two home presses 150 ms apart`() {
         let (input, log) = Rig.make()
 
-        #expect(input.button(.navigation(.appSwitcher), duration: 0))
+        #expect(press(input, "app-switcher"))
         #expect(
             log.steps == warmUp + [
                 legacy(0, 1), .wait(100_000), legacy(0, 2), .wait(150_000),
@@ -362,7 +386,7 @@ struct IndigoHIDGestureTests {
     @Test func `should not press home a second time when the first press fails`() {
         let (input, log) = Rig.make { _, index in index == 2 ? .undelivered : .delivered }
 
-        #expect(!input.button(.navigation(.appSwitcher), duration: 0))
+        #expect(!press(input, "app-switcher"))
         #expect(log.steps == warmUp + [legacy(0, 1), legacy(0, 2)])
     }
 
@@ -370,18 +394,26 @@ struct IndigoHIDGestureTests {
     func `should not lift a button whose press could not be built`(answer: IndigoDelivery) {
         let (input, log) = Rig.make { _, index in index == 2 ? answer : .delivered }
 
-        #expect(!input.button(.hardware(.power), duration: 0))
+        #expect(!press(input, "power"))
         #expect(log.messages.count == 2 + 1)
     }
 
     @Test func `should fail a button whose release could not be built`() {
         let (input, _) = Rig.make { _, index in index == 3 ? .unbuilt : .delivered }
 
-        #expect(!input.button(.navigation(.home), duration: 0))
+        #expect(!press(input, "home"))
+    }
+
+    @Test func `should press nothing when the simulator's HID client cannot be opened`() {
+        let (input, log) = Rig.make(connects: false)
+
+        #expect(!press(input, "power"))
+        #expect(!press(input, "home"))
+        #expect(log.steps.isEmpty)
     }
 
     struct SystemGesture: Sendable {
-        let navigation: Navigation
+        let button: String
         let from, to: CGPoint
         let steps: Int
         let stepUs: UInt32
@@ -391,24 +423,24 @@ struct IndigoHIDGestureTests {
 
     @Test(arguments: [
         SystemGesture(
-            navigation: .swipeToHome, from: CGPoint(x: 0.5, y: 0.998), to: CGPoint(x: 0.5, y: 0.30),
+            button: "swipe-to-home", from: CGPoint(x: 0.5, y: 0.998), to: CGPoint(x: 0.5, y: 0.30),
             steps: 12, stepUs: 16_000, edge: .bottom, dwellPulses: 0),
         SystemGesture(
-            navigation: .swipeToAppSwitcher, from: CGPoint(x: 0.5, y: 0.998), to: CGPoint(x: 0.5, y: 0.58),
+            button: "swipe-to-app-switcher", from: CGPoint(x: 0.5, y: 0.998), to: CGPoint(x: 0.5, y: 0.58),
             steps: 30, stepUs: 35_000, edge: .bottom, dwellPulses: 18),
         SystemGesture(
-            navigation: .pullDownToLockScreen, from: CGPoint(x: 0.25, y: 0.002), to: CGPoint(x: 0.25, y: 0.55),
+            button: "pull-down-to-lock-screen", from: CGPoint(x: 0.25, y: 0.002), to: CGPoint(x: 0.25, y: 0.55),
             steps: 24, stepUs: 25_000, edge: .top, dwellPulses: 0),
         SystemGesture(
-            navigation: .pullDownToNotificationCenter, from: CGPoint(x: 0.75, y: 0.002),
+            button: "pull-down-to-notification-center", from: CGPoint(x: 0.75, y: 0.002),
             to: CGPoint(x: 0.75, y: 0.55), steps: 24, stepUs: 25_000, edge: .top, dwellPulses: 0),
     ])
     func `should reach a system gesture as an edge-flagged drag from its edge`(gesture system: SystemGesture) {
-        let (navigation, from, to, steps) = (system.navigation, system.from, system.to, system.steps)
+        let (from, to, steps) = (system.from, system.to, system.steps)
         let (stepUs, edge, dwellPulses) = (system.stepUs, system.edge, system.dwellPulses)
         let (input, log) = Rig.make()
 
-        #expect(input.button(.navigation(navigation), duration: 0))
+        #expect(press(input, system.button))
 
         let gesture = Array(log.steps.dropFirst(warmUp.count))
         let touches = gesture.compactMap { step -> IndigoMessage? in
@@ -424,11 +456,6 @@ struct IndigoHIDGestureTests {
         #expect(touches.count == 1 + steps + dwellPulses + 1)
         #expect(gesture.filter { $0 == .wait(stepUs) }.count == steps + 1)
         #expect(gesture.filter { $0 == .wait(50_000) }.count == dwellPulses)
-    }
-
-    @Test func `should offer every navigation and button`() {
-        let (input, _) = Rig.make()
-        #expect(input.available == DeviceButton.onSimulator)
     }
 
     // MARK: - keys
@@ -521,6 +548,7 @@ private enum Rig {
     /// slept.
     static func make(
         plane: DisplayKind = .phone, screenGuard: InputScreenGuard? = nil, connects: Bool = true,
+        body: [ButtonUsage] = ButtonUsage.iOS,
         answer: @escaping @Sendable (IndigoMessage, Int) -> IndigoDelivery = { _, _ in .delivered }
     ) -> (IndigoHIDInput, Log) {
         let log = Log()
@@ -530,7 +558,7 @@ private enum Rig {
         given(channel).connect(to: .any).willReturn(connects)
         given(channel).send(.any).willProduce { message in answer(message, log.record(message)) }
         let input = IndigoHIDInput(
-            udid: "sim", host: host, plane: plane, screenGuard: screenGuard,
+            udid: "sim", host: host, plane: plane, screenGuard: screenGuard, body: body,
             channel: channel, wait: { log.wait($0) })
         return (input, log)
     }

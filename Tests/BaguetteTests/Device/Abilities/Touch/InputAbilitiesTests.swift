@@ -7,6 +7,25 @@ import Mockable
 @Suite("Input abilities")
 struct InputAbilitiesTests {
 
+    @Test func `should drive a device's buttons and keys when it has nothing to touch`() throws {
+        let devices = routeDevices(name: "Apple TV") {
+            $0.register(.buttons) { ButtonLayout([button("select", .remote)]) }
+            $0.register(.key) { MockKey() as any Key }
+        }
+
+        let input = try devices.device("U").input()
+
+        #expect(input.names == ["buttons", "key"])
+    }
+
+    @Test func `should refuse a device's input, naming touch, when it has nothing to touch, press or key`() throws {
+        let devices = routeDevices(name: "Apple TV") { $0.register(.scroll) { MockScroll() as any Scroll } }
+
+        #expect(throws: DeviceError.unable(ability: "touch", device: "Apple TV")) {
+            try devices.device("U").input()
+        }
+    }
+
     @Test func `should refuse a key for a device without one, naming it`() {
         let touch = MockTouch()
         let dispatcher = GestureDispatcher(input: .input(of: "Test iPhone", touch: touch))
@@ -21,7 +40,7 @@ struct InputAbilitiesTests {
 
         let ack = dispatcher.dispatch(line: #"{"type":"button","button":"home"}"#)
 
-        #expect(ack == #"{"ok":false,"error":"Test iPhone can't do press"}"#)
+        #expect(ack == #"{"ok":false,"error":"Test iPhone can't do buttons"}"#)
     }
 
     @Test func `should list only the input a device has`() {
@@ -29,7 +48,7 @@ struct InputAbilitiesTests {
         let sim = Abilities.input(of: "iPhone 17", all: AllInput())
 
         #expect(phone.names == ["touch"])
-        #expect(sim.names == ["touch", "press", "key", "scroll", "type"])
+        #expect(sim.names == ["touch", "buttons", "key", "scroll", "type"])
     }
 
     @Test func `should type by keystrokes on a device that has keys`() throws {
@@ -60,12 +79,20 @@ struct InputAbilitiesTests {
         verify(input.key).key(.any, modifiers: .value([.shift]), duration: .any).called(1)
     }
 
-    @Test func `should land a button press on the device's buttons`() {
-        let input = InputMocks()
-        given(input.press).button(.any, duration: .any).willReturn(true)
+    @Test func `should land a press on the device's buttons`() {
+        let home = button("home", .toolbar)
 
-        #expect(ButtonPress(button: .navigation(.home)).execute(on: input.press))
-        verify(input.press).button(.value(.navigation(.home)), duration: .value(0)).called(1)
+        #expect(Press(button: "home").execute(on: ButtonLayout([home])))
+        verify(home).press(holding: .value(.tap)).called(1)
+    }
+
+    @Test func `should register a surface's buttons only when it lays some out`() {
+        let none = InputMocks()
+        let some = InputMocks()
+        some.layout = ButtonLayout([button("power", .body)])
+
+        #expect(Abilities.input(of: "CarPlay", all: none).names == ["touch", "key", "scroll", "type"])
+        #expect(Abilities.input(of: "iPhone 17", all: some).names == ["touch", "buttons", "key", "scroll", "type"])
     }
 
     @Test func `should land a wheel event on the device's scroll`() {
@@ -83,14 +110,13 @@ private final class Counter: @unchecked Sendable {
 }
 
 /// A surface that plays every input role, as a simulator's HID does.
-private struct AllInput: Touch, Press, Key, Scroll {
+private struct AllInput: HID {
     func tap(at point: Point, size: Size, duration: Double, edge: DeviceEdge?) -> Bool { true }
     func swipe(from start: Point, to end: Point, size: Size, duration: Double) -> Bool { true }
     func touch1(phase: GesturePhase, at point: Point, size: Size, edge: DeviceEdge?) -> Bool { true }
     func touch2(phase: GesturePhase, first: Point, second: Point, size: Size) -> Bool { true }
     func twoFingerPath(start1: Point, end1: Point, start2: Point, end2: Point, size: Size, duration: Double) -> Bool { true }
-    var available: Set<DeviceButton> { DeviceButton.onSimulator }
-    func button(_ button: DeviceButton, duration: Double) -> Bool { true }
+    var buttons: ButtonLayout { ButtonLayout([button("power", .body)]) }
     func key(_ key: KeyboardKey, modifiers: Set<KeyModifier>, duration: Double) -> Bool { true }
     func scroll(deltaX: Double, deltaY: Double) -> Bool { true }
 }
