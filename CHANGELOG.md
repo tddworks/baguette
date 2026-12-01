@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+---
+
+## [0.5.5] - 2026-12-01
+
 ### Changed
 - Breaking: `/devices.json` lists a device's buttons as the `buttons` ability instead of `press`; a client checking for `press` checks for `buttons`. → [docs](docs/features/buttons/README.md) ([#186](https://github.com/tddworks/baguette/pull/186))
 - `baguette press` and the `button` message take only the device's own buttons and refuse others by name (`can't do …`): a watch no longer takes `power` or `volume-*`, nor an iPhone the crown, and the bezel draws only buttons it can press. → [docs](docs/features/buttons/README.md) ([#186](https://github.com/tddworks/baguette/pull/186))
@@ -94,7 +98,8 @@ For releases prior to this changelog, see the
 
 [0.4](docs/changelog/0.4.md) · [0.3](docs/changelog/0.3.md) · [0.2](docs/changelog/0.2.md) · [0.1](docs/changelog/0.1.md)
 
-[Unreleased]: https://github.com/tddworks/baguette/compare/v0.5.4...HEAD
+[Unreleased]: https://github.com/tddworks/baguette/compare/v0.5.5...HEAD
+[0.5.5]: https://github.com/tddworks/baguette/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/tddworks/baguette/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/tddworks/baguette/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/tddworks/baguette/compare/v0.5.1...v0.5.2
