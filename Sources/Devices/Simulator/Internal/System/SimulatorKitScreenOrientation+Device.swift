@@ -10,8 +10,10 @@ extension SimulatorKitScreenOrientation {
         try read(properties: properties(device: device, screenID: screenID))
     }
 
-    static func readScreen(device: NSObject, screenID: UInt32, panel: IntegratedPanel?) throws -> AXScreen {
-        try readScreen(properties: properties(device: device, screenID: screenID), panel: panel)
+    static func readScreen(
+        device: NSObject, screenID: UInt32, panel: IntegratedPanel?, rotates: Bool = true
+    ) throws -> AXScreen {
+        try readScreen(properties: properties(device: device, screenID: screenID), panel: panel, rotates: rotates)
     }
 
     static func properties(device: NSObject, screenID: UInt32) throws -> NSObject {

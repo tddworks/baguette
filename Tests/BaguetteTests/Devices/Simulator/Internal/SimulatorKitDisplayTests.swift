@@ -52,6 +52,18 @@ struct SimulatorKitDisplayTests {
             Preferred UI Scale: 3
         """
 
+    private static let appleTV = """
+        Connected Screens:
+        (1) TVOut:
+            Screen ID: 1
+            Name: TVOut
+            Device Name: external-0
+            Screen Type: TVOut
+            Pixel Size: {1920, 1080}
+            Preferred UI Scale: 1
+            UI Orientation: Ambiguous
+        """
+
     private static let open = HingeAngle(degrees: 130)
 
     private struct Rig {
@@ -248,6 +260,21 @@ struct SimulatorKitDisplayTests {
         #expect(screen == AXScreen(
             width: 402, height: 874, orientation: .landscapeLeft,
             target: ScreenTarget(screenId: 1, litPanel: .primary, pixelSize: Size(width: 1206, height: 2622))))
+    }
+
+    @Test func `should observe an Apple TV TVOut screen as unrotated points without reading rotation`() throws {
+        let device = FakeKit.device([(1920, 1080)]).0
+        let host = MockDeviceHost()
+        given(host).resolveDevice(udid: .any).willReturn(device)
+        let display = SimulatorKitDisplay(
+            kind: .phone, udid: "U", host: host, enumerateIO: { Self.appleTV }, hinge: MockHinge(),
+            rotates: false)
+
+        let screen = try display.observedScreen()
+
+        #expect(screen == AXScreen(
+            width: 1920, height: 1080, orientation: .portrait,
+            target: ScreenTarget(screenId: 1, litPanel: nil, pixelSize: Size(width: 1920, height: 1080))))
     }
 
     @Test func `should observe the panel a fresh hinge sample lights on a foldable`() throws {

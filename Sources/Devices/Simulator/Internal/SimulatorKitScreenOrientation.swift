@@ -10,7 +10,10 @@ import ObjectiveC
 /// `System/SimulatorKitScreenOrientation+Device.swift`.
 enum SimulatorKitScreenOrientation {
     /// Each property comes from this fresh immutable screenProperties snapshot.
-    static func readScreen(properties: NSObject, panel: IntegratedPanel?) throws -> AXScreen {
+    /// Fixed-orientation screens (Apple TV's `TVOut`, where `uiOrientation` is
+    /// reported as `0` / Ambiguous) pass `rotates: false` so native coordinates
+    /// pass through unrotated (`.portrait` in `AXFrameTransform`).
+    static func readScreen(properties: NSObject, panel: IntegratedPanel?, rotates: Bool = true) throws -> AXScreen {
         let sizeSelector = NSSelectorFromString("pixelSize")
         let idSelector = NSSelectorFromString("screenID")
         let scaleSelector = NSSelectorFromString("preferredUIScale")
@@ -30,9 +33,10 @@ enum SimulatorKitScreenOrientation {
             size.width > 0, size.height > 0,
             (size.width / scale).isFinite, (size.height / scale).isFinite
         else { throw Failure.unavailable }
+        let orientation: DeviceOrientation = rotates ? try read(properties: properties) : .portrait
         return AXScreen(
             width: size.width / scale, height: size.height / scale,
-            orientation: try read(properties: properties),
+            orientation: orientation,
             target: ScreenTarget(
                 screenId: id, litPanel: panel,
                 pixelSize: Size(width: size.width, height: size.height)))
