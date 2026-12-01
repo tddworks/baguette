@@ -12,6 +12,10 @@ public struct MacDisplayInfo: Equatable, Sendable {
     /// Where it sits on the desktop, in global points (the main display's
     /// top-left at 0,0, y down) — where its events land.
     let bounds: Rect
+    /// Asleep: still listed, and woken when it is watched or driven.
+    var isAsleep = false
+    /// The Mac's screen is locked: the same on every display.
+    var isLocked = false
 }
 
 /// Screen Recording isn't allowed for the app that launched baguette.

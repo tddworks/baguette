@@ -291,8 +291,16 @@ Resources/Web/  local-pointer.js · pointer-shape.js · baguette/gestures/hover-
 
 ### Listing and screen
 
-- `CGGetActiveDisplayList` + `CGDisplayBounds` + `NSScreen.localizedName` ask
-  for no permission, so `list --mac` never prompts.
+- `CGGetOnlineDisplayList` + `CGDisplayBounds` + `NSScreen.localizedName` ask
+  for no permission, so `list --mac` never prompts. Listed: the displays
+  `CGGetActiveDisplayList` has, and those asleep.
+- A display asleep: `CGGetOnlineDisplayList` keeps it and `CGDisplayIsAsleep`
+  says so; `CGGetActiveDisplayList` and ScreenCaptureKit drop it. A posted
+  `CGEvent` doesn't wake it; `IOPMAssertionDeclareUserActivity` does at once,
+  and ScreenCaptureKit lists it 130–150 ms later. Starting a screen and each
+  gesture wake it; a feed starting again doesn't, so a watched display sleeps.
+- `CGSessionCopyCurrentDictionary`'s `CGSSessionScreenIsLocked` says the Mac
+  is locked, with no permission asked; the lock is the Mac's, not a display's.
 - `SCStream`: BGRA, ≤ 60 fps, queue depth 6. `SCStreamFrameInfo.status`:
   `.complete` carries a new picture, `.idle` repeats, `.blank` / `.suspended`
   carry none. A still screen may deliver no first complete picture at all.

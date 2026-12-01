@@ -16,6 +16,12 @@ public protocol Device: Sendable {
     var abilities: Abilities { get }
 }
 
+/// A device with more to say than its state, in a few words the list shows
+/// in its place: a Mac display "Asleep" while it is still ready to watch.
+public protocol StatusDescribed {
+    var status: String? { get }
+}
+
 /// A device's identity across every family: a simulator's or iPhone's
 /// UDID, an adb serial.
 public struct DeviceID: Hashable, Sendable, ExpressibleByStringLiteral, CustomStringConvertible {

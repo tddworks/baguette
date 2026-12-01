@@ -52,6 +52,15 @@ struct MacScreenTests {
         func end(_ why: FeedEnd = .failed) { lock.withLock { _running = false; return onEnd }?(why) }
     }
 
+    /// The displays woken, and how many times the feed had started at each.
+    final class Woken: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _woken: [(display: UInt32, starts: Int)] = []
+        var displays: [UInt32] { lock.withLock { _woken.map(\.display) } }
+        var startsBefore: [Int] { lock.withLock { _woken.map(\.starts) } }
+        func add(_ display: UInt32, startsSoFar: Int) { lock.withLock { _woken.append((display, startsSoFar)) } }
+    }
+
     final class Frames: @unchecked Sendable {
         private let lock = NSLock()
         private var _count = 0
@@ -100,6 +109,26 @@ struct MacScreenTests {
         feed.picture(FeedPicture(surface: Self.surface(), complete: false))
         feed.picture(FeedPicture(surface: nil, complete: true))
         #expect(frames.count == 0)
+    }
+
+    @Test func `should wake a display before it starts capturing it`() throws {
+        let feed = Feed()
+        let woken = Woken()
+        try MacScreen(display: display, feed: feed.feed, pause: { _ in },
+                      wake: { woken.add($0, startsSoFar: feed.starts.count) }).start { _ in }
+        #expect(woken.displays == [2])
+        #expect(woken.startsBefore == [0])
+    }
+
+    @Test func `should start the feed again without waking the display, so it can sleep while watched`() throws {
+        let feed = Feed()
+        let woken = Woken()
+        let mac = MacScreen(display: display, feed: feed.feed, pause: { _ in },
+                            wake: { woken.add($0, startsSoFar: feed.starts.count) })
+        try mac.start { _ in }
+        feed.end()
+        #expect(feed.starts.count == 2)
+        #expect(woken.displays == [2])
     }
 
     @Test func `should start the feed again when it ends while the screen is started`() throws {

@@ -59,13 +59,29 @@ struct MacDisplay: Device {
         var abilities = Abilities(device: name)
         let (info, feed, madePixels) = (info, feed, madePixels)
         let bounds = bounds
-        let input = MacInput(display: { DisplayEvents(bounds: bounds(info.id) ?? info.bounds) }, events: events)
-        abilities.register(.screen) { MacScreen(display: info, feed: feed(), madePixels: madePixels(info.uuid)) }
+        let input = MacInput(display: { DisplayEvents(bounds: bounds(info.id) ?? info.bounds) }, events: events,
+                             wake: { HostDisplayList.wake(info.id) })
+        abilities.register(.screen) {
+            MacScreen(display: info, feed: feed(), madePixels: madePixels(info.uuid), wake: HostDisplayList.wake)
+        }
         abilities.register(.touch) { input }
         abilities.register(.pointer) { input }
         abilities.register(.scroll) { input }
         abilities.register(.key) { input }
         abilities.register(.typing) { input }
         return abilities
+    }
+}
+
+extension MacDisplay: StatusDescribed {
+    /// Asleep is still ready: watching or driving it wakes it. Locked is
+    /// still ready too: its password is typed on it.
+    var status: String? {
+        switch (info.isAsleep, info.isLocked) {
+        case (true, true): "Asleep · Locked"
+        case (true, false): "Asleep"
+        case (false, true): "Locked"
+        case (false, false): nil
+        }
     }
 }
