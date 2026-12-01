@@ -11,17 +11,17 @@ For releases prior to this changelog, see the
 ## [Unreleased]
 
 ### Changed
-- Breaking: `/devices.json` lists a device's buttons as the `buttons` ability instead of `press`; a client checking for `press` checks for `buttons`. → [docs](docs/features/buttons/README.md) ([#PR](https://github.com/tddworks/baguette/pulls))
-- `baguette press` and the `button` message take only the device's own buttons and refuse others by name (`can't do …`): a watch no longer takes `power` or `volume-*`, nor an iPhone the crown, and the bezel draws only buttons it can press. → [docs](docs/features/buttons/README.md) ([#PR](https://github.com/tddworks/baguette/pulls))
+- Breaking: `/devices.json` lists a device's buttons as the `buttons` ability instead of `press`; a client checking for `press` checks for `buttons`. → [docs](docs/features/buttons/README.md) ([#186](https://github.com/tddworks/baguette/pull/186))
+- `baguette press` and the `button` message take only the device's own buttons and refuse others by name (`can't do …`): a watch no longer takes `power` or `volume-*`, nor an iPhone the crown, and the bezel draws only buttons it can press. → [docs](docs/features/buttons/README.md) ([#186](https://github.com/tddworks/baguette/pull/186))
 
 ### Fixed
-- Driving an Apple TV simulator no longer kills it: `tap`, `swipe` and an iPhone's buttons are refused by name instead of crashing its backboardd. → [docs](docs/features/apple-tv/README.md) ([#PR](https://github.com/tddworks/baguette/pulls))
+- Driving an Apple TV simulator no longer kills it: `tap`, `swipe` and an iPhone's buttons are refused by name instead of crashing its backboardd. → [docs](docs/features/apple-tv/README.md) ([#186](https://github.com/tddworks/baguette/pull/186))
 - A plugin's panel opens over the device's screen instead of behind it when the screen reaches the right rail, as in a narrow window or on a Mac display.
 - A Mac display that has gone to sleep stays in `list --mac` and on the devices list, and opening its page or driving it wakes it, instead of the display disappearing until someone touches the Mac.
 
 ### Added
-- An Apple TV's device page shows its screen in the TV bezel with a Siri Remote beside it to click, and the arrow keys, `Enter` and `Escape` reach it. → [docs](docs/features/apple-tv/README.md) ([#PR](https://github.com/tddworks/baguette/pulls))
-- `baguette press` drives an Apple TV simulator's Siri Remote — `up`/`down`/`left`/`right`, `select`, `back`, `home`, `play-pause` — and `key` / `type` its keyboard: arrows move focus, `Enter` selects, `Escape` goes back. → [docs](docs/features/apple-tv/README.md) ([#PR](https://github.com/tddworks/baguette/pulls))
+- An Apple TV's device page shows its screen in the TV bezel with a Siri Remote beside it to click, and the arrow keys, `Enter` and `Escape` reach it. → [docs](docs/features/apple-tv/README.md) ([#186](https://github.com/tddworks/baguette/pull/186))
+- `baguette press` drives an Apple TV simulator's Siri Remote — `up`/`down`/`left`/`right`, `select`, `back`, `home`, `play-pause` — and `key` / `type` its keyboard: arrows move focus, `Enter` selects, `Escape` goes back. → [docs](docs/features/apple-tv/README.md) ([#186](https://github.com/tddworks/baguette/pull/186))
 - The devices list marks a Mac display `Asleep`, `Locked`, or both, instead of `Running`: `/devices.json` carries it as the display's `status`.
 
 ---
