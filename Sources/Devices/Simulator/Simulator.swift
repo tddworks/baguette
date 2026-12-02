@@ -56,6 +56,10 @@ public protocol Simulator: Sendable {
     /// HID connection. Only a tvOS simulator is driven this way.
     func appleTVInput() -> AppleTVInput
 
+    /// A Vision Pro's input: its Home, over one HID connection. Only a
+    /// visionOS simulator is driven this way.
+    func visionProInput() -> VisionProInput
+
     /// This simulator's own display planes: the phone and a foldable's panels.
     func displays() -> any Displays
 

@@ -76,6 +76,25 @@ struct SimulatorDeviceTests {
         ])
     }
 
+    @Test func `should register a Vision Pro's Home, and nothing to touch, turn or type into`() {
+        let device = SimulatorDevice(simulator(runtime: "visionOS 27.2"))
+
+        #expect(device.abilities.names == [
+            "power", "screen", "buttons", "accessibility", "logs", "statusBar", "interface",
+            "location", "motion", "network", "camera", "pasteboard", "apps", "notify", "defaults",
+            "photos",
+        ])
+    }
+
+    @Test func `should press a Vision Pro's buttons on its headset`() throws {
+        let sim = simulator(state: .booted, runtime: "visionOS 27.2")
+        given(sim).visionProInput().willReturn(VisionProInput(over: connection()))
+
+        let buttons = try SimulatorDevice(sim).input().require(.buttons)
+
+        #expect(buttons.buttons.map(\.name) == ["home"])
+    }
+
     @Test func `should press an Apple TV's buttons on its Siri Remote`() throws {
         let sim = simulator(state: .booted, runtime: "tvOS 27.2")
         given(sim).appleTVInput().willReturn(AppleTVInput(over: connection()))

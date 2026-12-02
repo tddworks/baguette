@@ -112,6 +112,10 @@ final class CoreSimulator: Simulator, @unchecked Sendable {
         AppleTVInput(over: IndigoConnection(udid: udid, host: host))
     }
 
+    func visionProInput() -> VisionProInput {
+        VisionProInput(over: IndigoConnection(udid: udid, host: host))
+    }
+
     func displays() -> any Displays {
         let platform = DeviceKind.Platform(runtime: runtime)
         return SimulatorKitDisplays(
