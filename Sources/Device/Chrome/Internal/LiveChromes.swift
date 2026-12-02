@@ -48,7 +48,7 @@ public final class LiveChromes: Chromes, @unchecked Sendable {
         lock.lock()
         if let cached = cache[key] {
             lock.unlock()
-            return cached
+            return cached?.withScreenPoints(profile.screenSize)
         }
         lock.unlock()
 
@@ -58,7 +58,9 @@ public final class LiveChromes: Chromes, @unchecked Sendable {
         lock.lock()
         cache[key] = resolved
         lock.unlock()
-        return resolved
+        // The model's screen, not the chrome's: set after the cache, which
+        // two models sharing a chrome both read.
+        return resolved?.withScreenPoints(profile.screenSize)
     }
 
     /// The panel's framebuffer mask, rasterized; `nil` when the profile

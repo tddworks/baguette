@@ -197,6 +197,7 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | an Apple TV is sent nothing an iPhone's input surface would: no touch, scroll or displays are registered for it | `SimulatorDevice.abilities` |
 | an Apple TV's profile with no chrome takes DeviceKit's `tv` bezel around its TVOut display | `DeviceProfile.parsing` |
 | a page definition carries a remote only for a device that lays out remote buttons, in the remote's order | `SimulatorDefinition.Remote.of(_:)` |
+| a page definition states the device's screen in points (`screen.points`, from the model's profile, set per lookup); its bezel geometry is the art's pixels and never a size | `DeviceChromeAssets.screenPoints` · `LiveChromes.assets` |
 | a device's input is refused, naming touch, only when it has nothing to touch, press or key | `Device.input()` |
 | a read of the frontmost app asks the bridge first and runs the guest helper only when the bridge can't read it, then gives an app that shows only the status bar a moment to appear; where the helper can't run, what the bridge read is the answer; no PID outlives its query | `AXFrontmostRead` |
 | `AXPFrontmost` is built for the iOS simulator and runs only in an iOS guest; another guest refuses at once | `AXPTranslatorFrontmost.runs(onRuntime:)` |

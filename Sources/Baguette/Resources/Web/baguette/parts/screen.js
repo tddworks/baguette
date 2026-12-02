@@ -1,7 +1,7 @@
 // Screen — the device screen as a domain object. Owns the verbs
 // (`tap`, `swipe`, …) the user invokes; emits them through the
 // Transport. Knows nothing about wire formats, only about screen-
-// space points in chrome pixels.
+// space points: the device's screen points.
 //
 // PointerInterpreter (gestures/pointer-interpreter.js) hooks DOM
 // events on the screen element and routes them back into THIS
@@ -99,8 +99,18 @@ class Screen {
 
   // --- helpers for the interpreter ---
 
-  /** Width × height in chrome-pixel space. */
-  get size() { return { width: this.def.rect.width, height: this.def.rect.height }; }
+  /**
+   * Width × height in the device's screen points — the unit of every
+   * gesture's coordinates. The bezel's hole (`rect`) is in the art's
+   * pixels, which DeviceKit draws at its own scale per bezel; it stands
+   * in only for a device whose model names no screen size.
+   */
+  get size() {
+    const { points, rect } = this.def;
+    return points
+      ? { width: points.width, height: points.height }
+      : { width: rect.width, height: rect.height };
+  }
 }
 
 export { Screen };
