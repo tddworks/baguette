@@ -8,8 +8,7 @@ import Testing
 @Suite("A Vision Pro's buttons")
 struct VisionProInputTests {
     /// The headset's button target, as Device Hub's visionOS plugin sends
-    /// `IndigoHIDMessageForButton(0, 1|2, 0xC8)`. iOS's `0x33` takes
-    /// visionOS's backboardd down.
+    /// `IndigoHIDMessageForButton(0, 1|2, 0xC8)`: the Digital Crown's service.
     private let headset: UInt32 = 0xC8
 
     @Test func `should lay out only Home, in the toolbar`() {

@@ -37,8 +37,8 @@ struct SimulatorDevice: Device {
         let vision = platform == .visionOS
         if vision {
             // A Vision Pro answers gaze and pinch, not a finger: a touch on
-            // 0x32 is ignored, and a button message on iOS's 0x33 kills its
-            // backboardd. Only its Home, on the headset's target.
+            // 0x32 is ignored, and an iPhone's Home kills its backboardd.
+            // Only its Home, on the Digital Crown's target.
             abilities.register(.buttons) { sim.visionProInput().buttons }
         } else if tv {
             // An Apple TV has nothing to touch: its remote's buttons and a

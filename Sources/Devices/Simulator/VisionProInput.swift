@@ -6,13 +6,15 @@ import Foundation
 ///
 /// visionOS has no touchscreen: its UI answers gaze and pinch, which Device
 /// Hub sends as its own pose message, not as a finger on iOS's `0x32`
-/// digitizer slot — a tap there is delivered and ignored. iOS's `0x33`
-/// target for button messages takes visionOS's backboardd down. So nothing
-/// that reaches an iPhone's input surface is registered; only what Device
-/// Hub's visionOS plugin sends is. See `docs/features/vision-pro/design.md`.
+/// digitizer slot — a tap there is delivered and ignored. An iPhone's Home
+/// (pointer and mouse services created, then a button message on `0x33`)
+/// takes visionOS's backboardd down. So nothing that reaches an iPhone's
+/// input surface is registered; only what Device Hub's visionOS plugin
+/// sends is. See `docs/features/vision-pro/design.md`.
 public struct VisionProInput: Sendable {
     /// Device Hub's visionOS plugin presses Home as
-    /// `IndigoHIDMessageForButton(0, 1|2, 0xC8)`.
+    /// `IndigoHIDMessageForButton(0, 1|2, 0xC8)` — 200, the guest's Digital
+    /// Crown (`DigitalDialService`).
     static let target: UInt32 = 0xC8
     static let home: UInt32 = 0
 
