@@ -29,14 +29,30 @@ final class IndigoConnection: @unchecked Sendable {
     func press(_ usage: HIDUsage, named name: String, holding hold: Hold, on target: UInt32) -> Bool {
         guard open() else { return false }
         trace("[hid] press \(name) page=\(usage.page) usage=\(usage.usage) target=\(target) hold=\(hold.microseconds)us")
-        let down = channel.send(.usage(usage, operation: 1, target: target))
-        guard down.built else {
-            log("[hid] press \(name) — down message \(down == .unavailable ? "builder unresolved" : "build returned nil")")
+        return press(
+            name, down: .usage(usage, operation: 1, target: target),
+            up: .usage(usage, operation: 2, target: target), holding: hold)
+    }
+
+    /// The simulator's own button message `code` down, held for `hold`, up,
+    /// on `target`.
+    func pressButton(_ code: UInt32, named name: String, holding hold: Hold, on target: UInt32) -> Bool {
+        guard open() else { return false }
+        trace("[hid] press \(name) via button message code=\(code) target=\(target) hold=\(hold.microseconds)us")
+        return press(
+            name, down: .button(code: code, direction: 1, target: target),
+            up: .button(code: code, direction: 2, target: target), holding: hold)
+    }
+
+    private func press(_ name: String, down: IndigoMessage, up: IndigoMessage, holding hold: Hold) -> Bool {
+        let downSent = channel.send(down)
+        guard downSent.built else {
+            log("[hid] press \(name) — down message \(downSent == .unavailable ? "builder unresolved" : "build returned nil")")
             return false
         }
-        if down == .delivered { wait(hold.microseconds) }
-        let up = channel.send(.usage(usage, operation: 2, target: target))
-        return down == .delivered && up == .delivered
+        if downSent == .delivered { wait(hold.microseconds) }
+        let upSent = channel.send(up)
+        return downSent == .delivered && upSent == .delivered
     }
 
     /// `key` under its modifiers, on `target`.

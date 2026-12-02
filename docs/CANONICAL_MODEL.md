@@ -96,6 +96,10 @@ Simulators  ◆                               THE SIMULATOR FAMILY — a device 
     │                                       IndigoConnection ◆; a tvOS simulator registers these for
     │                                       buttons · key · type and nothing to touch
     │                                       ([apple-tv](features/apple-tv/design.md))
+    ├── visionProInput → VisionProInput  ◇  A VISION PRO'S INPUT — its Home, a HeadsetButton ◇ (button
+    │                                       message 0 on target 0xC8), over one IndigoConnection ◆; a
+    │                                       visionOS simulator registers it for buttons and nothing to
+    │                                       touch, turn or type into ([vision-pro](features/vision-pro/design.md))
     ├── input → HID  ◆                      ONE INDIGO SURFACE playing Touch · Key · Scroll and laying
     │   │                                   out the device's buttons; the four abilities share one per
     │   │                                   screen, so keys and presses ride the services gestures warmed

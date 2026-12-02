@@ -32,8 +32,15 @@ struct SimulatorDevice: Device {
         var abilities = Abilities(device: sim.name)
         abilities.register(.power) { SimulatorPower(simulator: sim) }
         abilities.register(.screen) { sim.screen() }
-        let tv = DeviceKind.Platform(runtime: sim.runtime) == .tvOS
-        if tv {
+        let platform = DeviceKind.Platform(runtime: sim.runtime)
+        let tv = platform == .tvOS
+        let vision = platform == .visionOS
+        if vision {
+            // A Vision Pro answers gaze and pinch, not a finger: a touch on
+            // 0x32 is ignored, and a button message on iOS's 0x33 kills its
+            // backboardd. Only its Home, on the headset's target.
+            abilities.register(.buttons) { sim.visionProInput().buttons }
+        } else if tv {
             // An Apple TV has nothing to touch: its remote's buttons and a
             // keyboard, made once so both ride one connection. Nothing that
             // reaches an iPhone's input surface is registered — the tvOS
@@ -57,20 +64,20 @@ struct SimulatorDevice: Device {
         }
         abilities.register(.accessibility) { sim.accessibility() }
         abilities.register(.logs) { sim.logs() }
-        if !tv { abilities.register(.orientation) { sim.orientation() } }
+        if !tv && !vision { abilities.register(.orientation) { sim.orientation() } }
         abilities.register(.statusBar) { sim.statusBar() }
         abilities.register(.interface) { sim.interface() }
         abilities.register(.location) { sim.location() }
         abilities.register(.motion) { sim.motion() }
         abilities.register(.network) { sim.network() }
-        abilities.register(.inputSurface) { sim.inputSurface() }
+        if !vision { abilities.register(.inputSurface) { sim.inputSurface() } }
         abilities.register(.camera) { sim.camera() }
         abilities.register(.pasteboard) { sim.pasteboard() }
         abilities.register(.apps) { sim.apps() }
         abilities.register(.notify) { sim.notify() }
         abilities.register(.defaults) { sim.defaults() }
         abilities.register(.photos) { sim.photos() }
-        if !tv {
+        if !tv && !vision {
             abilities.register(.shake) { sim.shake() }
             abilities.register(.watchPairing) { sim.watchPairing() }
         }
