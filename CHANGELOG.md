@@ -12,7 +12,7 @@ For releases prior to this changelog, see the
 
 ### Fixed
 
-- `baguette press --button home` on a Vision Pro simulator toggles the Home View instead of crashing its input; touch, keys and an iPhone's buttons are refused by name. → [docs](docs/features/vision-pro/README.md)
+- `baguette press --button home` on a Vision Pro simulator toggles the Home View instead of crashing its input; touch, keys and an iPhone's buttons are refused by name. → [docs](docs/features/vision-pro/README.md) ([#188](https://github.com/tddworks/baguette/pull/188))
 
 ---
 
