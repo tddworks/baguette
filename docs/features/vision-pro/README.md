@@ -25,7 +25,7 @@ baguette stream --udid <UDID> --format mjpeg > out.mjpeg
 
 | Checked on visionOS 27.2 | Offered, not yet checked | Refused |
 |---|---|---|
-| `screenshot`, `stream`, `logs` | `record`, `install`, `launch`, `openurl` | `tap`, `swipe`, `pinch`, `pan`, wheel scrolls — `can't do touch` |
+| `screenshot`, `stream`, `logs` | `record`, `install`, `launch`, `openurl` | `tap`, `swipe`, `pinch`, `pan` — `can't do touch`; wheel scrolls — `can't do scroll` |
 | `press --button home` | `notify`, `location`, `status-bar`, … | an iPhone's buttons — `can't do power`; `key`, `type`, `orientation`, `shake`, `heal` |
 
 `/devices.json` lists `buttons`, not `touch`, for a visionOS simulator.

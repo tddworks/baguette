@@ -7,7 +7,8 @@ description: How baguette drives an Apple Vision Pro simulator — why an iPhone
 ## Status & scope
 
 **Built** on Xcode 27.2 with the visionOS 27.2 runtime (24N120): the screen
-(stream, screenshot, record), Home, and every non-input ability. **Not
+(stream, screenshot, record), Home, and the abilities that send no input,
+but for watch pairing. **Not
 built:** gaze and pinch (Interact), the camera (Free Look, Pan, Orbit,
 Dolly), scenes, immersion, the Digital Crown's turn, the keyboard.
 
