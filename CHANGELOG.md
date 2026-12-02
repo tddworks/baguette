@@ -13,7 +13,7 @@ For releases prior to this changelog, see the
 ### Fixed
 
 - `baguette press --button home` on a Vision Pro simulator toggles the Home View instead of crashing its input; touch, keys and an iPhone's buttons are refused by name. → [docs](docs/features/vision-pro/README.md) ([#188](https://github.com/tddworks/baguette/pull/188))
-- `/devices/<udid>/definition.json` states the device's screen in points (`screen.points`): Apple Watch Series 10 (46mm) is 208×248, not its bezel art's 458×538, and the page sizes gestures in points. → [docs](docs/features/baguette-sdk/README.md#two-units-points-and-bezel-art)
+- `/devices/<udid>/definition.json` states the device's screen in points (`screen.points`): Apple Watch Series 10 (46mm) is 208×248, not its bezel art's 458×538, and the page sizes gestures in points. → [docs](docs/features/baguette-sdk/README.md#two-units-points-and-bezel-art) ([#189](https://github.com/tddworks/baguette/pull/189))
 
 ---
 
