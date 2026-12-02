@@ -86,8 +86,9 @@ identity.
     "model": "iPhone 17 Pro"
   },
   "screen": {
-    "viewport":   { "width": 436, "height": 906 },
-    "rect":       { "x": 22, "y": 22, "width": 392, "height": 862 },
+    "points":     { "width": 402, "height": 874 },
+    "viewport":   { "width": 436, "height": 908 },
+    "rect":       { "x": 18, "y": 18, "width": 400, "height": 872 },
     "clipRadius": 56,
     "bezelImage": {
       "rest": "/simulators/1234-.../bezel.png",
@@ -109,6 +110,23 @@ identity.
 }
 ```
 
+### Two units: points and bezel art
+
+`screen.points` is the device's screen, in points: the units of every
+gesture's coordinates and `width` / `height`. Everything else in `screen`
+is the **bezel art's pixels**, for drawing only: `viewport` is the bare
+bezel image and `rect` the hole in it the screen shows through. Use them as
+ratios (`rect.x / viewport.width`), never as a size.
+
+| Device | `points` | `rect` (art px) | Art scale |
+|---|---|---|---|
+| iPhone 17 Pro | 402×874 | 400×872 | ≈1× |
+| Apple Watch Ultra 2 (49mm) | 205×251 | 205×251 | 1× |
+| Apple Watch Series 10 (46mm) | 208×248 | 458×538 | ≈2.2× |
+
+`points` is `null` when the device's model names no screen size; the SDK
+then sizes gestures by `rect`, which is consistent with itself but not points.
+
 Optional fields arrive on devices that have them:
 
 - `"crown": { ... }` — Apple Watch's Digital Crown (rotary + click)
@@ -123,6 +141,11 @@ present, a `Remote` part if `def.remote` is present, otherwise skips. Watch's Di
 `rotate()` + `click()` — never confused with a press button.
 
 ## Gotchas
+
+- **`rect` is not the screen's size.** Reading it as points makes Series 10
+  (46mm) a 458×538 watch; take `screen.points`.
+- **A borrowed bezel's `points` are that model's.** A phone framed in another
+  model's chrome (`?chrome=`) reports the borrowed model's screen.
 
 - **Apple Watch's crown isn't there yet.** Today's parts are bezel, screen,
   buttons, keyboard and remote.

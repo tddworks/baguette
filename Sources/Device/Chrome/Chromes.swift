@@ -78,6 +78,15 @@ public struct DeviceChromeAssets: Sendable, Equatable {
     /// names none or the file is unreadable; the bezel does not depend
     /// on it.
     public let screenMask: ChromeImage?
+    /// The screen of the model this chrome was looked up for, in points
+    /// (`capabilities.plist` / `profile.plist`) — the unit every gesture
+    /// speaks. Not the art's: DeviceKit draws a bezel at whatever scale
+    /// it likes (an iPhone's at 1×, Series 10 (46mm)'s `watch5b` at
+    /// ≈2.2×), so the screen rect in the composite is never a size.
+    /// The model's, not the chrome's — two models can share one chrome —
+    /// so it is set per lookup, after the cache. `nil` when the profile
+    /// names none.
+    public let screenPoints: Size?
 
     public init(
         chrome: DeviceChrome,
@@ -85,7 +94,8 @@ public struct DeviceChromeAssets: Sendable, Equatable {
         bareComposite: ChromeImage? = nil,
         buttonImages: [String: ChromeImage] = [:],
         buttonMargins: Insets = Insets(top: 0, left: 0, bottom: 0, right: 0),
-        screenMask: ChromeImage? = nil
+        screenMask: ChromeImage? = nil,
+        screenPoints: Size? = nil
     ) {
         self.chrome = chrome
         self.composite = composite
@@ -97,13 +107,24 @@ public struct DeviceChromeAssets: Sendable, Equatable {
         self.buttonImages = buttonImages
         self.buttonMargins = buttonMargins
         self.screenMask = screenMask
+        self.screenPoints = screenPoints
     }
 
     /// The same assets with the panel's mask attached.
     public func withScreenMask(_ mask: ChromeImage?) -> DeviceChromeAssets {
         DeviceChromeAssets(
             chrome: chrome, composite: composite, bareComposite: bareComposite,
-            buttonImages: buttonImages, buttonMargins: buttonMargins, screenMask: mask
+            buttonImages: buttonImages, buttonMargins: buttonMargins, screenMask: mask,
+            screenPoints: screenPoints
+        )
+    }
+
+    /// These assets for a model whose screen is `points`.
+    public func withScreenPoints(_ points: Size?) -> DeviceChromeAssets {
+        DeviceChromeAssets(
+            chrome: chrome, composite: composite, bareComposite: bareComposite,
+            buttonImages: buttonImages, buttonMargins: buttonMargins, screenMask: screenMask,
+            screenPoints: points
         )
     }
 

@@ -32,6 +32,37 @@ The SDK mirrors that shape in both languages: the Swift `Simulator` has
 sub-aggregates; the JS `Simulator` has the same sub-objects. Wire envelopes
 are a remoting detail, not a domain concern.
 
+## The screen's size is the device's, not the bezel's
+
+A definition carries two units, and they have different owners:
+
+```
+ FACT                                  OWNER                         UNIT
+ the screen is 208×248 pt              the device type's profile     points
+ the bezel is a 502×582 picture        the DeviceKit chrome          art pixels
+   with a 458×538 hole at (22, 22)
+```
+
+DeviceKit draws each bezel PDF at its own scale. iPhone art is close to 1×
+(17 Pro's hole is 400×872 for a 402×874 screen); Series 10 (46mm)'s `watch5b`
+is ≈2.2× (a 458×538 hole for 208×248). Until `screen.points`, the
+definition reported only the art, and its readers took `rect` for the
+screen: the SDK sent it as every gesture's `width` / `height`, which still
+landed (coordinates and size share the unit, and `IndigoHIDInput` divides one
+by the other), and SimKit #82 told its clients the Series 10 was 458×538 pt.
+The hole's aspect isn't the screen's either (0.851 against 0.839), so no single
+art scale converts one into the other.
+
+`points` comes from the model's profile (`capabilities.plist` on Xcode 27,
+`mainScreen*` before), via `DeviceProfile.screenSize`. `LiveChromes` sets it
+on the assets after its cache, because the cache is keyed by chrome and two
+models can share a chrome with different screens.
+
+**Next:** move the art geometry under its own name (`bezel.size`,
+`bezel.opening`) with the screen's fitted placement in it, so nothing can
+read it as a size. That is a breaking change to the definition, to be done
+together with its readers.
+
 ## Why this isn't a "data-driven UI"
 
 Earlier proposals shipped a tagged-union "scene with controls[]" and had a

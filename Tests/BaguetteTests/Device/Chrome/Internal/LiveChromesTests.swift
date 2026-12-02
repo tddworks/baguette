@@ -156,6 +156,61 @@ struct LiveChromesTests {
         #expect(assets?.composite == png)
     }
 
+    @Test func `should describe a model's screen in points beside its bezel`() throws {
+        let store = makeChromeStore()
+        let rasterizer = MockPDFRasterizer()
+        given(store).profilePlistData(deviceName: .value("Apple Watch Series 10 (46mm)"))
+            .willReturn(Self.makePlist(
+                chromeIdentifier: "com.apple.dt.devicekit.chrome.watch5b", width: 416, height: 496, scale: 2))
+        given(store).chromeJSONData(chromeIdentifier: .any).willReturn(Self.fixtureChromeJSON)
+        given(store).chromeAssetPDF(chromeIdentifier: .any, imageName: .any).willReturn(Data("PDF".utf8))
+        given(rasterizer).rasterize(pdfData: .any)
+            .willReturn(ChromeImage(data: Data("PNG".utf8), size: Size(width: 513, height: 582)))
+
+        let assets = LiveChromes(store: store, rasterizer: rasterizer)
+            .assets(forDeviceName: "Apple Watch Series 10 (46mm)")
+
+        #expect(assets?.screenPoints == Size(width: 208, height: 248))
+    }
+
+    @Test func `should describe each model's own screen when two models share a bezel`() throws {
+        let store = makeChromeStore()
+        let rasterizer = MockPDFRasterizer()
+        given(store).profilePlistData(deviceName: .value("Small"))
+            .willReturn(Self.makePlist(
+                chromeIdentifier: "com.apple.dt.devicekit.chrome.phone11", width: 1206, height: 2622, scale: 3))
+        given(store).profilePlistData(deviceName: .value("Large"))
+            .willReturn(Self.makePlist(
+                chromeIdentifier: "com.apple.dt.devicekit.chrome.phone11", width: 1320, height: 2868, scale: 3))
+        given(store).chromeJSONData(chromeIdentifier: .any).willReturn(Self.fixtureChromeJSON)
+        given(store).chromeAssetPDF(chromeIdentifier: .any, imageName: .any).willReturn(Data("PDF".utf8))
+        given(rasterizer).rasterize(pdfData: .any)
+            .willReturn(ChromeImage(data: Data("PNG".utf8), size: Size(width: 454, height: 908)))
+        let chromes = LiveChromes(store: store, rasterizer: rasterizer)
+
+        let small = chromes.assets(forDeviceName: "Small")
+        let large = chromes.assets(forDeviceName: "Large")
+
+        #expect(small?.screenPoints == Size(width: 402, height: 874))
+        #expect(large?.screenPoints == Size(width: 440, height: 956))
+    }
+
+    @Test func `should describe no screen size when the model's profile names none`() throws {
+        let store = makeChromeStore()
+        let rasterizer = MockPDFRasterizer()
+        given(store).profilePlistData(deviceName: .any)
+            .willReturn(Self.makePlist(chromeIdentifier: "com.apple.dt.devicekit.chrome.phone11"))
+        given(store).chromeJSONData(chromeIdentifier: .any).willReturn(Self.fixtureChromeJSON)
+        given(store).chromeAssetPDF(chromeIdentifier: .any, imageName: .any).willReturn(Data("PDF".utf8))
+        given(rasterizer).rasterize(pdfData: .any)
+            .willReturn(ChromeImage(data: Data("PNG".utf8), size: Size(width: 454, height: 908)))
+
+        let assets = LiveChromes(store: store, rasterizer: rasterizer).assets(forDeviceName: "iPhone 17 Pro")
+
+        #expect(assets != nil)
+        #expect(assets?.screenPoints == nil)
+    }
+
     @Test func `should render a chrome only once when the same device is looked up repeatedly`() throws {
         let store = makeChromeStore()
         let rasterizer = MockPDFRasterizer()

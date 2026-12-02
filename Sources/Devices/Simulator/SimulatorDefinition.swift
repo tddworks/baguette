@@ -57,6 +57,12 @@ public struct SimulatorDefinition: Equatable, Sendable {
     /// in chrome-pixel space — the JS SDK converts to CSS
     /// percentages at mount time.
     struct Screen: Equatable, Sendable {
+        /// The device's screen in points — the unit every gesture's
+        /// coordinates and `width` / `height` are in. Everything else
+        /// here is in the bezel art's pixels, which are not points:
+        /// DeviceKit draws each bezel at its own scale. `nil` when the
+        /// device's model names no screen size.
+        var points: Size? = nil
         /// Outer composite size in chrome pixels — the `<img>` the
         /// browser fetches at `bezelImage.rest`.
         let viewport: Size
@@ -203,6 +209,7 @@ extension SimulatorDefinition {
                 "model": identity.model,
             ],
             "screen": [
+                "points": screen.points.map { ["width": $0.width, "height": $0.height] as Any } ?? NSNull(),
                 "viewport": ["width": screen.viewport.width,
                              "height": screen.viewport.height],
                 "rect": [
@@ -327,6 +334,7 @@ extension SimulatorDefinition {
         return SimulatorDefinition(
             identity: identity,
             screen: Screen(
+                points:     assets.screenPoints,
                 viewport:   bare,
                 rect:       screenRect,
                 clipRadius: chrome.innerCornerRadius,

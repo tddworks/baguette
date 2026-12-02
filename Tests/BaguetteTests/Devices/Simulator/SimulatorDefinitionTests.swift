@@ -66,6 +66,25 @@ struct SimulatorDefinitionTests {
         #expect(screen["maskImage"] as? String == "/simulators/UDID-1/screen-mask.png?panel=primary")
     }
 
+    @Test func `should state the device's screen in points, apart from the bezel art's pixels`() throws {
+        let def = Self.composeFixture(screenPoints: Size(width: 208, height: 248))
+        #expect(def.screen.points == Size(width: 208, height: 248))
+        let json = try #require(def.toJSON().data(using: .utf8))
+        let root = try #require(try JSONSerialization.jsonObject(with: json) as? [String: Any])
+        let screen = try #require(root["screen"] as? [String: Any])
+        let points = try #require(screen["points"] as? [String: Double])
+        #expect(points == ["width": 208, "height": 248])
+    }
+
+    @Test func `should state no screen size when the device's model names none`() throws {
+        let def = Self.composeFixture()
+        #expect(def.screen.points == nil)
+        let json = try #require(def.toJSON().data(using: .utf8))
+        let root = try #require(try JSONSerialization.jsonObject(with: json) as? [String: Any])
+        let screen = try #require(root["screen"] as? [String: Any])
+        #expect(screen["points"] is NSNull)
+    }
+
     @Test func `should leave the screen mask image unset when the chrome has none`() throws {
         let def = Self.composeFixture()
         #expect(def.screen.maskImage == nil)
@@ -301,7 +320,7 @@ struct SimulatorDefinitionTests {
     // MARK: - fixture
 
     static func composeFixture(
-        screenMask: ChromeImage? = nil, panel: IntegratedPanel = .primary
+        screenMask: ChromeImage? = nil, screenPoints: Size? = nil, panel: IntegratedPanel = .primary
     ) -> SimulatorDefinition {
         let sim = MockSimulator()
         given(sim).udid.willReturn("UDID-1")
@@ -321,7 +340,8 @@ struct SimulatorDefinitionTests {
                 data: Data("MERGED".utf8),
                 size: Size(width: 400, height: 800)
             ),
-            screenMask: screenMask
+            screenMask: screenMask,
+            screenPoints: screenPoints
         )
 
         return SimulatorDefinition.compose(
