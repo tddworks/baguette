@@ -342,6 +342,11 @@
   .facts span { display: block; margin-top: 3px; font-size: 13.5px; color: rgba(255,255,255,.52); }
   .hero .show { flex: none; width: 386px; height: 800px; display: grid; place-items: center; }
   .hero .show .device { transform: scale(1.24); transform-origin: center; }
+  /* the take turns: the frame turns with the phone, its screen already drawn the new way round */
+  .show .device, .frame .device { transition: transform .45s cubic-bezier(.4,0,.2,1); }
+  .hero .show .device.turned { transform: rotate(90deg) scale(.97); }
+  .phone .tip { transition: none; pointer-events: none; }
+  .phone video.take { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
 
   section.block { padding: 96px 0; border-top: 1px solid rgba(255,255,255,.06); }
   .kicker { font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
@@ -386,6 +391,7 @@
     .hero .wrap, .feature, .feature:nth-of-type(even) { flex-direction: column; gap: 40px; text-align: left; }
     .hero .wrap { padding-top: 56px; padding-bottom: 64px; }
     .hero .show { width: 311px; height: 645px; } .hero .show .device { transform: none; }
+    .hero .show .device.turned { transform: rotate(90deg) scale(.6); }
     .feature .frame { width: 100%; }
     .steps, .quiet { grid-template-columns: 1fr; }
     section.block { padding: 72px 0; }
@@ -560,31 +566,11 @@
       <div><b>No account</b><span>No sign-up, no analytics.</span></div>
     </div>
   </div>
-  <div class="show"><div class="device"><div class="phone">
-    <div class="pic"><div class="menubar"><b>Terminal</b><span>Shell</span><span>Edit</span><span class="notch"></span><span class="clock">9:41</span></div></div>
-    <div class="island"></div>
-    <div class="term short"><div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><span>shop — agent</span></div>
-<pre><span class="ln l1"><span class="dim">~/shop $</span> claude</span>
-<span class="ln l2"><span class="ok">●</span> Read CheckoutView.swift</span>
-<span class="ln l3"><span class="ok">●</span> Edited 2 files</span>
-<span class="ln l4"><span class="ok">●</span> Ran tests <span class="dim">41 passed</span></span>
-
-<span class="ln lp"><span class="ask">&gt; </span><span class="typed say">add Apple Pay to checkout</span><span class="caret"></span></span>
-
-<span class="ln ln1"><span class="ok">●</span> Editing CheckoutView.swift</span>
-<span class="ln ln2"><span class="ok">●</span> Running tests <span class="dim">…</span></span></pre></div>
-    <div class="keysbar glass" style="bottom:336px"><div class="k glass">fn</div><div class="k sep"></div><div class="k glass">esc</div><div class="k glass">⇥</div><div class="k glass">⌘</div><div class="k glass">⌥</div><div class="k glass">⌃</div><div class="k glass">⇧</div><div class="k glass">←</div><div class="k glass">↑</div><div class="k glass">↓</div><div class="k glass">→</div></div>
-    <div class="kb">
-      <div class="sugg" style="color:var(--label3)"><div></div><div style="white-space:nowrap"></div><div></div></div>
-      <div class="r"><i>q</i><i>w</i><i>e</i><i>r</i><i>t</i><i>y</i><i>u</i><i>i</i><i>o</i><i>p</i></div>
-      <div class="r mid"><i>a</i><i>s</i><i>d</i><i>f</i><i>g</i><i>h</i><i>j</i><i>k</i><i>l</i></div>
-      <div class="r"><i class="w">⇧</i><i>z</i><i>x</i><i>c</i><i>v</i><i>b</i><i>n</i><i>m</i><i class="w">⌫</i></div>
-      <div class="r"><i class="w">123</i><i class="w"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 007 0M9 9.5h.01M15 9.5h.01"/></svg></i><i class="sp">space</i><i class="ret lit">return</i></div>
-      <div class="bot"><span><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg></span><span><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg></span></div>
-    </div>
-  
-    <div class="ball key" style="top:396px"><svg class="face" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.6"/><path d="M6.2 10h.01M9.8 10h.01M13.4 10h.01M17 10h.01M6.2 13h.01M17.8 13h.01M9 14.6h6"/></svg></div>
-    <div class="tip small tap-return" style="left:321px;top:733px"></div>
+  <!-- The real app on an iPhone Simulator, watching a Mac (marketing/showcase/take-hero.sh): the take is
+       the phone's own screen, so the frame turns with it when the phone does (the times below). -->
+  <div class="show"><div class="device" id="hero-device"><div class="phone">
+    <video class="take" src="static/hero.mp4" poster="static/hero.jpg" muted autoplay loop playsinline preload="auto"
+           aria-label="Baguette Remote on an iPhone: a coding agent's terminal on the Mac, the next instruction typed, the phone turned sideways" data-turns="28.33 39.65" data-touches='[{"k":"tap","t":1.24,"at":[318,303]},{"k":"tap","t":7.12,"at":[360,613]},{"k":"tap","t":20.29,"at":[342,763]},{"k":"tap","t":25.12,"at":[360,439]}]'></video>
   </div></div></div>
 </div></header>
 
@@ -598,25 +584,8 @@
       <p>Your Mac makes a screen the exact shape of this iPhone, so the agent’s session fills it edge to edge at Retina sharpness. No squinting at a desktop.</p>
       <ul><li>Watch files change and tests run as they happen</li><li>Answer a question with one tap: <kbd>esc</kbd> <kbd>⏎</kbd> <kbd>⌃C</kbd> and the arrows float on the screen</li><li>On a weak connection the Basic picture keeps text sharp</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-    <div class="pic"><div class="menubar"><b>Terminal</b><span>Shell</span><span>Edit</span><span class="notch"></span><span class="clock">9:41</span></div></div>
-    <div class="island"></div>
-    <div class="term"><div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><span>shop — agent</span></div>
-<pre><span class="ln l1"><span class="dim">~/shop $</span> claude</span>
-<span class="ln l2"><span class="ok">●</span> Read CheckoutView.swift</span>
-<span class="ln l3"><span class="ok">●</span> Edited 2 files</span>
-<span class="ln l4"><span class="ok">●</span> Ran tests <span class="dim">41 passed</span></span>
-
-<span class="ln l5"><span class="ask">Run the app on the simulator?</span></span>
-<span class="ln l5"><span class="pick">&gt; 1. Yes</span></span><span class="ln l5">  2. Yes, and don’t ask again</span>
-<span class="ln l5">  3. No, tell it what to do</span>
-
-<span class="ln l6"><span class="ok">●</span> Building shop <span class="dim">12 s</span></span>
-<span class="ln l7"><span class="ok">●</span> Running on iPhone 18 Pro</span></pre></div>
-    <div class="fkey" style="left:14px;top:612px">esc</div>
-    <div class="fkey enter" style="left:14px;top:668px">⏎</div><div class="tip small tap-enter" style="left:16px;top:668px"></div>
-    <div class="fkey" style="left:76px;top:668px">⌃C</div>
-    <div class="ball key"><svg class="face" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.6"/><path d="M6.2 10h.01M9.8 10h.01M13.4 10h.01M17 10h.01M6.2 13h.01M17.8 13h.01M9 14.6h6"/></svg></div>
-  </div></div></div>
+      <video class="take" src="static/question.mp4" poster="static/question.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the agent asks to run the app on the simulator, and the floating return key answers yes" data-touches='[{"k":"tap","t":9.48,"at":[31,588]}]'></video>
+    </div></div></div>
   </div>
 
   <div class="feature">
@@ -624,19 +593,8 @@
       <p>Hold Dictate and talk. Your words are recognised on the phone and typed where the Mac’s cursor is.</p>
       <ul><li>Or type on iOS’s own keyboard, each key landing on the Mac as you press it</li><li>Paste from iPhone types what you copied: an error, a link, a prompt you wrote earlier</li><li><kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>⌃</kbd> <kbd>⇧</kbd> hold for your next key, click or scroll</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-    <div class="pic"><div class="menubar"><b>Notes</b><span>File</span><span>Edit</span><span class="notch"></span><span class="clock">9:41</span></div>
-      <div class="win" style="height:210px"><div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div>
-        <div class="code" style="color:#d8dbe2;font-size:14px">Dear team,<br>the build is <span class="typed">ready to ship.</span><span class="caret"></span></div></div>
-    </div>
-    <div class="island"></div><div class="keysbar" style="bottom:384px;justify-content:flex-end;gap:8px;padding:0 8px"><div class="k glass act" style="font-family:inherit">Paste from iPhone</div><div class="k glass" style="font-family:inherit">⌄</div></div><div class="keysbar glass" style="bottom:336px"><div class="k glass">fn</div><div class="k sep"></div><div class="k glass">esc</div><div class="k glass">⇥</div><div class="k glass">⌘</div><div class="k glass">⌥</div><div class="k glass">⌃</div><div class="k glass">⇧</div><div class="k glass">←</div><div class="k glass">↑</div><div class="k glass">↓</div><div class="k glass">→</div></div><div class="kb">
-      <div class="sugg" style="color:var(--label3)"><div></div><div style="white-space:nowrap"></div><div></div></div>
-      <div class="r"><i>q</i><i>w</i><i>e</i><i>r</i><i>t</i><i>y</i><i>u</i><i>i</i><i>o</i><i>p</i></div>
-      <div class="r mid"><i>a</i><i>s</i><i>d</i><i>f</i><i>g</i><i>h</i><i>j</i><i>k</i><i>l</i></div>
-      <div class="r"><i class="w">⇧</i><i>z</i><i>x</i><i>c</i><i>v</i><i>b</i><i>n</i><i>m</i><i class="w">⌫</i></div>
-      <div class="r"><i class="w">123</i><i class="w"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 007 0M9 9.5h.01M15 9.5h.01"/></svg></i><i class="sp">space</i><i class="ret">return</i></div>
-      <div class="bot"><span><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg></span><span><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg></span></div>
-    </div>
-  </div></div></div>
+      <video class="take" src="static/paste.mp4" poster="static/paste.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a prompt copied on the phone, Paste from iPhone types it on the Mac, return sends it to the agent" data-touches='[{"k":"tap","t":4.58,"at":[360,613]},{"k":"tap","t":9.77,"at":[76,490]},{"k":"tap","t":16.51,"at":[342,763]},{"k":"tap","t":21.9,"at":[360,439]}]'></video>
+    </div></div></div>
   </div>
 </div></section>
 
@@ -650,30 +608,10 @@
       <p>iPhone and iPad simulators, Android emulators, and real iPhones plugged into the Mac, in one list.</p>
       <ul><li>Boot one or shut it down from your phone</li><li>Tap, slide and type on it directly: no pointer in the way</li><li>Needs <a href="https://github.com/tddworks/baguette" style="color:var(--accent)">baguette</a>, open source, running on the Mac: <code>baguette serve --share-mac --host 0.0.0.0</code></li></ul></div>
     <div class="frame wide"><div class="pair"><div class="device"><div class="phone">
-    <div class="ambient"></div>
-    <div class="island"></div>
-    <div class="devs">
-      <h5>Devices</h5>
-      <div class="chips"><span class="on">All</span><span>On</span><span>iPhone</span><span>Real</span></div>
-      <div class="mac">MAC MINI</div>
-      <div class="row glass"><div class="thumb" style="background:linear-gradient(160deg,#3a6ea5,#1d2c46)"></div><div><b>iPhone 18 Pro</b><small>iOS 26.4 · Simulator</small></div><div class="state on">On</div></div>
-      <div class="row glass"><div class="thumb" style="background:linear-gradient(160deg,#5fae7a,#1f4a36)"></div><div><b>Pixel 9</b><small>Android 16 · Emulator</small></div><div class="state swap"><span class="a">Boot</span><span class="b">On</span></div></div>
-      <div class="tip small tap-boot" style="left:312px;top:300px"></div>
-      <div class="row glass"><div class="thumb" style="background:linear-gradient(160deg,#8b6fc4,#2b2440)"></div><div><b>Test iPhone</b><small>iOS 26.4 · USB</small></div><div class="state on">On</div></div>
-      <div class="row glass"><div class="thumb" style="background:linear-gradient(160deg,#c9955a,#4a3320);width:44px"></div><div><b>iPad Pro 13-inch</b><small>Simulator · Off</small></div><div class="state">Boot</div></div>
-    </div>
-  </div></div><div class="device"><div class="phone">
-    <div class="sim"><div class="where">iPhone 18 Pro · Simulator</div>
-      <h5>Checkout</h5>
-      <div class="line"><span>Sourdough loaf</span><b>$7.50</b></div>
-      <div class="line"><span>Butter croissant × 2</span><b>$6.00</b></div>
-      <div class="line"><span>Total</span><b>$13.50</b></div>
-      <div class="pay">Pay with card</div>
-      <div class="fresh">Pay in one tap</div>
-    </div>
-    <div class="island"></div>
-    <div class="tip tap-pay" style="left:168px;top:452px"></div>
-  </div></div></div></div>
+      <video class="take" src="static/boot.mp4" poster="static/boot.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the Mac’s simulators in the Devices tab, an iPad Pro booted from the phone" data-touches='[{"k":"tap","t":1.69,"at":[163,792]},{"k":"tap","t":5.86,"at":[348,391]}]'></video>
+    </div></div><div class="device"><div class="phone">
+      <video class="take" src="static/devices-app.mp4" poster="static/devices-app.jpg" muted loop playsinline preload="metadata" aria-label="A simulator on the Mac, streamed to the iPhone and touched directly: the Shop app's Apple Pay button, the order placed" data-touches='[{"k":"slide","t":4.11,"at":[196,613],"to":[196,340],"d":0.5},{"k":"slide","t":6.32,"at":[196,340],"to":[196,613],"d":0.5},{"k":"tap","t":10.05,"at":[196,477]}]'></video>
+    </div></div></div></div>
   </div>
 </div></section>
 
@@ -686,12 +624,8 @@
       <p>The glass is the Mac’s trackpad. Your fingers mean what they mean on a MacBook.</p>
       <ul><li>Slide to point, tap to click, two fingers to scroll and right-click</li><li>Pinch to zoom a map or a page, turn two fingers to rotate it</li><li>Three fingers up for Mission Control, sideways for desktops</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-    <div class="pic map"><div class="menubar"><b>Maps</b><span>File</span><span>View</span><span class="notch"></span><span class="clock">9:41</span></div><div class="landclip"><div class="land moving"></div></div></div>
-    <div class="island"></div>
-    <div class="said"><span class="g1">Pinch to zoom</span><span class="g2">Turn to rotate</span><span class="g3">Two fingers to scroll</span></div>
-    <div class="tip finger-a"></div><div class="tip finger-b"></div>
-    <div class="ball key"><svg class="face" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.6"/><path d="M6.2 10h.01M9.8 10h.01M13.4 10h.01M17 10h.01M6.2 13h.01M17.8 13h.01M9 14.6h6"/></svg></div>
-  </div></div></div>
+      <video class="take" src="static/gestures.mp4" poster="static/gestures.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a finger moves the Mac's pointer, two fingers scroll Safari, a pinch zooms the page, a two-finger tap opens the right-click menu" data-touches='[{"k":"slide","t":3.27,"at":[196,479],"to":[116,319],"d":1.0},{"k":"slide","t":5.67,"at":[143,390],"to":[232,479],"d":0.9},{"k":"scroll","t":7.98,"at":[196,551],"to":[196,283],"d":0.7},{"k":"scroll","t":9.93,"at":[196,551],"to":[196,319],"d":0.7},{"k":"pinch","t":12.21,"at":[196,426],"from":63,"to":205,"d":0.9},{"k":"pinch","t":14.84,"at":[196,426],"from":205,"to":63,"d":0.9},{"k":"tap2","t":17.25,"at":[196,462]},{"k":"tap","t":20.01,"at":[196,604]},{"k":"fingers","t":25.54,"from":[[152,479],[196,469],[241,479]],"to":[[-27,479],[18,469],[63,479]],"d":0.4},{"k":"fingers","t":28.81,"from":[[152,479],[196,469],[241,479]],"to":[[-27,479],[18,469],[63,479]],"d":0.4},{"k":"fingers","t":32.07,"from":[[152,479],[196,469],[241,479]],"to":[[330,479],[375,469],[420,479]],"d":0.4},{"k":"fingers","t":34.34,"from":[[152,479],[196,469],[241,479]],"to":[[330,479],[375,469],[420,479]],"d":0.4},{"k":"fingers","t":37.41,"from":[[152,479],[196,469],[241,479]],"to":[[152,283],[196,273],[241,283]],"d":0.4},{"k":"fingers","t":41.1,"from":[[152,479],[196,469],[241,479]],"to":[[152,676],[196,665],[241,676]],"d":0.4},{"k":"fingers","t":43.67,"from":[[174,404],[219,404],[174,448],[219,448]],"to":[[98,310],[295,310],[98,542],[295,542]],"d":0.4},{"k":"fingers","t":46.9,"from":[[98,310],[295,310],[98,542],[295,542]],"to":[[174,404],[219,404],[174,448],[219,448]],"d":0.4}]'></video>
+    </div></div></div>
   </div>
 
   <div class="feature">
@@ -699,24 +633,8 @@
       <p>Choose how much network to spend: Best, Light, Low or Basic.</p>
       <ul><li>Best is full video on your own Wi-Fi</li><li>Light and Low hold the Mac to 8 and 4 Mbps for a slower link</li><li>Basic needs no video at all; over Tailscale it is where you start</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-    <div class="pic"><div class="menubar"><b>Notes</b><span>File</span><span>Edit</span><span class="notch"></span><span class="clock">9:41</span></div>
-      <div class="win" style="height:210px"><div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div>
-        <div class="code" style="color:#d8dbe2;font-size:14px">Dear team,<br>the build is <span class="caret"></span></div></div>
-      <div class="dock"><span style="background:#5d86c4"></span><span style="background:#e7a33e"></span><span style="background:#5ED3BF"></span><span style="background:#c45d86"></span><span style="background:#8a8f99"></span></div>
-      <svg class="pointer" style="left:150px;top:150px"><use href="#arrow"/></svg>
-    </div>
-    <div class="island"></div><div class="ball key pressed" style="top:330px"><svg class="face" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.6"/><path d="M6.2 10h.01M9.8 10h.01M13.4 10h.01M17 10h.01M6.2 13h.01M17.8 13h.01M9 14.6h6"/></svg></div><div class="tray glass">
-      <div class="head"><div style="flex:1"><b>Mac mini</b><small><span style="width:7px;height:7px;border-radius:4px;background:var(--accent);display:inline-block;margin-right:5px;box-shadow:0 0 6px var(--accent)"></span>Phone-Sized Screen · Best</small></div>
-        <div class="pill glass">Center</div><div class="pill glass">Leave</div></div>
-      <div class="picrow cycling"><div>Best</div><div>Light</div><div>Low</div><div>Basic</div></div>
-      <div class="actions4">
-        <div class="act4 glass"><div class="sym"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg></div>Dictate</div>
-        <div class="act4 glass"><div class="sym">⌘</div>Shortcuts</div>
-        <div class="act4 glass"><div class="sym"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M8 12V5.5a1.5 1.5 0 013 0V11M11 10.5v-6a1.5 1.5 0 013 0V11M14 6.5a1.5 1.5 0 013 0V13M17 9.5a1.5 1.5 0 013 0V15a7 7 0 01-7 7h-1.2a6 6 0 01-4.6-2.2L4.3 16a1.6 1.6 0 012.4-2L8 15.2"/></svg></div>Gestures</div>
-        <div class="act4 glass"><div class="sym">◔</div>Stats</div>
-      </div>
-    </div>
-  </div></div></div>
+      <video class="take" src="static/picture.mp4" poster="static/picture.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the ball held, its tray open, the picture changed from Best to Light to Basic" data-touches='[{"k":"tap","t":3.84,"at":[360,613]},{"k":"tap","t":8.14,"at":[104,610]},{"k":"tap","t":12.31,"at":[360,613]},{"k":"tap","t":16.06,"at":[213,635]},{"k":"tap","t":20.17,"at":[360,613]}]'></video>
+    </div></div></div>
   </div>
 </div></section>
 
@@ -728,31 +646,8 @@
       <p>Open the app and your Macs are already there. Tap one, sign in with the name and password you log in to that Mac with, and its screen is on your phone.</p>
       <ul><li>Macs on your Wi-Fi are found for you</li><li>Away from home, enter the Mac’s address or its Tailscale name once</li><li>The password is kept in this iPhone’s Keychain, nowhere else</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-    <div class="ambient"></div>
-    <div class="island"></div>
-    <div class="devs">
-      <h5>Macs</h5>
-      <div class="mac" style="margin-top:18px">ON YOUR NETWORK</div>
-      <div class="row glass"><div class="macthumb"></div><div><b>Mac mini</b><small>Screen Sharing is on</small></div><div class="state">Sign In</div></div>
-      <div class="row glass"><div class="macthumb book"></div><div><b>MacBook Pro</b><small>studio.tail1a2b.ts.net · Tailscale</small></div><div class="state on">Watch</div></div>
-      <div class="row glass"><div class="macthumb plus">+</div><div><b>Enter an Address</b><small>mac.local or 192.168.1.20</small></div></div>
-    </div>
-    <div class="tip small tap-mac" style="left:314px;top:150px"></div>
-    <div class="signin">
-      <h6>Sign In</h6><p>Mac mini</p>
-      <div class="fld"><span>Account</span><b>alex</b></div>
-      <div class="fld"><span>Password</span><b><span class="typed pw">••••••••</span></b></div>
-      <div class="seg2"><div class="on">Phone-Sized Screen</div><div>Mac’s Own Screen</div></div>
-      <div class="gobtn">Sign In</div>
-    </div>
-    <div class="tip small tap-sign" style="left:174px;top:772px"></div>
-    <div class="arrive"><div class="pic" style="position:absolute;inset:0"><div class="menubar"><b>Finder</b><span>File</span><span>Edit</span><span class="notch"></span><span class="clock">9:41</span></div>
-      <div class="win" style="top:112px;height:230px"><div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div>
-        <div class="code" style="color:#d8dbe2;font-size:13px">shop<br>&nbsp;&nbsp;CheckoutView.swift<br>&nbsp;&nbsp;CartView.swift<br>&nbsp;&nbsp;Tests</div></div>
-      <div class="dock"><span style="background:#5d86c4"></span><span style="background:#e7a33e"></span><span style="background:#5ED3BF"></span><span style="background:#c45d86"></span><span style="background:#8a8f99"></span></div></div>
-      <div class="hud glass"><i></i>Mac mini · Phone-Sized Screen</div>
-    </div>
-  </div></div></div>
+      <video class="take" src="static/signin.mp4" poster="static/signin.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a Mac found nearby, its name and password typed once, its screen on the phone" data-touches='[{"k":"tap","t":2.42,"at":[316,303]},{"k":"tap","t":8.62,"at":[196,340]},{"k":"tap","t":16.41,"at":[305,140]}]'></video>
+    </div></div></div>
   </div>
   <div class="steps">
     <div class="step2"><div class="n">1</div><h4>Turn on Screen Sharing</h4><p>On the Mac: System Settings, General, Sharing, Screen Sharing. Nothing of ours is installed.</p></div>
@@ -779,5 +674,50 @@
 </div></section>
 
 <footer><div class="wrap"><a href="compare/" style="color:rgba(255,255,255,.7);text-decoration:underline">How it compares with other remote desktop apps</a> · <a href="privacy/" style="color:rgba(255,255,255,.7);text-decoration:underline">Privacy Policy</a><br><br>© 2026 Baguette Remote. An independent app, not affiliated with Apple, Anthropic, OpenAI, Google or Tailscale. Mac, macOS, iPhone, iPad and TestFlight are trademarks of Apple Inc. Claude is a trademark of Anthropic, PBC. Codex is a trademark of OpenAI. Android is a trademark of Google LLC. Tailscale is a trademark of Tailscale Inc.</div></footer>
+<script>
+// The takes (marketing/showcase): real recordings of the app. Each <video class="take"> may carry
+//   data-turns    two moments the phone in it starts to turn and turns back: its frame turns with it
+//   data-touches  where and when a finger touched (cut.py): the tips are drawn there, as they were on the drawings
+// The hero plays from the start; the others while they are on screen.
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const takes = [...document.querySelectorAll('video.take')];
+  const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  for (const take of takes) {
+    const phone = take.closest('.phone'), device = take.closest('.device');
+    const turns = take.dataset.turns?.split(' ').map(Number);
+    const touches = JSON.parse(take.dataset.touches || '[]');
+    const tips = [0, 1, 2, 3, 4].map(() => { const t = document.createElement('div'); t.className = 'tip small'; t.style.opacity = 0; phone.append(t); return t; });
+    const place = (tip, x, y, opacity, scale = 1) => {
+      tip.style.left = x - 23 + 'px'; tip.style.top = y - 23 + 'px'; tip.style.opacity = opacity; tip.style.transform = `scale(${scale})`; };
+    take.follow = () => {
+      const t = take.currentTime;
+      if (turns) device.classList.toggle('turned', t >= turns[0] && t < turns[1]);
+      tips.forEach(tip => tip.style.opacity = 0);
+      for (const c of touches) {
+        const d = c.d ?? 0, from = c.t - .18, to = c.t + d + .3;
+        if (t < from || t > to) continue;
+        const fade = Math.min(1, (t - from) / .12, (to - t) / .15);
+        const k = d ? ease(Math.min(1, Math.max(0, (t - c.t) / d))) : 0;
+        const press = !d && t >= c.t && t < c.t + .16 ? .82 : 1;
+        const [x0, y0] = c.at ?? [0, 0], [x1, y1] = c.k !== 'fingers' && c.to?.length ? c.to : (c.at ?? [0, 0]);
+        const x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k;
+        if (c.k === 'tap') place(tips[0], x, y, fade, press);
+        else if (c.k === 'slide') place(tips[0], x, y, fade);
+        else if (c.k === 'tap2' || c.k === 'scroll') { place(tips[0], x - 28, y, fade, press); place(tips[1], x + 28, y, fade, press); }
+        else if (c.k === 'fingers') c.from.forEach(([fx, fy], i) => {
+          const [tx, ty] = c.to[i]; place(tips[i], fx + (tx - fx) * k, fy + (ty - fy) * k, fade); });
+        else if (c.k === 'pinch') { const half = (c.from + (c.to - c.from) * k) / 2; place(tips[0], x - half, y, fade); place(tips[1], x + half, y, fade); }
+      }
+    };
+  }
+  if (still) { takes.forEach(t => { t.removeAttribute('autoplay'); t.pause(); }); return; }
+  const tick = () => { takes.forEach(t => !t.paused && t.follow()); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  takes.forEach(t => t.addEventListener('seeked', t.follow));
+  const seen = new IntersectionObserver(entries => entries.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: .35 });
+  takes.filter(t => !t.autoplay).forEach(t => seen.observe(t));
+})();
+</script>
 </body>
 </html>
