@@ -99,6 +99,21 @@ struct DigitizerInputTests {
         #expect(reports.last?.touching == false)
     }
 
+    @Test func `should move several fingers along their own paths together`() {
+        let (input, digitizer) = makeInput()
+
+        #expect(input.fingerPath(
+            from: [Point(x: 100, y: 400), Point(x: 200, y: 400), Point(x: 300, y: 400)],
+            to: [Point(x: 100, y: 200), Point(x: 200, y: 200), Point(x: 300, y: 200)],
+            size: size, duration: 0.2))
+
+        let reports = digitizer.reports
+        #expect(reports.allSatisfy { $0.contacts.count == 3 })
+        #expect(reports.first?.contacts == [Contact(x: 0.25, y: 0.5), Contact(x: 0.5, y: 0.5), Contact(x: 0.75, y: 0.5)])
+        #expect(reports.last?.contacts == [Contact(x: 0.25, y: 0.25), Contact(x: 0.5, y: 0.25), Contact(x: 0.75, y: 0.25)])
+        #expect(reports.last?.touching == false)
+    }
+
     @Test func `should say a gesture failed when the digitizer drops a report`() {
         let digitizer = Reports(accepting: false)
 

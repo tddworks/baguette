@@ -116,7 +116,52 @@ enum IOHIDDigitizerDispatch {
         return IndigoHIDMessage.send(raw, to: client)
     }
 
+    /// Several fingers as one digitizer touch: a parent at their middle with a
+    /// finger child each (index and identifier its own). The wrapper writes a
+    /// record per event, 0xa0 apart; every record is patched.
+    static func send(
+        points: [CGPoint], identifiers: [UInt32], phase: Phase,
+        target: UInt32 = IndigoHIDTouchTarget.phone,
+        on client: AnyObject
+    ) -> Bool {
+        guard ensureSymbols(), !points.isEmpty, points.count == identifiers.count,
+            let parent = makeDigitizerEvent(points: points, identifiers: identifiers, phase: phase)
+        else { return false }
+        let raw: UnsafeMutableRawPointer? = withExtendedLifetime(parent) { wrapTrackpad(event: parent) }
+        guard let raw else { return false }
+        patch(message: raw, edge: .none, target: target, records: points.count + 1)
+        return IndigoHIDMessage.send(raw, to: client)
+    }
+
     // MARK: - private — IOHIDEvent construction
+
+    /// A parent at the fingers' middle, a finger child per point, in order.
+    private static func makeDigitizerEvent(
+        points: [CGPoint], identifiers: [UInt32], phase: Phase
+    ) -> CFTypeRef? {
+        guard let createParent = createDigitizerFn, let createFinger = createFingerFn, let appendFn = appendEventFn
+        else { return nil }
+        let now = mach_absolute_time()
+        let middle = CGPoint(
+            x: points.map(\.x).reduce(0, +) / CGFloat(points.count),
+            y: points.map(\.y).reduce(0, +) / CGFloat(points.count))
+        guard
+            let parent = createParent(
+                nil, now, 2, 0, identifiers[0], phase.eventMask, 0,
+                middle.x, middle.y, 0, 0, 0, phase.range, phase.touch, 0
+            )?.takeRetainedValue()
+        else { return nil }
+        for (index, point) in points.enumerated() {
+            guard
+                let finger = createFinger(
+                    nil, now, UInt32(index), identifiers[index], phase.eventMask,
+                    point.x, point.y, 0, 0, 0, phase.range, phase.touch, 0
+                )?.takeRetainedValue()
+            else { return nil }
+            appendFn(parent, finger, 0)
+        }
+        return parent
+    }
 
     /// Build a digitizer parent event with a finger child appended.
     /// Real iOS touches always arrive as parent + child IOHIDEvent
@@ -179,22 +224,23 @@ enum IOHIDDigitizerDispatch {
     /// Patch the byte slots the trackpad wrapper leaves
     /// uninitialised. Both target records must be set for iOS to
     /// consume the touch correctly.
+    /// `records`: the events the wrapper wrote — the parent and one per finger
+    /// (two for one finger); each record is 0xa0 bytes, its slots at the same
+    /// offsets within it.
     static func patch(
         message msg: UnsafeMutableRawPointer, edge: Edge,
-        target: UInt32 = IndigoHIDTouchTarget.phone
+        target: UInt32 = IndigoHIDTouchTarget.phone,
+        records: Int = 2
     ) {
-        msg.storeBytes(of: target, toByteOffset: 0x6c, as: UInt32.self)
         let size = malloc_size(msg)
-        if size >= 0x110 {
-            msg.storeBytes(of: target, toByteOffset: 0x10c, as: UInt32.self)
-        }
         let edgeBit = edge.bit
         let edgePresent: UInt8 = edgeBit == 0 ? 0 : 0x04
-        msg.storeBytes(of: edgePresent, toByteOffset: 0x3a, as: UInt8.self)
-        msg.storeBytes(of: edgeBit, toByteOffset: 0x3b, as: UInt8.self)
-        if size >= 0xdc {
-            msg.storeBytes(of: edgePresent, toByteOffset: 0xda, as: UInt8.self)
-            msg.storeBytes(of: edgeBit, toByteOffset: 0xdb, as: UInt8.self)
+        for record in 0..<max(1, records) {
+            let at = 0xa0 * record
+            guard 0x6c + at + 4 <= size else { break }
+            msg.storeBytes(of: target, toByteOffset: 0x6c + at, as: UInt32.self)
+            msg.storeBytes(of: edgePresent, toByteOffset: 0x3a + at, as: UInt8.self)
+            msg.storeBytes(of: edgeBit, toByteOffset: 0x3b + at, as: UInt8.self)
         }
     }
 

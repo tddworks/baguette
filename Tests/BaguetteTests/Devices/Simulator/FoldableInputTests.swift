@@ -70,6 +70,16 @@ struct FoldableInputTests {
         verify(home).press(holding: .value(.tap)).called(1)
     }
 
+    @Test func `should send several fingers to the panel on a foldable`() {
+        let (input, touches, _) = make()
+        let three = [Point(x: 1, y: 2), Point(x: 3, y: 2), Point(x: 5, y: 2)]
+        given(touches.touch).fingerPath(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
+
+        #expect(input.fingerPath(from: three, to: three, size: Size(width: 10, height: 20), duration: 0.3))
+
+        verify(touches.touch).fingerPath(from: .value(three), to: .value(three), size: .any, duration: .value(0.3)).called(1)
+    }
+
     @Test func `should fail a press when the guest refuses the key`() {
         let (input, _, _) = make(refusing: true)
         #expect(!press(input, "volume-up"))

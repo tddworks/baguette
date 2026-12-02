@@ -354,3 +354,52 @@ struct PanTests {
         ).called(1)
     }
 }
+
+// MARK: - Fingers
+
+@Suite("Fingers")
+struct FingersTests {
+    private let from = [Point(x: 100, y: 500), Point(x: 200, y: 500), Point(x: 300, y: 500)]
+    private let to = [Point(x: 100, y: 300), Point(x: 200, y: 300), Point(x: 300, y: 300)]
+    private let size = Size(width: 393, height: 852)
+
+    private func wire(_ points: [Point]) -> [[String: Double]] { points.map { ["x": $0.x, "y": $0.y] } }
+
+    @Test func `should read where each finger starts and ends, with the size and duration`() throws {
+        let g = try Fingers.parse(["from": wire(from), "to": wire(to), "width": 393, "height": 852, "duration": 0.4])
+        #expect(g == Fingers(from: from, to: to, size: size, duration: 0.4))
+    }
+
+    @Test func `should take half a second when no duration is given`() throws {
+        let g = try Fingers.parse(["from": wire(from), "to": wire(to), "width": 393, "height": 852])
+        #expect(g.duration == 0.5)
+    }
+
+    @Test func `should refuse fingers when their starts and ends don't pair up`() {
+        #expect(throws: GestureError.self) {
+            try Fingers.parse(["from": wire(from), "to": wire(Array(to.prefix(2))), "width": 393, "height": 852])
+        }
+    }
+
+    @Test func `should refuse fingers when there are more than a hand has`() {
+        let six = (0..<6).map { Point(x: Double($0) * 50, y: 400) }
+        #expect(throws: GestureError.self) {
+            try Fingers.parse(["from": wire(six), "to": wire(six), "width": 393, "height": 852])
+        }
+    }
+
+    @Test func `should refuse fingers when a point is not a point`() {
+        #expect(throws: GestureError.self) {
+            try Fingers.parse(["from": [["x": 1]], "to": [["x": 1, "y": 2]], "width": 393, "height": 852])
+        }
+    }
+
+    @Test func `should move every finger from where it starts to where it ends`() {
+        let input = InputMocks()
+        given(input.touch).fingerPath(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
+
+        _ = Fingers(from: from, to: to, size: size, duration: 0.4).execute(on: input)
+
+        verify(input.touch).fingerPath(from: .value(from), to: .value(to), size: .value(size), duration: .value(0.4)).called(1)
+    }
+}

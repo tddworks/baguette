@@ -41,6 +41,23 @@ struct IndigoHIDTouchTargetTests {
         #expect(buf.load(fromByteOffset: 0x10c, as: UInt32.self) == custom)
     }
 
+    @Test func `should address every finger's record to the given target when several fingers touch`() {
+        let size = 0x20 + 0xa0 * 4
+        guard let buf = malloc(size) else {
+            Issue.record("malloc failed")
+            return
+        }
+        defer { free(buf) }
+        memset(buf, 0, size)
+
+        let custom: UInt32 = 0x4000_0065
+        IOHIDDigitizerDispatch.patch(message: buf, edge: .none, target: custom, records: 4)
+
+        for record in 0..<4 {
+            #expect(buf.load(fromByteOffset: 0x6c + 0xa0 * record, as: UInt32.self) == custom)
+        }
+    }
+
     @Test func `should address each touch message to the phone digitizer when no target is given`() {
         let size = 0x110
         guard let buf = malloc(size) else {

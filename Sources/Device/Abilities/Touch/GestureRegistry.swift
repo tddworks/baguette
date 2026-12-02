@@ -55,6 +55,7 @@ public final class GestureRegistry {
         r.register(Hover.self)
         r.register(Pinch.self)
         r.register(Pan.self)
+        r.register(Fingers.self)
         r.register(Keystroke.self)
         r.register(TypeText.self)
         r.registerPhased(Touch1.self)

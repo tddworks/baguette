@@ -29,6 +29,9 @@ final class InputMocks: HID, @unchecked Sendable {
     func twoFingerPath(start1: Point, end1: Point, start2: Point, end2: Point, size: Size, duration: Double) -> Bool {
         touch.twoFingerPath(start1: start1, end1: end1, start2: start2, end2: end2, size: size, duration: duration)
     }
+    func fingerPath(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
+        touch.fingerPath(from: from, to: to, size: size, duration: duration)
+    }
     var buttons: ButtonLayout { layout }
     func key(_ key: KeyboardKey, modifiers: Set<KeyModifier>, duration: Double) -> Bool {
         self.key.key(key, modifiers: modifiers, duration: duration)

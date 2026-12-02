@@ -65,6 +65,10 @@ struct FoldableInput: HID {
         touches.twoFingerPath(
             start1: start1, end1: end1, start2: start2, end2: end2, size: size, duration: duration)
     }
+
+    func fingerPath(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
+        touches.fingerPath(from: from, to: to, size: size, duration: duration)
+    }
 }
 
 /// A foldable's button pressed the way Device Hub presses it: its usage sent

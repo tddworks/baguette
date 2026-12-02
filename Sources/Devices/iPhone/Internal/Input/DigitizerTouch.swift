@@ -29,6 +29,11 @@ struct DigitizerTouch: Touch {
         drag([(start1, end1), (start2, end2)], size: size, duration: duration)
     }
 
+    func fingerPath(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
+        guard !from.isEmpty, from.count == to.count else { return false }
+        return drag(Array(zip(from, to)), size: size, duration: duration)
+    }
+
     func touch1(phase: GesturePhase, at point: Point, size: Size, edge: DeviceEdge?) -> Bool {
         digitizer.report([point.contact(on: size)], touching: phase != .up, edge: edge)
     }

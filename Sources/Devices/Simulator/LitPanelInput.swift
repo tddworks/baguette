@@ -81,4 +81,8 @@ public final class LitPanelInput: HID, @unchecked Sendable {
         lit.twoFingerPath(
             start1: start1, end1: end1, start2: start2, end2: end2, size: size, duration: duration)
     }
+
+    public func fingerPath(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
+        lit.fingerPath(from: from, to: to, size: size, duration: duration)
+    }
 }

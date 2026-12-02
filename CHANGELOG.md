@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Added
+
+- A `fingers` gesture: one to five fingers at once, each from where it lands to where it lifts, so a simulator can take an app's three-finger swipe or four-finger spread. On an iOS simulator it is one digitizer touch with a finger child per finger. → [docs](docs/wire.md#fingers)
+
 ### Fixed
 
 - `baguette press --button home` on a Vision Pro simulator toggles the Home View instead of crashing its input; touch, keys and an iPhone's buttons are refused by name. → [docs](docs/features/vision-pro/README.md) ([#188](https://github.com/tddworks/baguette/pull/188))

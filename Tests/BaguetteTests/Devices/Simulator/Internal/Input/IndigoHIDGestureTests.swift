@@ -240,6 +240,47 @@ struct IndigoHIDGestureTests {
         #expect(Array(log.steps.suffix(2)) == [touch(0, 0, .move, id: 1), touch(0, 0, .move, id: 2)])
     }
 
+    // MARK: - several fingers, on the digitizer
+
+    @Test func `should move several fingers as one touch, each keeping its own identity from down to up`() {
+        let (input, log) = Rig.make()
+
+        #expect(input.fingerPath(
+            from: [Point(x: 100, y: 400), Point(x: 200, y: 400), Point(x: 300, y: 400)],
+            to: [Point(x: 100, y: 384), Point(x: 200, y: 384), Point(x: 300, y: 384)],
+            size: screen, duration: 0.008))
+
+        let touches = log.steps.compactMap { step -> (points: [CGPoint], ids: [UInt32], phase: IOHIDDigitizerDispatch.Phase)? in
+            if case .message(.fingers(let points, let ids, let phase, _)) = step { return (points, ids, phase) }
+            return nil
+        }
+        #expect(touches.map(\.phase) == [.down, .move, .move, .up])
+        #expect(touches.allSatisfy { $0.ids == [1, 2, 3] })
+        #expect(touches.first?.points == [CGPoint(x: 0.25, y: 0.5), CGPoint(x: 0.5, y: 0.5), CGPoint(x: 0.75, y: 0.5)])
+        #expect(touches.last?.points == [CGPoint(x: 0.25, y: 0.48), CGPoint(x: 0.5, y: 0.48), CGPoint(x: 0.75, y: 0.48)])
+        #expect(log.steps.filter { $0 == .wait(8_000) }.count == 3)
+    }
+
+    @Test func `should give the next touch new fingers after several fingers lift`() {
+        let (input, log) = Rig.make()
+        let three = [Point(x: 0, y: 0), Point(x: 100, y: 0), Point(x: 200, y: 0)]
+
+        _ = input.fingerPath(from: three, to: three, size: screen, duration: 0)
+        _ = input.tap(at: Point(x: 0, y: 0), size: screen, duration: 0.05, edge: nil)
+
+        #expect(log.steps.last == touch(0, 0, .up, id: 4))
+    }
+
+    @Test func `should still lift every finger when a move is not delivered`() {
+        // warm-up (2) + down, then the first move fails.
+        let (input, log) = Rig.make { _, index in index == 3 ? .undelivered : .delivered }
+        let a = [Point(x: 0, y: 0), Point(x: 100, y: 0), Point(x: 200, y: 0)]
+        let b = [Point(x: 0, y: 200), Point(x: 100, y: 200), Point(x: 200, y: 200)]
+
+        #expect(!input.fingerPath(from: a, to: b, size: screen, duration: 0.25))
+        if case .message(.fingers(_, _, let phase, _)) = log.steps.last { #expect(phase == .up) } else { Issue.record("no lift") }
+    }
+
     // MARK: - two fingers, on the 9-arg mouse event
 
     @Test func `should stream two fingers as mouse events in fractions of the screen`() {
