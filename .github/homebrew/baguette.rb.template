@@ -46,12 +46,15 @@ class Baguette < Formula
   depends_on xcode: ["26.0", :build]
 
   def install
-    # Binary and its SPM resource bundle must sit side-by-side at
-    # runtime — WebRoot resolves the bundle via dladdr from the
-    # executable's directory. Install both into libexec and symlink
-    # the binary into bin.
+    # Binary, its SPM resource bundle, and any back-deployed Swift
+    # compatibility dylibs (e.g. libswiftCompatibilitySpan.dylib on
+    # macOS 15) must sit side-by-side at runtime — WebRoot resolves
+    # the bundle via dladdr from the executable's directory, and dyld
+    # resolves @rpath dylibs via @loader_path. Install all of them into
+    # libexec and symlink the binary into bin.
     libexec.install "Baguette" => "baguette"
     libexec.install "Baguette_Baguette.bundle"
+    libexec.install Dir["libswiftCompatibility*.dylib"]
     bin.install_symlink libexec/"baguette"
   end
 

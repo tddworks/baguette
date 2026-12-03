@@ -28,6 +28,9 @@ jobs:
       - name: Changelog release scripts
         run: scripts/test-changelog-release.sh
 
+      - name: Release packaging script
+        run: scripts/test-package-release.sh
+
       - name: Setup Swift
         uses: SwiftyLab/setup-swift@latest
         with:
