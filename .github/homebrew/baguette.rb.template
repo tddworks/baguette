@@ -54,7 +54,7 @@ class Baguette < Formula
     # libexec and symlink the binary into bin.
     libexec.install "Baguette" => "baguette"
     libexec.install "Baguette_Baguette.bundle"
-    libexec.install Dir["libswiftCompatibility*.dylib"]
+    libexec.install Dir["*.dylib"]
     bin.install_symlink libexec/"baguette"
   end
 

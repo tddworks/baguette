@@ -1,6 +1,6 @@
 #!/bin/bash
 # Regression test for scripts/package-release.sh.
-# Builds a tiny arm64 Mach-O fixture that links @rpath/libswiftCompatibilitySpan.dylib
+# Builds a tiny arm64 Mach-O fixture that links @rpath/libbaguettePackagingCompat.dylib
 # via a build-host-only LC_RPATH, packages it, deletes the build-host directory,
 # unpacks the archive, and verifies the packaged binary executes cleanly via
 # @loader_path with no remaining build-host rpaths.
@@ -18,7 +18,7 @@ fail() { echo "  FAIL: $*" >&2; FAILURES=$((FAILURES + 1)); }
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-# Case 1: strong @rpath/libswiftCompatibilitySpan.dylib resolved from build-host LC_RPATH.
+# Case 1: strong @rpath/libbaguettePackagingCompat.dylib resolved from build-host LC_RPATH.
 echo "case: bundles @rpath dylib, strips build-host LC_RPATHs, and runs after build host dir is gone"
 BUILD_HOST_LIB="$TMP/ci-runner/swift-6.2/macosx"
 BUILD_DIR="$TMP/build"
@@ -37,12 +37,17 @@ int main(void) {
 }
 EOF
 
+# Fixture-only name: a real libswiftCompatibility*.dylib name would resolve to
+# the OS copy via /usr/lib/swift on macOS 26+ runners instead of the bundle.
+# The build-host entry is a symlink so the archive must carry the dereferenced
+# file.
 cc -dynamiclib "$TMP/compat.c" \
-  -install_name "@rpath/libswiftCompatibilitySpan.dylib" \
-  -o "$BUILD_HOST_LIB/libswiftCompatibilitySpan.dylib"
+  -install_name "@rpath/libbaguettePackagingCompat.dylib" \
+  -o "$BUILD_HOST_LIB/libbaguettePackagingCompat.1.dylib"
+ln -s libbaguettePackagingCompat.1.dylib "$BUILD_HOST_LIB/libbaguettePackagingCompat.dylib"
 
 cc "$TMP/main.c" \
-  -L"$BUILD_HOST_LIB" -lswiftCompatibilitySpan \
+  -L"$BUILD_HOST_LIB" -lbaguettePackagingCompat \
   -Wl,-rpath,/usr/lib/swift \
   -Wl,-rpath,@loader_path \
   -Wl,-rpath,"$BUILD_HOST_LIB" \
@@ -53,7 +58,7 @@ TARBALL="$TMP/release/baguette_v0.0.0_macOS_arm64.tar.gz"
 "$SCRIPT" "$BUILD_DIR" "$STAGING" "$TARBALL"
 
 # Delete the build-host toolchain directory so the extracted binary can only
-# succeed by loading @loader_path/libswiftCompatibilitySpan.dylib from the archive.
+# succeed by loading @loader_path/libbaguettePackagingCompat.dylib from the archive.
 rm -rf "$TMP/ci-runner"
 
 UNPACKED="$TMP/unpacked"
@@ -63,8 +68,8 @@ PACKAGED_DIR="$UNPACKED/baguette-v0.0.0-macOS-arm64"
 
 [ -f "$PACKAGED_DIR/Baguette" ] || fail "archive missing Baguette executable"
 [ -f "$PACKAGED_DIR/Baguette_Baguette.bundle/marker" ] || fail "archive missing resource bundle"
-[ -f "$PACKAGED_DIR/libswiftCompatibilitySpan.dylib" ] || fail "archive missing libswiftCompatibilitySpan.dylib"
-[ ! -L "$PACKAGED_DIR/libswiftCompatibilitySpan.dylib" ] || fail "bundled dylib should be a regular file, not a symlink"
+[ -f "$PACKAGED_DIR/libbaguettePackagingCompat.dylib" ] || fail "archive missing libbaguettePackagingCompat.dylib"
+[ ! -L "$PACKAGED_DIR/libbaguettePackagingCompat.dylib" ] || fail "bundled dylib should be a regular file, not a symlink"
 
 REMAINING_RPATHS=$(otool -l "$PACKAGED_DIR/Baguette" | awk '
   $1 == "cmd" && $2 == "LC_RPATH" { in_rpath = 1; next }
