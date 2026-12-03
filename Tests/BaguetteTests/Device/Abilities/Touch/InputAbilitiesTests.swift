@@ -127,7 +127,7 @@ struct InputAbilitiesTests {
         let hand = try screen.require(.hand)
 
         #expect(made.count == 1)
-        #expect((touch as AnyObject) === (hand as AnyObject))
+        #expect(touch as AnyObject === hand as AnyObject)
     }
 
     @Test func `should give a screen no hand when its touch is not one`() throws {
