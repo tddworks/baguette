@@ -18,7 +18,7 @@ struct CommandParsingTests {
         let names = cfg.subcommands.map { $0.configuration.commandName }
         #expect(Set(names) == [
             "list", "boot", "shutdown", "launch", "input", "stream",
-            "tap", "double-tap", "swipe", "pinch", "pan", "press",
+            "tap", "double-tap", "swipe", "pinch", "pan", "fingers", "press",
             "key", "type", "fill", "paste", "clipboard",
             "chrome", "screenshot", "record", "render-3d", "describe-ui", "logs", "serve",
             "orientation", "hinge", "shake", "status-bar", "location", "motion", "network",

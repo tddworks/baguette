@@ -49,6 +49,16 @@ struct GestureRegistryTests {
         #expect(g is Pan)
     }
 
+    @Test func `should read a fingers envelope by its wire type`() throws {
+        let g = try GestureRegistry.standard.parse([
+            "type": "fingers",
+            "from": [["x": 100, "y": 500], ["x": 200, "y": 500], ["x": 300, "y": 500]],
+            "to": [["x": 100, "y": 300], ["x": 200, "y": 300], ["x": 300, "y": 300]],
+            "width": 393, "height": 852
+        ])
+        #expect(g is Fingers)
+    }
+
     @Test func `should read touch1-down as a one-finger touch going down`() throws {
         let g = try GestureRegistry.standard.parse([
             "type": "touch1-down", "x": 0, "y": 0, "width": 1, "height": 1

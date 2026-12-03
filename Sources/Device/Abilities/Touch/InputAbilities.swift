@@ -30,9 +30,9 @@ public extension Device {
 }
 
 public extension Abilities {
-    /// One screen's input: its touch, and the buttons, keys, wheel and typing
-    /// its device has — a device with keys and no typing of its own types by
-    /// keystrokes. One it lacks is absent — asking for it is refused by name,
+    /// One screen's input: its touch — and its hand, when that touch is one —
+    /// and the buttons, keys, wheel and typing its device has. A device with
+    /// keys and no typing of its own types by keystrokes. One it lacks is absent — asking for it is refused by name,
     /// never answered by a role that pretends.
     static func input(
         of device: String, touch: any Touch,
@@ -41,6 +41,7 @@ public extension Abilities {
     ) -> Abilities {
         var abilities = Abilities(device: device)
         abilities.register(.touch) { touch }
+        if let hand = touch as? any Hand { abilities.register(.hand) { hand } }
         if let buttons { abilities.register(.buttons) { buttons } }
         if let key { abilities.register(.key) { key } }
         if let scroll { abilities.register(.scroll) { scroll } }
@@ -50,10 +51,12 @@ public extension Abilities {
 
     /// These abilities with their input made once and kept: a gesture session
     /// asks for a role per gesture, and a finger that went down on one
-    /// touch has to move and lift on that same one.
+    /// touch has to move and lift on that same one — and so do several
+    /// fingers, on a hand played by that touch.
     func resolvingInputOnce() -> Abilities {
         var abilities = self
         abilities.keep(.touch)
+        abilities.keep(.hand)
         abilities.keep(.buttons)
         abilities.keep(.key)
         abilities.keep(.scroll)

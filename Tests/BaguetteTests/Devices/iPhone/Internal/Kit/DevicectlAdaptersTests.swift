@@ -307,7 +307,7 @@ struct CoreDevicePhonesTests {
                           coreDeviceIdentifier: UUID()),
             devicectl: Devicectl(makeSubprocess: FakeDevicectl().make))
 
-        #expect(phone.abilities.names == ["screen", "touch", "accessibility", "pasteboard", "carPlay"])
+        #expect(phone.abilities.names == ["screen", "touch", "hand", "accessibility", "pasteboard", "carPlay"])
         #expect(throws: DeviceError.unable(ability: "power", device: "Test iPhone")) {
             try phone.require(.power)
         }

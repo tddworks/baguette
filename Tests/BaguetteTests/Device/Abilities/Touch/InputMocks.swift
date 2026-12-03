@@ -3,9 +3,10 @@ import Mockable
 @testable import BaguetteDevice
 
 /// One screen's input roles as mocks — and, forwarding each role to its
-/// mock, a whole simulator HID, for what wraps one.
-final class InputMocks: HID, @unchecked Sendable {
+/// mock, a whole simulator HID with its hand, for what wraps one.
+final class InputMocks: HID, Hand, @unchecked Sendable {
     let touch = MockTouch()
+    let hand = MockHand()
     /// The buttons this surface lays out; none unless a test gives some.
     var layout = ButtonLayout.none
     let key = MockKey()
@@ -28,6 +29,9 @@ final class InputMocks: HID, @unchecked Sendable {
     }
     func twoFingerPath(start1: Point, end1: Point, start2: Point, end2: Point, size: Size, duration: Double) -> Bool {
         touch.twoFingerPath(start1: start1, end1: end1, start2: start2, end2: end2, size: size, duration: duration)
+    }
+    func fingers(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
+        hand.fingers(from: from, to: to, size: size, duration: duration)
     }
     var buttons: ButtonLayout { layout }
     func key(_ key: KeyboardKey, modifiers: Set<KeyModifier>, duration: Double) -> Bool {

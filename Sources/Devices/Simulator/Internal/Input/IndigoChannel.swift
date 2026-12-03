@@ -55,6 +55,11 @@ enum IndigoMessage: Equatable, Sendable {
     case touch(
         CGPoint, identifier: UInt32, phase: IOHIDDigitizerDispatch.Phase,
         edge: IOHIDDigitizerDispatch.Edge, target: UInt32)
+    /// Several fingers of one digitizer touch — a finger child each, its own
+    /// identifier — wrapped and patched by `IOHIDDigitizerDispatch.send`.
+    /// Points normalised 0–1, in finger order.
+    case fingers(
+        [CGPoint], identifiers: [UInt32], phase: IOHIDDigitizerDispatch.Phase, target: UInt32)
 }
 
 /// What became of one `send`.

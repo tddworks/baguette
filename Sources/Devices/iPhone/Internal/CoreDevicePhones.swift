@@ -110,6 +110,7 @@ struct CoreDevicePhone: Device {
         }
         if let identifier = phone.coreDeviceIdentifier {
             abilities.register(.touch) { DigitizerTouch(digitizer: CoreDeviceDigitizer(identifier: identifier, hid: coreDevice.universalHID, tunnel: tunnel)) }
+            abilities.register(.hand, playedBy: .touch)
             // Its own accessibility service, over the tunnel.
             abilities.register(.accessibility) { RemoteAXAccessibility(identifier: identifier, tunnel: tunnel) }
         }

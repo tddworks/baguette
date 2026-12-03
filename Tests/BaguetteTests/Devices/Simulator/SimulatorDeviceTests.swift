@@ -55,11 +55,25 @@ struct SimulatorDeviceTests {
         #expect(made.count == 1)
     }
 
+    @Test func `should put several fingers down on the surface a finger goes down on`() throws {
+        let sim = simulator(state: .booted)
+        let made = HIDsMade()
+        given(sim).input().willProduce { made.count += 1; return InputMocks() }
+        let device = SimulatorDevice(sim)
+
+        let screen = try device.input()
+        let touch = try screen.require(.touch)
+        let hand = try screen.require(.hand)
+
+        #expect(made.count == 1)
+        #expect(touch as AnyObject === hand as AnyObject)
+    }
+
     @Test func `should register every simulator role as an ability`() {
         let device = SimulatorDevice(simulator())
 
         #expect(device.abilities.names == [
-            "power", "screen", "touch", "buttons", "key", "scroll", "type", "displays", "hinge", "carPlay",
+            "power", "screen", "touch", "hand", "buttons", "key", "scroll", "type", "displays", "hinge", "carPlay",
             "accessibility", "logs", "orientation", "statusBar", "interface", "location",
             "motion", "network", "inputSurface", "camera", "pasteboard", "apps", "notify", "defaults", "photos", "shake",
             "watchPairing",

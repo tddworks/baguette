@@ -54,6 +54,10 @@ Devices  ◆                                  EVERY DEVICE — one list from eve
     └── input() → Abilities  ◇           ITS SCREEN'S INPUT — the roles below, each made once, so a
         │                                   finger lifts where it went down. `ok` = sent, not landed
         ├── Touch  ◆                        tap · swipe · touch1 · touch2 · twoFingerPath, in device points
+        ├── Hand  ◆                         SEVERAL FINGERS AT ONCE — fingers(from:to:size:duration:); IOKit's
+        │                                   hand transducer. Played by the touch (register(.hand, playedBy:
+        │                                   .touch)), so both are one object; a screen without one refuses
+        │                                   `fingers` by name ([touches](features/touches/design.md#several-fingers))
         ├── buttons → ButtonLayout  ◇       ITS BUTTONS — button(named:); each a Button ◆ (name ·
         │                                   placement ◇ body | remote | toolbar · press(holding:
         │                                   Hold ◇)) that presses itself: the simulator's HIDButton ·
@@ -62,11 +66,12 @@ Devices  ◆                                  EVERY DEVICE — one list from eve
         ├── Key  ◆                          the keyboard — key(_:modifiers:duration:)
         ├── Scroll  ◆                       the wheel — scroll(deltaX:deltaY:)
         └── Gesture  ◇ (GestureRegistry)    an act of ONE of them, named by the wire `type`: Tap · Swipe ·
-                                            Touch1 · Touch2 · Pinch · Pan → Touch; Press → ButtonLayout;
+                                            Touch1 · Touch2 · Pinch · Pan → Touch; Fingers → Hand;
+                                            Press → ButtonLayout;
                                             Keystroke · TypeText → Key; WheelEvent → Scroll.
                                             parse(dict); execute(on:) its role, refused by name without it
         sources (one per device family):    SimulatorDevices (the tree below) · CompanionDevices ·
-                                            CoreDevicePhones (screen, touch, accessibility, pasteboard, carPlay —
+                                            CoreDevicePhones (screen, touch, hand, accessibility, pasteboard, carPlay —
                                             Apple's CarPlay Simulator or the native receiver as the car) ·
                                             AndroidDevices (listed through adb; no abilities yet) ·
                                             MacDisplays (screen, touch, scroll, key, type; only when asked for)
@@ -100,7 +105,7 @@ Simulators  ◆                               THE SIMULATOR FAMILY — a device 
     │                                       message 0 on target 0xC8), over one IndigoConnection ◆; a
     │                                       visionOS simulator registers it for buttons and nothing to
     │                                       touch, turn or type into ([vision-pro](features/vision-pro/design.md))
-    ├── input → HID  ◆                      ONE INDIGO SURFACE playing Touch · Key · Scroll and laying
+    ├── input → HID  ◆                      ONE INDIGO SURFACE playing Touch · Hand · Key · Scroll and laying
     │   │                                   out the device's buttons; the four abilities share one per
     │   │                                   screen, so keys and presses ride the services gestures warmed
     │   ├── Fill  ◇                         make one named text field hold this text → FillOutcome ◇;
@@ -161,7 +166,7 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 |---|---|---|
 | `boot` · `shutdown` | `simulator.boot()` · `shutdown()` | `boot` then heals if Device Hub attached |
 | `heal` | `InputSurface.heal(on:)` | restarts backboardd; running apps die |
-| `tap` · `swipe` · `pinch` · `pan` · `press` · `type` · `key` | `gesture.execute(on: device.require(G.ability))` | one process per gesture; refused by name on a device without the role |
+| `tap` · `swipe` · `pinch` · `pan` · `fingers` · `press` · `type` · `key` | `gesture.execute(on: device.require(G.ability))` | one process per gesture; refused by name on a device without the role |
 | `fill` | `Fill.execute(accessibility:pasteboard:input:)` | also on `baguette input`; the App only projects the `FillOutcome` |
 | `input` (stdin) · the stream WebSocket | `GestureDispatcher` → the plane's input `Abilities` | many gestures; `--expected-screen` → `displays.phone.input(expected:)` |
 | the Duo's 3D page | `sim.litPanelInput()` | the socket outlives a fold |
@@ -251,6 +256,7 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | a Mac display's feed hands on complete pictures only, at most 4096 pixels on the long side; an unchanged one repeats the last | `MacScreen` · `DisplayCaptureSize` |
 | a Mac frame fits a display only of its screen's shape, within 2%; a display shows with no frame until one is picked | `MacFrame.fits` · `MacDisplayLooks` |
 | a pointer move still waiting is replaced by a newer move of its kind (a hover by a hover, a drag by a drag); anything else keeps its order and is never dropped, nor jumped by a move | `PendingGestures` (a stream socket posts moves, `GestureQueues` drains them) |
+| only a screen that can put several fingers down takes `fingers` (`Hand`, the `hand` ability) — a simulator's phone or iPad, a foldable's lit panel, a phone on a tunnel; a Mac display, an Android emulator and CarPlay refuse it by name. A touch that is also a hand registers it playing that touch, never a second object | each family's `Abilities` (`register(.hand, playedBy: .touch)`) · `Abilities.input` |
 | only a device with a pointer of its own takes a hover (`Pointer`, the `pointer` ability) — a Mac display; it streams without its pointer, and a page draws the pointer and sends hovers for any device that can `pointer`, no other check | each family's `Abilities` · `ScreenCaptureKitFeed` · the page's `mountPointer` |
 | a shared display is the viewer's shape — its points × the room, drawn at 2×, the long side ≤ 4096 px — made again in a new shape when the viewer turns, under the same id; main gives the previous main back, before it goes | `SharedScreenShape` · `ScreenShares` |
 | the Mac's pointer shape is read only by a process whose run loop runs, while anyone views a Mac display; each shape is known by an id that follows from its image, fetched once | `PointerShapes` · `PointerShape` |
@@ -309,8 +315,8 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | a branch on a device's kind above Infrastructure | a family registers what it can do; nobody else asks what it is |
 | a ViewModel, or rules in the page's JS | the page is a dumb sender; `KeyboardKey.from(wireCode:)` resolves keys in Swift |
 | a second input hierarchy for tests | `IndigoHIDInput` is the simulator's only adapter; tests mock the role they test (`MockTouch`, `MockKey`, …) |
-| a role that answers `false` for what its device can't do | the device doesn't register it; a phone on a cable has `Touch` only |
-| one protocol for every input role (an 8-method `Input`) | `Touch`, `Key`, `Scroll`, and a `ButtonLayout` of buttons; a simulator's `HID` is those together |
+| a role that answers `false` for what its device can't do | the device doesn't register it; a car's screen has `Touch` and no `Hand` |
+| one protocol for every input role (an 8-method `Input`) | `Touch`, `Hand`, `Key`, `Scroll`, and a `ButtonLayout` of buttons; a simulator's `HID` is touch, key and scroll together, and its surface is a `Hand` too |
 | a role that presses buttons by name, or a closed enum of every device's buttons | a device lays out its own `Button`s, and each presses itself |
 
 ## 5 · The contexts
@@ -333,7 +339,7 @@ and `Sources/Server/`. `Tests/BaguetteTests/` mirrors `Sources/`
 | **Device** (core) | *which devices are there, and what can each do?* | ◆ `Devices` → `Device` · ◇ `Abilities` `DeviceKind` `DeviceState` |
 | **Simulator** | *what is a simulator made of?* | ◆ `Simulators` → `Simulator` → `Displays` · `InputSurface` · `SimulatorInjection` |
 | **Screen** | *which framebuffer is this plane, which panel is it?* | ◆ `Screen` · ◇ `DisplayBinding` `ConnectedScreens` `IntegratedPanel` |
-| **Input** (core) | *how does a gesture reach the device?* | ◆ `Touch` · `Button` · `Key` · `Scroll` · `DeviceKeys` · ◇ `Gesture` `ButtonLayout` `Placement` `Hold` `Press` |
+| **Input** (core) | *how does a gesture reach the device?* | ◆ `Touch` · `Hand` · `Button` · `Key` · `Scroll` · `DeviceKeys` · ◇ `Gesture` `ButtonLayout` `Placement` `Hold` `Press` |
 | **Hinge** | *how far open is the fold?* | ◆ `Hinge` · `HingeMotor` · ◇ `HingeAngle` `HingeCommand` |
 | **Orientation** | *which way is it turned?* | ◆ `Orientation` |
 | **Accessibility** | *what is on screen?* | ◆ `Accessibility` · ◇ `AXNode` `AXScreen` |

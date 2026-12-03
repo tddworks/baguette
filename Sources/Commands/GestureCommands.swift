@@ -339,6 +339,50 @@ struct PanCommand: ParsableCommand {
     }
 }
 
+// MARK: - fingers
+
+struct FingersCommand: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "fingers",
+        abstract: "One to five fingers at once, each from --from to --to (a three-finger swipe, a four-finger spread)"
+    )
+
+    @OptionGroup var options: DeviceOption
+    @Option(help: "Where a finger lands, as x,y in device points; once per finger.")
+    var from: [String] = []
+    @Option(help: "Where that finger lifts, as x,y; once per finger, in the same order.")
+    var to: [String] = []
+    @Option var width: Double
+    @Option var height: Double
+    @Option var duration: Double = 0.5
+
+    /// The fingers given — the gesture's own rules decide how many may land
+    /// and that each start has its end. Refused for a point that isn't x,y.
+    func gesture() throws -> Fingers {
+        let envelope: [String: Any] = [
+            "from": try from.map(Self.point), "to": try to.map(Self.point),
+            "width": width, "height": height, "duration": duration,
+        ]
+        do { return try Fingers.parse(envelope) } catch let error as GestureError {
+            throw ArgumentRefusal(error.message)
+        }
+    }
+
+    private static func point(_ raw: String) throws -> [String: Double] {
+        let parts = raw.split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces)) }
+        guard parts.count == 2, let x = parts[0], let y = parts[1] else {
+            throw ArgumentRefusal("Not a point: \(raw) (expected x,y)")
+        }
+        return ["x": x, "y": y]
+    }
+
+    func run() throws {
+        let gesture = try orExitNow { try gesture() }
+        let sim = try resolve(udid: options.udid, deviceSet: options.deviceSet)
+        try runOrExit(gesture.execute(on: try sim.roleOrExit(for: gesture)), action: "fingers")
+    }
+}
+
 // MARK: - press
 
 struct PressCommand: ParsableCommand {

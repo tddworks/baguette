@@ -25,6 +25,26 @@ struct AbilitiesTests {
         #expect(found as AnyObject === location)
     }
 
+    @Test func `should play a role by another's when that one plays it too`() throws {
+        let surface = InputMocks()
+        var table = Abilities(device: "iPhone 17")
+        table.register(.touch) { surface as any Touch }
+        table.register(.hand, playedBy: .touch)
+
+        #expect(try table.require(.hand) as AnyObject === surface)
+        #expect(table.names == ["touch", "hand"])
+    }
+
+    @Test func `should refuse a role by name when the one it is played by does not play it`() {
+        var table = Abilities(device: "CarPlay")
+        table.register(.touch) { MockTouch() as any Touch }
+        table.register(.hand, playedBy: .touch)
+
+        #expect(throws: DeviceError.unable(ability: "hand", device: "CarPlay")) {
+            try table.require(.hand)
+        }
+    }
+
     @Test func `should build a fresh role each time an ability is asked for`() throws {
         var table = Abilities(device: "iPhone 17 Pro")
         table.register(.location) { MockLocation() }

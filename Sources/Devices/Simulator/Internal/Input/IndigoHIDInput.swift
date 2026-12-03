@@ -16,7 +16,7 @@ import Foundation
 /// One instance per simulator. Warm-up runs lazily on first dispatch
 /// (creates pointer + mouse services) and stays warm for the instance's
 /// lifetime; deinit releases the services.
-final class IndigoHIDInput: HID, @unchecked Sendable {
+final class IndigoHIDInput: HID, Hand, @unchecked Sendable {
     private let udid: String
     private let host: any DeviceHost
     /// Digitizer routing target for this input surface. Phone defaults
@@ -124,6 +124,39 @@ final class IndigoHIDInput: HID, @unchecked Sendable {
         return stroke(
             from: normalise(start, in: size), to: normalise(end, in: size),
             steps: steps, stepMs: max(8, stepMs), dwellMs: 0, edge: .none)
+    }
+
+    /// Several fingers as one digitizer touch, each with its own identity from
+    /// down to up, paced as a swipe is: no finger strides over ten points between
+    /// moves, and moves come no faster than every 8 ms. A move that isn't delivered
+    /// stops the movement; the fingers still lift where they reached.
+    func fingers(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
+        guard !from.isEmpty, from.count == to.count, ensureWarm() else { return false }
+        let total = duration > 0 ? duration : 0.25
+        let steps = zip(from, to).map { FingerPace.moves(from: $0, to: $1, duration: total) }.max() ?? 1
+        let stepUs = UInt32(max(8, Int((total * 1000) / Double(steps + 2)))) * 1000
+        let ids = from.map { _ in nextTouchIdentifier() }
+        let start = from.map { normalise($0, in: size) }, end = to.map { normalise($0, in: size) }
+        func at(_ t: Double) -> [CGPoint] {
+            zip(start, end).map { CGPoint(x: $0.x + ($1.x - $0.x) * t, y: $0.y + ($1.y - $0.y) * t) }
+        }
+        func send(_ points: [CGPoint], _ phase: IOHIDDigitizerDispatch.Phase) -> Bool {
+            guard screenGuard?.allows(phase == .up ? .up : .move) != false else { return false }
+            return channel.send(.fingers(points, identifiers: ids, phase: phase, target: touchTarget)) == .delivered
+        }
+        var ok = send(start, .down)
+        var reached = start
+        if ok {
+            for i in 1...steps {
+                wait(stepUs)
+                reached = at(Double(i) / Double(steps))
+                ok = send(reached, .move)
+                if !ok { break }
+            }
+        }
+        wait(stepUs)
+        let lifted = send(reached, .up)
+        return ok && lifted
     }
 
     func touch1(

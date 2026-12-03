@@ -69,6 +69,18 @@ struct LitPanelInputTests {
         verify(cover.key).key(.any, modifiers: .any, duration: .any).called(1)
     }
 
+    @Test func `should send several fingers to the unfolded panel when the device is unfolded`() {
+        let (input, cover, unfolded, hinge) = make()
+        given(unfolded.hand).fingers(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
+        given(cover.hand).fingers(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
+        hinge.lit = .secondary
+
+        #expect(input.fingers(from: [point, point, point], to: [point, point, point], size: size, duration: 0.3))
+
+        verify(unfolded.hand).fingers(from: .any, to: .any, size: .any, duration: .any).called(1)
+        verify(cover.hand).fingers(from: .any, to: .any, size: .any, duration: .any).called(0)
+    }
+
     @Test func `should send swipes, buttons, scrolls and two-finger paths to the unfolded panel when the device is unfolded`() throws {
         let (input, cover, unfolded, hinge) = make()
         hinge.lit = .secondary

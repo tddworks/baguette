@@ -42,6 +42,11 @@ final class SimulatorKitIndigoChannel: IndigoChannel, @unchecked Sendable {
                 point: point, identifier: identifier, phase: phase, edge: edge, target: target, on: client)
             return sent ? .delivered : .undelivered
         }
+        if case .fingers(let points, let identifiers, let phase, let target) = message {
+            let sent = IOHIDDigitizerDispatch.send(
+                points: points, identifiers: identifiers, phase: phase, target: target, on: client)
+            return sent ? .delivered : .undelivered
+        }
         guard let functions else { return .unavailable }
         guard let built = Self.build(message, with: functions) else { return .unavailable }
         guard let raw = built else { return .unbuilt }
@@ -80,7 +85,7 @@ final class SimulatorKitIndigoChannel: IndigoChannel, @unchecked Sendable {
                     }
                 }
             }
-        case .touch: return nil
+        case .touch, .fingers: return nil
         }
     }
 }
