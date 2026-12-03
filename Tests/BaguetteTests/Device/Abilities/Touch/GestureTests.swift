@@ -388,6 +388,18 @@ struct FingersTests {
         }
     }
 
+    @Test func `should refuse fingers when where they land is not a list of points`() {
+        #expect(throws: GestureError.invalidValue("from", expected: "a list of {x, y}")) {
+            try Fingers.parse(["from": "170,650", "to": wire(to), "width": 393, "height": 852])
+        }
+    }
+
+    @Test func `should refuse fingers when they are given nowhere to land`() {
+        #expect(throws: GestureError.missingField("from")) {
+            try Fingers.parse(["to": wire(to), "width": 393, "height": 852])
+        }
+    }
+
     @Test func `should refuse fingers when a point is not a point`() {
         #expect(throws: GestureError.self) {
             try Fingers.parse(["from": [["x": 1]], "to": [["x": 1, "y": 2]], "width": 393, "height": 852])

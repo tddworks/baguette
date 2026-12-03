@@ -99,7 +99,7 @@ enum IOHIDDigitizerDispatch {
 
     // MARK: - core
 
-    /// Build, patch, and dispatch one digitizer event. Returns
+    /// Build, patch, and dispatch one finger's digitizer event. Returns
     /// `false` if any step fails — symbol resolution, IOHIDEvent
     /// construction, wrapper rejection, or message build.
     static func send(
@@ -108,26 +108,10 @@ enum IOHIDDigitizerDispatch {
         target: UInt32 = IndigoHIDTouchTarget.phone,
         on client: AnyObject
     ) -> Bool {
-        guard ensureSymbols() else { return false }
-        guard
-            let parent = makeDigitizerEvent(
-                point: point,
-                identifier: identifier,
-                phase: phase)
-        else { return false }
-        // `parent` is a CF-typed object (IOHIDEventRef bridged
-        // through Unmanaged.takeRetainedValue); ARC handles its
-        // lifetime here once `withExtendedLifetime` keeps it alive
-        // long enough for the wrapper call to copy out the data.
-        let raw: UnsafeMutableRawPointer? = withExtendedLifetime(parent) {
-            wrapTrackpad(event: parent)
-        }
-        guard let raw else { return false }
-        patch(message: raw, edge: edge, target: target)
-        return IndigoHIDMessage.send(raw, to: client)
+        send(DigitizerEvent(point: point, identifier: identifier, phase: phase), edge: edge, target: target, on: client)
     }
 
-    /// Several fingers as one digitizer touch: a parent at their middle with a
+    /// Several fingers as one digitizer touch: a hand at their middle with a
     /// finger child each (index and identifier its own). The wrapper writes a
     /// record per event, 0xa0 apart; every record is patched.
     static func send(
@@ -135,103 +119,18 @@ enum IOHIDDigitizerDispatch {
         target: UInt32 = IndigoHIDTouchTarget.phone,
         on client: AnyObject
     ) -> Bool {
-        guard ensureSymbols(), !points.isEmpty, points.count == identifiers.count,
-            let parent = makeDigitizerEvent(points: points, identifiers: identifiers, phase: phase)
-        else { return false }
-        let raw: UnsafeMutableRawPointer? = withExtendedLifetime(parent) { wrapTrackpad(event: parent) }
-        guard let raw else { return false }
-        patch(message: raw, edge: .none, target: target, records: points.count + 1)
+        guard let event = DigitizerEvent(points: points, identifiers: identifiers, phase: phase) else { return false }
+        return send(event, edge: .none, target: target, on: client)
+    }
+
+    /// The event made and wrapped by the system, its records patched, sent.
+    private static func send(_ event: DigitizerEvent, edge: Edge, target: UInt32, on client: AnyObject) -> Bool {
+        guard let raw = IOHIDDigitizerEvents.wrapped(event) else { return false }
+        patch(message: raw, edge: edge, target: target, records: event.records)
         return IndigoHIDMessage.send(raw, to: client)
     }
 
-    // MARK: - private — IOHIDEvent construction
-
-    /// A parent at the fingers' middle — a hand when there are several — and
-    /// a finger child per point, in order.
-    private static func makeDigitizerEvent(
-        points: [CGPoint], identifiers: [UInt32], phase: Phase
-    ) -> CFTypeRef? {
-        guard let createParent = createDigitizerFn, let createFinger = createFingerFn, let appendFn = appendEventFn
-        else { return nil }
-        let now = mach_absolute_time()
-        let middle = CGPoint(
-            x: points.map(\.x).reduce(0, +) / CGFloat(points.count),
-            y: points.map(\.y).reduce(0, +) / CGFloat(points.count))
-        guard
-            let parent = createParent(
-                nil, now, Transducer.holding(fingers: points.count).rawValue, 0, identifiers[0], phase.eventMask, 0,
-                middle.x, middle.y, 0, 0, 0, phase.range, phase.touch, 0
-            )?.takeRetainedValue()
-        else { return nil }
-        for (index, point) in points.enumerated() {
-            guard
-                let finger = createFinger(
-                    nil, now, UInt32(index), identifiers[index], phase.eventMask,
-                    point.x, point.y, 0, 0, 0, phase.range, phase.touch, 0
-                )?.takeRetainedValue()
-            else { return nil }
-            appendFn(parent, finger, 0)
-        }
-        return parent
-    }
-
-    /// Build a digitizer parent event with a finger child appended.
-    /// Real iOS touches always arrive as parent + child IOHIDEvent
-    /// pairs, never as bare finger events; without the parent the
-    /// trackpad wrapper produces a 192-byte stub iOS ignores.
-    private static func makeDigitizerEvent(
-        point: CGPoint,
-        identifier: UInt32,
-        phase: Phase
-    ) -> CFTypeRef? {
-        guard let createParent = createDigitizerFn,
-            let createFinger = createFingerFn,
-            let appendFn = appendEventFn
-        else { return nil }
-
-        let mask = phase.eventMask
-        let range = phase.range
-        let touch = phase.touch
-        let pressure = phase.touch ? 0.0 : 0.0  // pressure non-zero
-        // crashed earlier;
-        // 0.0 stays safe.
-        let now = mach_absolute_time()
-        let transducerFinger = Transducer.finger.rawValue
-
-        guard
-            let parentUM = createParent(
-                nil, now, transducerFinger,
-                0, identifier, mask, 0,
-                point.x, point.y, 0.0,
-                pressure, 0.0,
-                range, touch, 0
-            )
-        else { return nil }
-        let parent = parentUM.takeRetainedValue()
-
-        guard
-            let fingerUM = createFinger(
-                nil, now,
-                0, identifier, mask,
-                point.x, point.y, 0.0,
-                pressure, 0.0,
-                range, touch, 0
-            )
-        else { return parent }
-        let finger = fingerUM.takeRetainedValue()
-        appendFn(parent, finger, 0)
-        return parent
-    }
-
-    /// Run the digitizer event through `IndigoHIDMessageForTrackpadEventFromHIDEventRef`.
-    /// The wrapper accepts digitizer-typed events (unlike the
-    /// pointer/scroll variants) and produces a 384-byte two-record
-    /// message at the correct layout.
-    private static func wrapTrackpad(event: CFTypeRef) -> UnsafeMutableRawPointer? {
-        guard let wrapFn = trackpadWrapFn else { return nil }
-        let raw = Unmanaged.passUnretained(event as AnyObject).toOpaque()
-        return onMainThread { wrapFn(raw) }
-    }
+    // MARK: - message patch
 
     /// Patch the byte slots the trackpad wrapper leaves
     /// uninitialised. Both target records must be set for iOS to
@@ -254,66 +153,5 @@ enum IOHIDDigitizerDispatch {
             msg.storeBytes(of: edgePresent, toByteOffset: 0x3a + at, as: UInt8.self)
             msg.storeBytes(of: edgeBit, toByteOffset: 0x3b + at, as: UInt8.self)
         }
-    }
-
-    // MARK: - private — symbol resolution
-
-    /// `IOHIDEventCreateDigitizerEvent(allocator, ts, transducer,
-    ///   index, identifier, eventMask, buttonMask, x, y, z,
-    ///   tipPressure, barrelPressure, range, touch, options)`.
-    /// 9 ints in x0..x7+stack, 5 doubles in d0..d4.
-    typealias CreateDigitizerFn =
-        @convention(c) (
-            CFAllocator?, UInt64, UInt32,
-            UInt32, UInt32, UInt32, UInt32,
-            Double, Double, Double, Double, Double,
-            Bool, Bool, UInt32
-        ) -> Unmanaged<CFTypeRef>?
-
-    /// `IOHIDEventCreateDigitizerFingerEvent(allocator, ts, index,
-    ///   identifier, eventMask, x, y, z, tipPressure, twist,
-    ///   range, touch, options)`. 8 ints + 5 doubles.
-    typealias CreateFingerFn =
-        @convention(c) (
-            CFAllocator?, UInt64,
-            UInt32, UInt32, UInt32,
-            Double, Double, Double, Double, Double,
-            Bool, Bool, UInt32
-        ) -> Unmanaged<CFTypeRef>?
-
-    typealias AppendEventFn = @convention(c) (CFTypeRef, CFTypeRef, UInt32) -> Void
-    typealias TrackpadWrapFn = @convention(c) (UnsafeRawPointer) -> UnsafeMutableRawPointer?
-
-    // `nonisolated(unsafe)` because these are write-once function
-    // pointers cached on first dispatch; the cost of a real lock
-    // is unnecessary churn for an effectively-immutable resource.
-    nonisolated(unsafe) private static var createDigitizerFn: CreateDigitizerFn?
-    nonisolated(unsafe) private static var createFingerFn: CreateFingerFn?
-    nonisolated(unsafe) private static var appendEventFn: AppendEventFn?
-    nonisolated(unsafe) private static var trackpadWrapFn: TrackpadWrapFn?
-    nonisolated(unsafe) private static var symbolsResolved = false
-
-    /// Lazy one-time resolve of the four C symbols. IOKit symbols
-    /// (event creation + append) live in the dyld shared cache —
-    /// `RTLD_DEFAULT` is enough. The trackpad wrapper requires
-    /// `dlopen`-ing SimulatorKit explicitly.
-    private static func ensureSymbols() -> Bool {
-        if symbolsResolved { return true }
-        let dev = CoreSimulators.developerDir()
-        guard let kitPath = SimulatorKitFramework.path(developerDir: dev),
-            let kit = dlopen(kitPath, RTLD_NOW)
-        else { return false }
-        let dyld = UnsafeMutableRawPointer(bitPattern: -2)
-        guard let pCreateDig = dlsym(dyld, "IOHIDEventCreateDigitizerEvent"),
-            let pCreateFin = dlsym(dyld, "IOHIDEventCreateDigitizerFingerEvent"),
-            let pAppend = dlsym(dyld, "IOHIDEventAppendEvent"),
-            let pWrap = dlsym(kit, "IndigoHIDMessageForTrackpadEventFromHIDEventRef")
-        else { return false }
-        createDigitizerFn = unsafeBitCast(pCreateDig, to: CreateDigitizerFn.self)
-        createFingerFn = unsafeBitCast(pCreateFin, to: CreateFingerFn.self)
-        appendEventFn = unsafeBitCast(pAppend, to: AppendEventFn.self)
-        trackpadWrapFn = unsafeBitCast(pWrap, to: TrackpadWrapFn.self)
-        symbolsResolved = true
-        return true
     }
 }

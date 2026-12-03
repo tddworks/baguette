@@ -182,7 +182,14 @@ role that answers `false` for what its device can't do is one that pretends.
      ▼
   IndigoChannel .fingers → Internal/System/SimulatorKitIndigoChannel
                          → IOHIDDigitizerDispatch.send(points:)
+                             ├ DigitizerEvent            the shape: transducer, parent at the
+                             │                           middle, a finger each (pure, tested)
+                             └ Internal/System/IOHIDDigitizerEvents
+                                                         the IOKit + wrapper calls, nothing decided
 ```
+
+A tap's one finger takes the same path — a `DigitizerEvent` of one finger
+under a Finger parent — so one builder makes every digitizer touch.
 
 Adding a family later — a Mac trackpad, an Android emulator — is one
 `register(.hand)` and its adapter; `Fingers`, `Hand` and the families above
