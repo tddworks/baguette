@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+---
+
+## [0.5.7] - 2026-12-03
+
 ### Added
 
 - `baguette fingers` and a `fingers` gesture: one to five fingers at once, so a simulator, foldable or iPhone can take an app's three-finger swipe or four-finger spread; a device without a hand refuses it by name. → [docs](docs/features/touches/README.md#several-fingers)
@@ -26,8 +30,6 @@ For releases prior to this changelog, see the
 
 ### Changed
 * fix(apple-tv): observe TVOut screen as unrotated for accessibility by @EYHN in https://github.com/tddworks/baguette/pull/187
-
-
 
 ---
 
@@ -117,7 +119,8 @@ For releases prior to this changelog, see the
 
 [0.4](docs/changelog/0.4.md) · [0.3](docs/changelog/0.3.md) · [0.2](docs/changelog/0.2.md) · [0.1](docs/changelog/0.1.md)
 
-[Unreleased]: https://github.com/tddworks/baguette/compare/v0.5.6...HEAD
+[Unreleased]: https://github.com/tddworks/baguette/compare/v0.5.7...HEAD
+[0.5.7]: https://github.com/tddworks/baguette/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/tddworks/baguette/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/tddworks/baguette/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/tddworks/baguette/compare/v0.5.3...v0.5.4
