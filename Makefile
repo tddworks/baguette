@@ -25,8 +25,12 @@ check-coverage:
 test-changelog:
 	scripts/test-changelog-release.sh
 
+# Release packaging script: @rpath Swift compatibility dylibs + LC_RPATH stripping
+test-package-release:
+	scripts/test-package-release.sh
+
 clean:
 	swift package clean 2>/dev/null || true
 	rm -f Baguette
 
-.PHONY: Baguette clean test-release test-web docs check-docs check-coverage test-changelog
+.PHONY: Baguette clean test-release test-web docs check-docs check-coverage test-changelog test-package-release
