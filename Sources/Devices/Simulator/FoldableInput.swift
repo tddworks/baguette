@@ -7,8 +7,8 @@ import Foundation
 /// reaches backboardd but on a touchscreen service, which SpringBoard
 /// ignores; Device Hub's own `mainScreenButtons` service is what it
 /// listens to, and the keys it sends are the ones below.
-struct FoldableInput: HID {
-    let touches: any HID
+struct FoldableInput: HID, Hand {
+    let touches: any HID & Hand
     let keys: any DeviceKeys
 
     /// The device's buttons: its body's and sleep/wake pressed as Device Hub
@@ -66,8 +66,8 @@ struct FoldableInput: HID {
             start1: start1, end1: end1, start2: start2, end2: end2, size: size, duration: duration)
     }
 
-    func fingerPath(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
-        touches.fingerPath(from: from, to: to, size: size, duration: duration)
+    func fingers(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
+        touches.fingers(from: from, to: to, size: size, duration: duration)
     }
 }
 

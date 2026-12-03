@@ -54,6 +54,7 @@ struct SimulatorDevice: Device {
             // Indigo services a gesture warmed, never a second client of its own.
             let hid = Once { sim.input() }
             abilities.register(.touch) { hid.value }
+            abilities.register(.hand, playedBy: .touch)
             abilities.register(.buttons) { hid.value.buttons }
             abilities.register(.key) { hid.value }
             abilities.register(.scroll) { hid.value }

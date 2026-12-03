@@ -96,7 +96,7 @@ One-shot: both fingers move by `(dx, dy)` points. For apps that ignore one-finge
 {"type":"fingers","from":[{"x":170,"y":650},{"x":220,"y":640},{"x":270,"y":650}],"to":[{"x":170,"y":420},{"x":220,"y":410},{"x":270,"y":420}],"width":440,"height":956,"duration":0.4}
 ```
 
-One-shot: one to five fingers down at `from`, moved together to `to` (one point each, in order), lifted there; `duration` defaults to `0.5`. The gestures an app reads by how many fingers are down: a three-finger swipe, a four-finger spread or pinch. On an iOS simulator it is one digitizer touch with a finger per point, each its own identity from down to up, paced as a swipe. Real iPhones and foldables take it too; a screen that can't put more than two fingers down answers `{"ok":false}`.
+One-shot: one to five fingers down at `from`, moved together to `to` (one point each, in order), lifted there; `duration` defaults to `0.5`. The gestures an app reads by how many fingers are down: a three-finger swipe, a four-finger spread or pinch. On an iOS simulator it is one digitizer touch with a finger per point, each its own identity from down to up, paced as a swipe. Real iPhones and foldables take it too. A device without a hand — a Mac display, an Android emulator, CarPlay — refuses it by name: `{"ok":false,"error":"<device> can't do hand"}`. → [touches](features/touches/README.md#several-fingers)
 
 ### `hover`
 

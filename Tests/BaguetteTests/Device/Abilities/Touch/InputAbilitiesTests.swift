@@ -91,8 +91,49 @@ struct InputAbilitiesTests {
         let some = InputMocks()
         some.layout = ButtonLayout([button("power", .body)])
 
-        #expect(Abilities.input(of: "CarPlay", all: none).names == ["touch", "key", "scroll", "type"])
-        #expect(Abilities.input(of: "iPhone 17", all: some).names == ["touch", "buttons", "key", "scroll", "type"])
+        #expect(Abilities.input(of: "CarPlay", all: none).names == ["touch", "hand", "key", "scroll", "type"])
+        #expect(Abilities.input(of: "iPhone 17", all: some).names == ["touch", "hand", "buttons", "key", "scroll", "type"])
+    }
+
+    // MARK: - a hand: several fingers at once
+
+    @Test func `should refuse several fingers by name on a screen with no hand`() {
+        let dispatcher = GestureDispatcher(input: .input(of: "CarPlay", touch: MockTouch()))
+
+        let ack = dispatcher.dispatch(line: #"{"type":"fingers","from":[{"x":1,"y":2},{"x":3,"y":2},{"x":5,"y":2}],"to":[{"x":1,"y":9},{"x":3,"y":9},{"x":5,"y":9}],"width":10,"height":20}"#)
+
+        #expect(ack == #"{"ok":false,"error":"CarPlay can't do hand"}"#)
+    }
+
+    @Test func `should put several fingers down on a screen whose touch is also a hand`() {
+        let input = InputMocks()
+        given(input.hand).fingers(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
+        let dispatcher = GestureDispatcher(input: input.abilities)
+
+        let ack = dispatcher.dispatch(line: #"{"type":"fingers","from":[{"x":1,"y":2},{"x":3,"y":2},{"x":5,"y":2}],"to":[{"x":1,"y":9},{"x":3,"y":9},{"x":5,"y":9}],"width":10,"height":20}"#)
+
+        #expect(ack == #"{"ok":true}"#)
+        verify(input.hand).fingers(from: .any, to: .any, size: .any, duration: .any).called(1)
+    }
+
+    @Test func `should keep a screen's hand on its touch, so fingers lift where they went down`() throws {
+        let made = Counter()
+        var table = Abilities(device: "iPhone 17")
+        table.register(.touch) { made.increment(); return InputMocks() as any Touch }
+        table.register(.hand, playedBy: .touch)
+
+        let screen = table.resolvingInputOnce()
+        let touch = try screen.require(.touch)
+        let hand = try screen.require(.hand)
+
+        #expect(made.count == 1)
+        #expect((touch as AnyObject) === (hand as AnyObject))
+    }
+
+    @Test func `should give a screen no hand when its touch is not one`() throws {
+        let devices = routeDevices(name: "Mac") { $0.register(.touch) { MockTouch() as any Touch } }
+
+        #expect(try devices.device("U").input().names == ["touch"])
     }
 
     @Test func `should land a wheel event on the device's scroll`() {

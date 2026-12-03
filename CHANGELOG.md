@@ -12,7 +12,7 @@ For releases prior to this changelog, see the
 
 ### Added
 
-- A `fingers` gesture: one to five fingers at once, each from where it lands to where it lifts, so a simulator can take an app's three-finger swipe or four-finger spread. On an iOS simulator it is one digitizer touch with a finger child per finger. → [docs](docs/wire.md#fingers)
+- `baguette fingers` and a `fingers` gesture: one to five fingers at once, so a simulator, foldable or iPhone can take an app's three-finger swipe or four-finger spread; a device without a hand refuses it by name. → [docs](docs/features/touches/README.md#several-fingers)
 
 ### Fixed
 

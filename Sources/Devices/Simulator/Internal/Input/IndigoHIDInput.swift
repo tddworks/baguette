@@ -16,7 +16,7 @@ import Foundation
 /// One instance per simulator. Warm-up runs lazily on first dispatch
 /// (creates pointer + mouse services) and stays warm for the instance's
 /// lifetime; deinit releases the services.
-final class IndigoHIDInput: HID, @unchecked Sendable {
+final class IndigoHIDInput: HID, Hand, @unchecked Sendable {
     private let udid: String
     private let host: any DeviceHost
     /// Digitizer routing target for this input surface. Phone defaults
@@ -130,7 +130,7 @@ final class IndigoHIDInput: HID, @unchecked Sendable {
     /// down to up, paced as a swipe is: no finger strides over ten points between
     /// moves, and moves come no faster than every 8 ms. A move that isn't delivered
     /// stops the movement; the fingers still lift where they reached.
-    func fingerPath(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
+    func fingers(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
         guard !from.isEmpty, from.count == to.count, ensureWarm() else { return false }
         let total = duration > 0 ? duration : 0.25
         let steps = zip(from, to).map { FingerPace.moves(from: $0, to: $1, duration: total) }.max() ?? 1

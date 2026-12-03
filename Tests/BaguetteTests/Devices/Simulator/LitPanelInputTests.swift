@@ -71,14 +71,14 @@ struct LitPanelInputTests {
 
     @Test func `should send several fingers to the unfolded panel when the device is unfolded`() {
         let (input, cover, unfolded, hinge) = make()
-        given(unfolded.touch).fingerPath(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
-        given(cover.touch).fingerPath(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
+        given(unfolded.hand).fingers(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
+        given(cover.hand).fingers(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
         hinge.lit = .secondary
 
-        #expect(input.fingerPath(from: [point, point, point], to: [point, point, point], size: size, duration: 0.3))
+        #expect(input.fingers(from: [point, point, point], to: [point, point, point], size: size, duration: 0.3))
 
-        verify(unfolded.touch).fingerPath(from: .any, to: .any, size: .any, duration: .any).called(1)
-        verify(cover.touch).fingerPath(from: .any, to: .any, size: .any, duration: .any).called(0)
+        verify(unfolded.hand).fingers(from: .any, to: .any, size: .any, duration: .any).called(1)
+        verify(cover.hand).fingers(from: .any, to: .any, size: .any, duration: .any).called(0)
     }
 
     @Test func `should send swipes, buttons, scrolls and two-finger paths to the unfolded panel when the device is unfolded`() throws {

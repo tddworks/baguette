@@ -102,7 +102,7 @@ struct DigitizerInputTests {
     @Test func `should move several fingers along their own paths together`() {
         let (input, digitizer) = makeInput()
 
-        #expect(input.fingerPath(
+        #expect(input.fingers(
             from: [Point(x: 100, y: 400), Point(x: 200, y: 400), Point(x: 300, y: 400)],
             to: [Point(x: 100, y: 200), Point(x: 200, y: 200), Point(x: 300, y: 200)],
             size: size, duration: 0.2))

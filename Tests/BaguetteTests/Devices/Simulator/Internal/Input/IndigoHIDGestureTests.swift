@@ -245,7 +245,7 @@ struct IndigoHIDGestureTests {
     @Test func `should move several fingers as one touch, each keeping its own identity from down to up`() {
         let (input, log) = Rig.make()
 
-        #expect(input.fingerPath(
+        #expect(input.fingers(
             from: [Point(x: 100, y: 400), Point(x: 200, y: 400), Point(x: 300, y: 400)],
             to: [Point(x: 100, y: 384), Point(x: 200, y: 384), Point(x: 300, y: 384)],
             size: screen, duration: 0.008))
@@ -265,7 +265,7 @@ struct IndigoHIDGestureTests {
         let (input, log) = Rig.make()
         let three = [Point(x: 0, y: 0), Point(x: 100, y: 0), Point(x: 200, y: 0)]
 
-        _ = input.fingerPath(from: three, to: three, size: screen, duration: 0)
+        _ = input.fingers(from: three, to: three, size: screen, duration: 0)
         _ = input.tap(at: Point(x: 0, y: 0), size: screen, duration: 0.05, edge: nil)
 
         #expect(log.steps.last == touch(0, 0, .up, id: 4))
@@ -277,7 +277,7 @@ struct IndigoHIDGestureTests {
         let a = [Point(x: 0, y: 0), Point(x: 100, y: 0), Point(x: 200, y: 0)]
         let b = [Point(x: 0, y: 200), Point(x: 100, y: 200), Point(x: 200, y: 200)]
 
-        #expect(!input.fingerPath(from: a, to: b, size: screen, duration: 0.25))
+        #expect(!input.fingers(from: a, to: b, size: screen, duration: 0.25))
         if case .message(.fingers(_, _, let phase, _)) = log.steps.last { #expect(phase == .up) } else { Issue.record("no lift") }
     }
 

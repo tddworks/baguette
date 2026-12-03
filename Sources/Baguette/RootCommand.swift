@@ -21,6 +21,7 @@ struct Baguette: AsyncParsableCommand {
             SwipeCommand.self,
             PinchCommand.self,
             PanCommand.self,
+            FingersCommand.self,
             PressCommand.self,
             KeyCommand.self,
             TypeCommand.self,

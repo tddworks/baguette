@@ -10,7 +10,7 @@ import Foundation
 /// the hinge can move from outside (Device Hub, `baguette hinge`)
 /// mid-drag, and an `up` sent to the other panel would leave the first
 /// one holding a contact nobody releases.
-public final class LitPanelInput: HID, @unchecked Sendable {
+public final class LitPanelInput: HID, Hand, @unchecked Sendable {
     private let cover: any HID
     private let unfolded: any HID
     private let hinge: any Hinge
@@ -82,7 +82,9 @@ public final class LitPanelInput: HID, @unchecked Sendable {
             start1: start1, end1: end1, start2: start2, end2: end2, size: size, duration: duration)
     }
 
-    public func fingerPath(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
-        lit.fingerPath(from: from, to: to, size: size, duration: duration)
+    /// Several fingers on the lit panel's hand; a panel without one refuses them.
+    public func fingers(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
+        guard let hand = lit as? any Hand else { return false }
+        return hand.fingers(from: from, to: to, size: size, duration: duration)
     }
 }

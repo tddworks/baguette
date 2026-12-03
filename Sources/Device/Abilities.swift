@@ -23,7 +23,14 @@ public struct Ability<Role>: Sendable {
 /// that is the only place deciding what the family can do.
 public struct Abilities: Sendable {
     private let device: String
-    private var entries: [(name: String, make: @Sendable () -> Any)] = []
+    private var entries: [(name: String, role: Role)] = []
+
+    /// How an entry's role is had: made by its own factory, or played by the
+    /// role another ability names.
+    private enum Role {
+        case made(@Sendable () -> Any)
+        case playedBy(String)
+    }
 
     /// - Parameter device: the device's name, so a refusal can say whose it is.
     public init(device: String) {
@@ -34,21 +41,40 @@ public struct Abilities: Sendable {
     /// `require`, so a role that is a fresh handle per call stays one.
     /// Registering an ability again replaces it in place.
     public mutating func register<Role>(_ ability: Ability<Role>, _ make: @escaping @Sendable () -> Role) {
-        let entry = (name: ability.name, make: { make() as Any } as @Sendable () -> Any)
-        if let index = entries.firstIndex(where: { $0.name == ability.name }) {
-            entries[index] = entry
+        put(ability.name, .made { make() as Any })
+    }
+
+    /// Register `ability` as played by the role `source` names — a touch that
+    /// is also a hand — so both are one object, whichever is asked first.
+    /// Asking for it is refused by name when that role doesn't play it.
+    public mutating func register<Role, Source>(_ ability: Ability<Role>, playedBy source: Ability<Source>) {
+        put(ability.name, .playedBy(source.name))
+    }
+
+    private mutating func put(_ name: String, _ role: Role) {
+        if let index = entries.firstIndex(where: { $0.name == name }) {
+            entries[index] = (name, role)
         } else {
-            entries.append(entry)
+            entries.append((name, role))
         }
     }
 
     /// The role registered for `ability`, or a refusal naming the ability
     /// and the device.
-    public func require<Role>(_ ability: Ability<Role>) throws -> Role {
-        guard let entry = entries.first(where: { $0.name == ability.name }),
-              let role = entry.make() as? Role
+    public func require<R>(_ ability: Ability<R>) throws -> R {
+        guard let role = make(ability.name) as? R
         else { throw DeviceError.unable(ability: ability.name, device: device) }
         return role
+    }
+
+    private func make(_ name: String) -> Any? {
+        switch entries.first(where: { $0.name == name })?.role {
+        case .made(let make): make()
+        case .playedBy(let source): entries.first(where: { $0.name == source }).flatMap {
+            if case .made(let make) = $0.role { make() } else { nil }
+        }
+        case nil: nil
+        }
     }
 
     /// A refusal naming what this device can't do.

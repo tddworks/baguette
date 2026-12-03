@@ -2,7 +2,8 @@ import Foundation
 
 /// Several fingers at once — up to a hand's five — each from where it lands to where it
 /// lifts, moving together over `duration` seconds. A three-finger swipe, a four-finger
-/// spread: the gestures an app reads by how many fingers are down.
+/// spread: the gestures an app reads by how many fingers are down. A hand
+/// plays it; a device without one refuses it by name.
 public struct Fingers: Gesture, Equatable {
     public static let wireType = "fingers"
     /// A hand's fingers.
@@ -42,10 +43,10 @@ public struct Fingers: Gesture, Equatable {
         }
     }
 
-    public static var ability: Ability<any Touch> { .touch }
+    public static var ability: Ability<any Hand> { .hand }
 
-    public func execute(on touch: any Touch) -> Bool {
-        touch.fingerPath(from: from, to: to, size: size, duration: duration)
+    public func execute(on hand: any Hand) -> Bool {
+        hand.fingers(from: from, to: to, size: size, duration: duration)
     }
 
     public init(from: [Point], to: [Point], size: Size, duration: Double) {

@@ -12,8 +12,10 @@ struct GestureCommandsRunTests {
     private let point = ["--width", "390", "--height", "844"]
 
     /// A device whose fingers, buttons and keys all land — or none do.
-    private func screen(lands: Bool = true, tree: AXNode? = nil) -> any Devices {
+    private func screen(lands: Bool = true, tree: AXNode? = nil, hand: Bool = true) -> any Devices {
         let touch = MockTouch()
+        let fingers = MockHand()
+        given(fingers).fingers(from: .any, to: .any, size: .any, duration: .any).willReturn(lands)
         given(touch).tap(at: .any, size: .any, duration: .any, edge: .any).willReturn(lands)
         given(touch).swipe(from: .any, to: .any, size: .any, duration: .any).willReturn(lands)
         given(touch).touch1(phase: .any, at: .any, size: .any, edge: .any).willReturn(lands)
@@ -29,6 +31,7 @@ struct GestureCommandsRunTests {
         given(accessibility).press(.any).willReturn(lands)
         return routeDevices {
             $0.register(.touch) { touch }
+            if hand { $0.register(.hand) { fingers } }
             $0.register(.buttons) { buttons }
             $0.register(.key) { key }
             $0.register(.typing) { KeystrokeTyping(key: key) }
@@ -154,6 +157,25 @@ struct GestureCommandsRunTests {
             on: screen())
 
         #expect(ran.said == [#"{"ok":true,"action":"pan"}"#])
+    }
+
+    @Test func `should answer ok when several fingers land`() async throws {
+        let ran = try await run(
+            try FingersCommand.parse(["--udid", "U", "--from", "1,2", "--from", "3,2", "--from", "5,2",
+                                      "--to", "1,9", "--to", "3,9", "--to", "5,9"] + point),
+            on: screen())
+
+        #expect(ran.said == [#"{"ok":true,"action":"fingers"}"#])
+    }
+
+    @Test func `should exit 1 naming the hand on a device without one`() async throws {
+        let ran = try await run(
+            try FingersCommand.parse(["--udid", "U", "--from", "1,2", "--from", "3,2",
+                                      "--to", "1,9", "--to", "3,9"] + point),
+            on: screen(hand: false))
+
+        #expect(ran.exit == 1)
+        #expect(ran.told == ["iPhone 17 can't do hand"])
     }
 
     // MARK: - press, key, type

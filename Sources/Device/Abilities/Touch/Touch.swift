@@ -21,13 +21,4 @@ public protocol Touch: Sendable {
         start2: Point, end2: Point,
         size: Size, duration: Double
     ) -> Bool
-
-    /// Several fingers at once, each from its start to its end, moving together —
-    /// three or four, as an app's multi-finger swipe reads them. A screen that
-    /// can't put more than two fingers down answers `false`.
-    func fingerPath(from: [Point], to: [Point], size: Size, duration: Double) -> Bool
-}
-
-extension Touch {
-    public func fingerPath(from: [Point], to: [Point], size: Size, duration: Double) -> Bool { false }
 }

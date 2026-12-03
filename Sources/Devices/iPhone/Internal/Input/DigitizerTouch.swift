@@ -5,7 +5,7 @@ import Foundation
 /// becomes the reports a finger makes — down, moves, up — in fractions of
 /// the screen. Buttons, keys and scroll are other HID services a digitizer
 /// doesn't send, so a device with only this has only `Touch`.
-struct DigitizerTouch: Touch {
+struct DigitizerTouch: Touch, Hand {
     private let digitizer: any Digitizer
     private let pause: @Sendable (Double) -> Void
 
@@ -29,7 +29,7 @@ struct DigitizerTouch: Touch {
         drag([(start1, end1), (start2, end2)], size: size, duration: duration)
     }
 
-    func fingerPath(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
+    func fingers(from: [Point], to: [Point], size: Size, duration: Double) -> Bool {
         guard !from.isEmpty, from.count == to.count else { return false }
         return drag(Array(zip(from, to)), size: size, duration: duration)
     }

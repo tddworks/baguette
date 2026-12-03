@@ -31,6 +31,17 @@ import Foundation
 /// iOS 26.4 / Xcode 26: tap → app launches, swipe-to-home →
 /// returns to home, slow drag with dwell → app switcher cards.
 enum IOHIDDigitizerDispatch {
+    /// What a digitizer parent event is, in IOKit's
+    /// `IOHIDDigitizerTransducerType`: a finger, or a hand holding several.
+    enum Transducer: UInt32 {
+        case finger = 2  // kIOHIDDigitizerTransducerTypeFinger
+        case hand = 3  // kIOHIDDigitizerTransducerTypeHand
+
+        /// A lone finger stands for itself, as every tap has; several are a
+        /// hand's, as IOKit reports a multi-finger touch.
+        static func holding(fingers: Int) -> Transducer { fingers > 1 ? .hand : .finger }
+    }
+
     /// Screen-edge bitmask written at byte 0x3b/0xdb of the Indigo
     /// message. Empirically derived by sweeping `edge=0..4` through
     /// `IndigoHIDMessageForMouseNSEvent`'s 7-arg shape and diffing
@@ -135,7 +146,8 @@ enum IOHIDDigitizerDispatch {
 
     // MARK: - private — IOHIDEvent construction
 
-    /// A parent at the fingers' middle, a finger child per point, in order.
+    /// A parent at the fingers' middle — a hand when there are several — and
+    /// a finger child per point, in order.
     private static func makeDigitizerEvent(
         points: [CGPoint], identifiers: [UInt32], phase: Phase
     ) -> CFTypeRef? {
@@ -147,7 +159,7 @@ enum IOHIDDigitizerDispatch {
             y: points.map(\.y).reduce(0, +) / CGFloat(points.count))
         guard
             let parent = createParent(
-                nil, now, 2, 0, identifiers[0], phase.eventMask, 0,
+                nil, now, Transducer.holding(fingers: points.count).rawValue, 0, identifiers[0], phase.eventMask, 0,
                 middle.x, middle.y, 0, 0, 0, phase.range, phase.touch, 0
             )?.takeRetainedValue()
         else { return nil }
@@ -184,7 +196,7 @@ enum IOHIDDigitizerDispatch {
         // crashed earlier;
         // 0.0 stays safe.
         let now = mach_absolute_time()
-        let transducerFinger: UInt32 = 2  // kIOHIDDigitizerTransducerTypeFinger
+        let transducerFinger = Transducer.finger.rawValue
 
         guard
             let parentUM = createParent(

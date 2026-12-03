@@ -395,11 +395,11 @@ struct FingersTests {
     }
 
     @Test func `should move every finger from where it starts to where it ends`() {
-        let input = InputMocks()
-        given(input.touch).fingerPath(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
+        let hand = MockHand()
+        given(hand).fingers(from: .any, to: .any, size: .any, duration: .any).willReturn(true)
 
-        _ = Fingers(from: from, to: to, size: size, duration: 0.4).execute(on: input)
+        #expect(Fingers(from: from, to: to, size: size, duration: 0.4).execute(on: hand))
 
-        verify(input.touch).fingerPath(from: .value(from), to: .value(to), size: .value(size), duration: .value(0.4)).called(1)
+        verify(hand).fingers(from: .value(from), to: .value(to), size: .value(size), duration: .value(0.4)).called(1)
     }
 }

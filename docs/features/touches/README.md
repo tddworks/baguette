@@ -1,5 +1,5 @@
 ---
-description: Tap, swipe and stream single-finger touches on a simulator, including the home-indicator and top-edge system gestures (home, app switcher, lock screen, Notification Center). Use when a flow needs coordinate input or an edge swipe.
+description: Tap, swipe, stream one finger or put up to five down at once on a simulator, and drive the edge system gestures (home, app switcher, lock screen, Notification Center). Use for coordinate input, multi-finger gestures or edge swipes.
 ---
 
 # Touches & edge gestures
@@ -26,6 +26,23 @@ preview live); a drag from the top 7 % streams with `edge: top` (iOS pulls the
 lock-screen cover sheet from a top-left origin or Notification Center from a
 top-right origin). Both follow your actual drag speed — no canned playback on
 release.
+
+## Several fingers
+
+Three-finger swipes, four-finger spreads: the gestures an app reads by how many
+fingers are down. One to five fingers land at `--from`, move together to `--to`
+(one each, in the same order) and lift there.
+
+```bash
+baguette fingers --udid <UDID> --from 300,350 --from 300,420 --from 300,490 \
+                 --to 80,350 --to 80,420 --to 80,490 --width 402 --height 874 --duration 0.3
+```
+
+That one is iOS's three-finger swipe left — undo, in a text field. Simulators,
+foldables and phones on a tunnel take it; a Mac display, an Android emulator and
+CarPlay refuse it by name (`… can't do hand`). The envelope is
+[`fingers`](../../wire.md#fingers); how it becomes one digitizer touch is in
+[design.md](design.md#several-fingers).
 
 ## System gestures
 
@@ -90,7 +107,7 @@ fresh on `touch1-down`, reused through `touch1-up`.
   `app-switcher` is rotation-agnostic.
 - **Pinch needs two fingers.** Single-finger streaming (`touch1-*`) routes
   correctly but `UIPinchGestureRecognizer` treats it as an interactive pan;
-  prefer `touch2-*` for pinch / multi-finger.
+  prefer `touch2-*` for a pinch, `fingers` for three or more.
 - **The phone by default.** To touch a CarPlay / external display, pass
   `baguette input --display carplay` — see [carplay](../carplay/README.md).
 - **Xcode 27:** once Device Hub attaches, taps can report ok and never land

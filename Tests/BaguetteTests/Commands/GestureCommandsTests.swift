@@ -119,6 +119,34 @@ struct GestureCommandsTests {
             size: Size(width: 390, height: 844), duration: 0.5))
     }
 
+    @Test func `should put each finger down where from says and lift it where to says`() throws {
+        let cmd = try FingersCommand.parse([
+            "--udid", "U", "--from", "170,650", "--from", "220,640", "--from", "270,650",
+            "--to", "170,420", "--to", "220,410", "--to", "270,420", "--width", "390", "--height", "844",
+        ])
+
+        #expect(try cmd.gesture() == Fingers(
+            from: [Point(x: 170, y: 650), Point(x: 220, y: 640), Point(x: 270, y: 650)],
+            to: [Point(x: 170, y: 420), Point(x: 220, y: 410), Point(x: 270, y: 420)],
+            size: Size(width: 390, height: 844), duration: 0.5))
+    }
+
+    @Test func `should refuse fingers when a point is not x,y`() throws {
+        let cmd = try FingersCommand.parse([
+            "--udid", "U", "--from", "170", "--to", "170,420", "--width", "390", "--height", "844",
+        ])
+
+        #expect(throws: ArgumentRefusal("Not a point: 170 (expected x,y)")) { try cmd.gesture() }
+    }
+
+    @Test func `should refuse fingers in the gesture's own words when a start has no end`() throws {
+        let cmd = try FingersCommand.parse([
+            "--udid", "U", "--from", "1,1", "--from", "2,2", "--to", "1,1", "--width", "390", "--height", "844",
+        ])
+
+        #expect(throws: ArgumentRefusal("invalid to: expected as many points as from")) { try cmd.gesture() }
+    }
+
     // MARK: - press
 
     @Test func `should press the button named, held for the duration given`() throws {

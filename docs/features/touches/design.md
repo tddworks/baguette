@@ -1,5 +1,5 @@
 ---
-description: How baguette's taps, swipes and edge gestures become a real digitizer touch on iOS 26 — the IOHIDEvent recipe, the trackpad wrapper, the byte slots it patches, and how each was found.
+description: How baguette's taps, swipes, edge gestures and several-finger touches become a real digitizer touch on iOS 26 — the IOHIDEvent recipe, the trackpad wrapper, the byte slots it patches, the Hand role, and how each was found.
 ---
 
 # Touches — design
@@ -21,6 +21,9 @@ byte slots the SimulatorKit wrapper leaves uninitialised.
   `pull-down-to-lock-screen` / `pull-down-to-notification-center` shortcuts.
 - From there `IOHIDDigitizerDispatch.send(...)` builds + patches + dispatches a
   single touch event through `SimDeviceLegacyHIDClient`.
+- `baguette fingers` and the `fingers` envelope → `Hand.fingers(from:to:size:duration:)`
+  → `IndigoHIDInput` → `IOHIDDigitizerDispatch.send(points:...)`, one message
+  per phase for every finger ([Several fingers](#several-fingers)).
 - Not on this path: hardware buttons, and the `app-switcher` button, which
   rides the home-button event source — two `IndigoHIDMessageForButton` presses
   ~150 ms apart (see [buttons/design.md](../buttons/design.md)).
@@ -58,7 +61,8 @@ simulator's HID processor in early probes.
 
 ### 2. Wrap in a digitizer-parent event
 
-`IOHIDEventCreateDigitizerEvent` (transducer = Finger) → append the
+`IOHIDEventCreateDigitizerEvent` (transducer = Finger for one finger;
+several are held by a Hand — see [Several fingers](#several-fingers)) → append the
 finger as a child via `IOHIDEventAppendEvent`. Real iOS touches
 arrive as parent + child IOHIDEvent pairs; a bare finger event
 makes the SimulatorKit wrapper produce a 192-byte stub iOS ignores.
@@ -145,6 +149,99 @@ A tap is `down → hold → up` at the same point. A swipe is
 and reused until `up`, so iOS sees one continuous touch across the
 chain.
 
+## Several fingers
+
+`fingers` puts one to five fingers down at once — a three-finger swipe, a
+four-finger spread — the gestures an app reads by how many fingers are down.
+It has a role of its own, `Hand`, because not every screen can do it, and a
+role that answers `false` for what its device can't do is one that pretends.
+
+### Where it sits
+
+```
+  wire {"type":"fingers", from:[…], to:[…]}  ·  baguette fingers --from x,y … --to x,y …
+                 │
+                 ▼
+  Fingers (Gesture) ── parse: 1–5 points, as many `to` as `from`
+     ability: .hand
+     execute(on: any Hand)
+                 │
+                 ▼
+  @Mockable protocol Hand            fingers(from:to:size:duration:)
+     registered where several fingers can land, played by the screen's touch:
+     abilities.register(.hand, playedBy: .touch)  — one object, so the fingers
+     lift on the surface they went down on (resolvingInputOnce keeps both)
+                 │
+     ┌───────────┼──────────────────┬──────────────────────┐
+     ▼           ▼                  ▼                      ▼
+  IndigoHIDInput  FoldableInput /   DigitizerTouch         Mac · Android · CarPlay
+  (simulator)     LitPanelInput     (phone on a tunnel)    no hand: Touch unchanged,
+  pacing, a       forward to the    drag(pairs) through    `fingers` refused by name
+  finger id each  lit panel         the phone's digitizer  ("<device> can't do hand")
+     │
+     ▼
+  IndigoChannel .fingers → Internal/System/SimulatorKitIndigoChannel
+                         → IOHIDDigitizerDispatch.send(points:)
+```
+
+Adding a family later — a Mac trackpad, an Android emulator — is one
+`register(.hand)` and its adapter; `Fingers`, `Hand` and the families above
+don't change. A Mac display has no touch screen: its `MacInput` already reads
+two fingers as a trackpad scroll, and several would become trackpad gesture
+events (swipe, magnify) — positions turn into motion there. CGEvent has no
+public way to post those, so a probe comes first.
+
+### The message
+
+One digitizer touch: a **Hand** parent at the fingers' middle, a **Finger**
+child per finger, each with its own index and identifier from down to up.
+
+```
+   IOHIDEvent  Digitizer   transducer = Hand (3)       at the fingers' middle
+   ├── Finger  index 0  identifier id₀  (x₀,y₀)        transducer = Finger (2)
+   ├── Finger  index 1  identifier id₁  (x₁,y₁)
+   └── Finger  index n  identifier idₙ  (xₙ,yₙ)
+                         │  IndigoHIDMessageForTrackpadEventFromHIDEventRef
+                         ▼
+   ┌── record 0 ──┬── record 1 ──┬── … ──┬── record n+1 ──┐   0xa0 bytes each
+   │ 0x3a / 0x3b  │ +0xa0        │       │ +0xa0·(n+1)    │   every record patched:
+   │ 0x6c target  │ same slots   │       │ same slots     │   target, edge none
+   └──────────────┴──────────────┴───────┴────────────────┘
+
+   down → moves (no finger strides over 10 pt, ≥ 8 ms apart) → up where they reached
+   a move not delivered stops the movement; the fingers still lift
+```
+
+The wrapper writes a record per event — the parent and one per finger — 0xa0
+bytes apart, each with the slots of [step 4](#4-patch-four-byte-slots) at the
+same offsets within it; one finger is the two-record case. A lone finger keeps
+a Finger parent, as every tap always has (`IOHIDDigitizerDispatch.Transducer`).
+
+**Verified** 2026-12-03 on an iPhone 17 Pro simulator, iOS 27.2 / Xcode 27.2:
+in Safari's address bar, typed text, then three fingers swiped left from
+x = 300 to x = 80 → iOS showed its **Undo** banner and took the typing back —
+it read three fingers, not one.
+
+### Why a hand — how others model several fingers
+
+Everyone models it the same way: a list of pointers, each one finger with its
+own identity and path. The capability is declared, never a call that fails.
+
+| Layer | Model | Multi-finger is… | Capability expressed as |
+|---|---|---|---|
+| Apple IOKit HID (what baguette sends) | `IOHIDDigitizerTransducerType`: Stylus 0 · Puck 1 · Finger 2 · Hand 3 | a Hand parent event with a Finger child per contact | the digitizer's transducer |
+| WebKit `HIDEventGenerator` (Apple's own test harness for iOS touch) | `IOHIDEventCreateDigitizerEvent(…Hand…)` + `…FingerEvent` per finger | `touchDown:touchCount:`, `moveToPoints:touchCount:duration:` | — |
+| UIKit (what apps see) | `UITouch` per finger, `UIEvent.allTouches` | `numberOfTouchesRequired` (swipe), `min/maxNumberOfTouches` (pan) | — |
+| XCUITest | `XCSynthesizedEventRecord` holding several `XCPointerEventPath`s | one path per finger, played together | `tap(withNumberOfTaps:numberOfTouches:)` |
+| W3C WebDriver Actions (Appium) | several `pointer` input sources (type `touch`), each with an id | actions synchronised per tick | `navigator.maxTouchPoints` |
+| Android | `MotionEvent` pointer ids; `performMultiPointerGesture(PointerCoords[]…)` | one coordinate list per pointer | `FEATURE_TOUCHSCREEN_MULTITOUCH_DISTINCT` / `…_JAZZHAND` (5+) |
+
+So the role takes IOKit's word, at the layer baguette sends: a hand is what
+holds the fingers. The wire takes the pointer-path model in its simplest form —
+a straight `from → to` per finger, as `swipe` is to `touch1-*`. Five is a
+hand's count, not a digitizer's (an iPad reports up to eleven); if a screen's
+capacity ever matters, it belongs on its `Hand`, as `maxTouchPoints` does.
+
 ## Edge gestures
 
 `IOHIDDigitizerDispatch.Edge` flips the matching edge bit on every
@@ -230,4 +327,6 @@ production path — taps / swipes / touches go through
   through the right `Indigo*Service` warm-up.
 - **Single-finger pinch.** Single-finger streaming (`touch1-*`) routes
   correctly but `UIPinchGestureRecognizer` treats it as an interactive
-  pan; prefer `touch2-*` for pinch / multi-finger.
+  pan; prefer `touch2-*` for a pinch, `fingers` for three or more.
+- **`fingers` is one-shot.** There is no streaming several-finger touch:
+  `touch2-*` streams two, `fingers` plays straight paths from start to end.
