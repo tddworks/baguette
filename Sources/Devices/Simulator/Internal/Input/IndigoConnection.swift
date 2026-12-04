@@ -55,6 +55,16 @@ final class IndigoConnection: @unchecked Sendable {
         return downSent == .delivered && upSent == .delivered
     }
 
+    /// The headset's head put at `pose`; `true` only when the simulator
+    /// confirmed it.
+    func place(_ pose: PalomaPose) -> Bool {
+        guard open() else { return false }
+        trace("[hid] pose \(pose.pose)")
+        let sent = channel.send(.pose(pose))
+        if sent != .delivered { log("[hid] pose — \(sent)") }
+        return sent == .delivered
+    }
+
     /// `key` under its modifiers, on `target`.
     func key(_ key: KeyboardKey, modifiers: Set<KeyModifier>, holding hold: Hold, on target: UInt32) -> Bool {
         guard open() else { return false }

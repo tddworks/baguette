@@ -47,6 +47,12 @@ final class SimulatorKitIndigoChannel: IndigoChannel, @unchecked Sendable {
                 points: points, identifiers: identifiers, phase: phase, target: target, on: client)
             return sent ? .delivered : .undelivered
         }
+        if case .pose(let pose) = message {
+            let bytes = pose.bytes(at: mach_absolute_time())
+            guard let raw = calloc(1, bytes.count) else { return .unbuilt }
+            raw.copyMemory(from: bytes, byteCount: bytes.count)
+            return IndigoHIDMessage.send(raw, to: client) ? .delivered : .undelivered
+        }
         guard let functions else { return .unavailable }
         guard let built = Self.build(message, with: functions) else { return .unavailable }
         guard let raw = built else { return .unbuilt }
@@ -85,7 +91,7 @@ final class SimulatorKitIndigoChannel: IndigoChannel, @unchecked Sendable {
                     }
                 }
             }
-        case .touch, .fingers: return nil
+        case .touch, .fingers, .pose: return nil
         }
     }
 }

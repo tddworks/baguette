@@ -101,3 +101,12 @@ test('should send a hover as where the pointer is, beside the screen size', () =
   assert.deepEqual(GestureEnvelope.hover({ x: 12.5, y: 40 }, { width: 603, height: 1311 }),
     { type: 'hover', x: 12.5, y: 40, width: 603, height: 1311 });
 });
+
+test('should describe a camera drag as the points moved beside the screen size', () => {
+  const envelope = GestureEnvelope.viewpoint('orbit', { dx: 12, dy: -3 }, { width: 1920, height: 1080 });
+  assert.deepEqual(envelope, { type: 'viewpoint', move: 'orbit', dx: 12, dy: -3, width: 1920, height: 1080 });
+});
+
+test('should describe a camera reset with no drag at all', () => {
+  assert.deepEqual(GestureEnvelope.viewpoint('reset'), { type: 'viewpoint', move: 'reset' });
+});

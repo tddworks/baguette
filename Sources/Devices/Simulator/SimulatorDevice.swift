@@ -38,8 +38,11 @@ struct SimulatorDevice: Device {
         if vision {
             // A Vision Pro answers gaze and pinch, not a finger: a touch on
             // 0x32 is ignored, and an iPhone's Home kills its backboardd.
-            // Only its Home, on the Digital Crown's target.
-            abilities.register(.buttons) { sim.visionProInput().buttons }
+            // Only its Home, on the Digital Crown's target, and Device Hub's
+            // camera, made once so both ride one connection.
+            let input = Once { sim.visionProInput() }
+            abilities.register(.buttons) { input.value.buttons }
+            abilities.register(.viewpoint) { input.value.viewpoint }
         } else if tv {
             // An Apple TV has nothing to touch: its remote's buttons and a
             // keyboard, made once so both ride one connection. Nothing that

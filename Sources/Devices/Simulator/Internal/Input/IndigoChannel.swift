@@ -60,6 +60,9 @@ enum IndigoMessage: Equatable, Sendable {
     /// Points normalised 0–1, in finger order.
     case fingers(
         [CGPoint], identifiers: [UInt32], phase: IOHIDDigitizerDispatch.Phase, target: UInt32)
+    /// A Vision Pro's head pose. SimulatorKit has no builder for it: the
+    /// channel stamps `PalomaPose.bytes(at:)` with the time and sends them.
+    case pose(PalomaPose)
 }
 
 /// What became of one `send`.

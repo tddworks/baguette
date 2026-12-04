@@ -102,9 +102,11 @@ Simulators  ◆                               THE SIMULATOR FAMILY — a device 
     │                                       buttons · key · type and nothing to touch
     │                                       ([apple-tv](features/apple-tv/design.md))
     ├── visionProInput → VisionProInput  ◇  A VISION PRO'S INPUT — its Home, a HeadsetButton ◇ (button
-    │                                       message 0 on target 0xC8), over one IndigoConnection ◆; a
-    │                                       visionOS simulator registers it for buttons and nothing to
-    │                                       touch, turn or type into ([vision-pro](features/vision-pro/design.md))
+    │   │                                   message 0 on target 0xC8), over one IndigoConnection ◆; a
+    │   │                                   visionOS simulator registers it for buttons · viewpoint and
+    │   │                                   nothing to touch, turn or type into ([vision-pro](features/vision-pro/design.md))
+    │   └── viewpoint → HeadsetViewpoint ◆  DEVICE HUB'S CAMERA — move(ViewpointMove ◇) · place(HeadPose ◇),
+    │                                       each a whole PalomaPose ◇ on target 300; one per device
     ├── input → HID  ◆                      ONE INDIGO SURFACE playing Touch · Hand · Key · Scroll and laying
     │   │                                   out the device's buttons; the four abilities share one per
     │   │                                   screen, so keys and presses ride the services gestures warmed
@@ -172,6 +174,7 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | the Duo's 3D page | `sim.litPanelInput()` | the socket outlives a fold |
 | `paste` · `clipboard …` | `Paste.execute(pasteboard:input:)` · `pasteboard` | the path around `type`'s US-ASCII limit |
 | `hinge --pose` · `--angle` | `HingeCommand.parse` → `hinge.fold(to:over:)` | exit 3 when unconfirmed (`PoseDelivery`) |
+| `viewpoint [--yaw --pitch --x --y --z]` | `viewpoint.place(HeadPose)` | absolute: each run is a new process; the `viewpoint` gesture moves on from the last pose |
 | `orientation <value>` | `orientation.set(_:) → PoseDelivery` | on a foldable, through the hinge motor |
 | `describe-ui [--x --y] [--short]` | `DescribeUI.read(from: accessibility)` | `--short` answers with the short answer, not the tree |
 | `screenshot` · `stream` · `record` | `StreamDisplayPlan.bind(to:)` → `Screen` | CarPlay fails closed, never the phone instead |
@@ -193,14 +196,18 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | an Indigo mouse message is built on the main thread — that call alone, never a whole gesture | `IndigoHIDInput` (`onMainThread`) |
 | an id that no source knows is a refusal naming the id | `Devices.require(_:of:)` |
 | one id names one device across every source; asking for an id two sources claim is a refusal, never a pick | `CombinedDevices` |
-| an ability that drives the running screen (screen, touch, buttons, key, scroll, displays, hinge, orientation, shake, accessibility) is refused while the device isn't ready; the key says whether it needs one | `Device.require` (the key: `Ability.needsReady`) |
+| an ability that drives the running screen (screen, touch, buttons, key, scroll, displays, hinge, orientation, shake, accessibility, viewpoint) is refused while the device isn't ready; the key says whether it needs one | `Device.require` (the key: `Ability.needsReady`) |
 | what a device family can do is decided once, where its device is built | each family's device (`CoreSimulator`, …) |
 | the list a client sees names each device's abilities, and the page shows only those | `Devices.listJSON` |
 | every coordinate is in device points, with the plane's `width` / `height` beside it; the adapter divides by size, the domain never normalizes | `Point` · `Size` · `IndigoHIDInput.sendMouse` |
 | a display's screen and input come from one binding, so a framebuffer never pairs with another plane's digitizer | `Display` · `DisplayBinding` |
 | a HID target is a registration, never computed from a screen id; an unregistered one kills backboardd. The phone plane uses its bound panel's `0x40000000 \| screenId`, else `0x32`; CarPlay its own `1`; an Apple TV its remote's `21` and its keyboard's `100` | `IndigoHIDTouchTarget` · `DisplayTouchTarget.resolve` · `SiriRemote` · `ExternalKeyboard` |
+| a headset is sent a whole head pose, never a change; the viewpoint remembers the last one the simulator confirmed (from the default view) and moves on from it, read-move-place under one lock | `HeadsetViewpoint` |
+| how far a drag across a headset's screen turns or moves its camera; every mode grabs the world | `ViewpointDrag` |
+| a head pose has no roll, and its pitch stays within ±89° | `HeadPose` |
+| a head pose's bytes: the Indigo header, target 300, position at `0x54`, rotation `x y z w` at `0x64` | `PalomaPose` |
 | an Apple TV is sent nothing an iPhone's input surface would: no touch, scroll or displays are registered for it | `SimulatorDevice.abilities` |
-| an Apple TV's profile with no chrome takes DeviceKit's `tv` bezel around its TVOut display | `DeviceProfile.parsing` |
+| an Apple TV's profile with no chrome takes DeviceKit's `tv` bezel around its TVOut display; a Vision Pro's (family 7) takes it around its own integrated display, DeviceKit having no headset bezel | `DeviceProfile.parsing` |
 | a page definition carries a remote only for a device that lays out remote buttons, in the remote's order | `SimulatorDefinition.Remote.of(_:)` |
 | a page definition states the device's screen in points (`screen.points`, from the model's profile, set per lookup); its bezel geometry is the art's pixels and never a size | `DeviceChromeAssets.screenPoints` · `LiveChromes.assets` |
 | a device's input is refused, naming touch, only when it has nothing to touch, press or key | `Device.input()` |
@@ -340,6 +347,7 @@ and `Sources/Server/`. `Tests/BaguetteTests/` mirrors `Sources/`
 | **Simulator** | *what is a simulator made of?* | ◆ `Simulators` → `Simulator` → `Displays` · `InputSurface` · `SimulatorInjection` |
 | **Screen** | *which framebuffer is this plane, which panel is it?* | ◆ `Screen` · ◇ `DisplayBinding` `ConnectedScreens` `IntegratedPanel` |
 | **Input** (core) | *how does a gesture reach the device?* | ◆ `Touch` · `Hand` · `Button` · `Key` · `Scroll` · `DeviceKeys` · ◇ `Gesture` `ButtonLayout` `Placement` `Hold` `Press` |
+| **Viewpoint** | *where does a headset's wearer stand and look?* | ◆ `Viewpoint` · ◇ `HeadPose` `ViewpointMove` `ViewpointDrag` |
 | **Hinge** | *how far open is the fold?* | ◆ `Hinge` · `HingeMotor` · ◇ `HingeAngle` `HingeCommand` |
 | **Orientation** | *which way is it turned?* | ◆ `Orientation` |
 | **Accessibility** | *what is on screen?* | ◆ `Accessibility` · ◇ `AXNode` `AXScreen` |

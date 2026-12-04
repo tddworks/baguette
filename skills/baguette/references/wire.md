@@ -125,6 +125,15 @@ Negative `deltaY` scrolls content up, as on macOS. Both deltas default to `0`.
 
 `button` names one of the device's own buttons. On an iPhone or iPad: `power`, `volume-up`, `volume-down`, `action`, and the toolbar's `home`, `lock`, `software-keyboard`, `app-switcher`, `swipe-to-app-switcher`, `swipe-to-home`, `pull-down-to-lock-screen`, `pull-down-to-notification-center`; on Apple Watch `digital-crown`, `side-button`, `left-side-button` with the same toolbar; on Android `power`, `volume-up`, `volume-down`, `home`, `back`, `app-switcher`, `lock`; on Apple TV its Siri Remote's `home`, `back`, `select`, `up`, `down`, `left`, `right`, `play-pause`. A button the device doesn't have is refused by name: `{"ok":false,"error":"<device> can't do <button>"}`. `duration` holds the button (`0` = short press). `software-keyboard` toggles the on-screen keyboard for a focused text field. See [buttons](https://github.com/tddworks/baguette/blob/main/docs/features/buttons/README.md).
 
+### `viewpoint`
+
+```json
+{"type":"viewpoint","move":"orbit","dx":40,"dy":-12,"width":2732,"height":2048}
+{"type":"viewpoint","move":"reset"}
+```
+
+A Vision Pro's camera, as Device Hub's Free Look, Pan, Orbit and Dolly move it: `move` is `look`, `pan`, `orbit` or `dolly`, and `dx` / `dy` are the device points dragged since the last message. Every mode grabs the world. `reset` returns to the default view and takes nothing else. Any other device refuses it: `can't do viewpoint`. See [vision-pro](https://github.com/tddworks/baguette/blob/main/docs/features/vision-pro/README.md#move-the-camera).
+
 ### `key`
 
 ```json

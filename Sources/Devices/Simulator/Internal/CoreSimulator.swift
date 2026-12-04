@@ -113,7 +113,9 @@ final class CoreSimulator: Simulator, @unchecked Sendable {
     }
 
     func visionProInput() -> VisionProInput {
-        VisionProInput(over: IndigoConnection(udid: udid, host: host))
+        let connection = IndigoConnection(udid: udid, host: host)
+        let key = "\(deviceSetPath ?? "")/\(udid)"
+        return VisionProInput(over: connection, viewpoint: HeadsetViewpoint.forDevice(key, over: connection))
     }
 
     func displays() -> any Displays {

@@ -10,6 +10,14 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Added
+
+- On a Vision Pro simulator, the device page's Free look, Pan, Orbit and Dolly buttons move its camera as Device Hub's do, and `baguette viewpoint` puts the head at a pose from a script. → [docs](docs/features/vision-pro/README.md#move-the-camera)
+
+### Fixed
+
+- A Vision Pro's device page streams its view, framed in DeviceKit's `tv` bezel, instead of saying "Unavailable". → [docs](docs/features/vision-pro/README.md#gotchas)
+
 ---
 
 ## [0.5.7] - 2026-12-03

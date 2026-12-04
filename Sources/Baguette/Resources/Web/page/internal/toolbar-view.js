@@ -60,6 +60,18 @@ export function toolbarView(page) {
         { id: 'nativeShake', label: 'Shake', role: 'action', needs: 'shake' },
       ],
     },
+    {
+      // A headset's camera (Device Hub's Free Look, Pan, Orbit, Dolly).
+      id: 'camera', label: 'Camera', icon: 'cube',
+      members: [
+        { id: 'nativeInteract', label: 'Interact', role: 'state', needs: 'viewpoint' },
+        { id: 'nativeLook', label: 'Free look', role: 'state', needs: 'viewpoint' },
+        { id: 'nativePan', label: 'Pan', role: 'state', needs: 'viewpoint' },
+        { id: 'nativeOrbit', label: 'Orbit', role: 'state', needs: 'viewpoint' },
+        { id: 'nativeDolly', label: 'Dolly', role: 'state', needs: 'viewpoint' },
+        { id: 'nativeViewReset', label: 'Reset view', role: 'action', needs: 'viewpoint' },
+      ],
+    },
     // Each panel places its own control here (its `cluster`): page/page-panels.js.
     { id: 'simulate', label: 'Simulate', fold: 1, icon: 'wave', members: [] },
     {
