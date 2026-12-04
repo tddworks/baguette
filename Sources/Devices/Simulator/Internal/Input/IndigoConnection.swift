@@ -65,6 +65,25 @@ final class IndigoConnection: @unchecked Sendable {
         return sent == .delivered
     }
 
+    /// The headset's gaze and hands, one frame after another, `interval`
+    /// microseconds apart; `true` only when the simulator confirmed every
+    /// one. A frame that fails ends the stream.
+    func stream(_ frames: [PalomaHands], every interval: UInt32) -> Bool {
+        guard open() else { return false }
+        for (index, frame) in frames.enumerated() {
+            if index > 0 { wait(interval) }
+            let sent = channel.send(.hands(frame))
+            guard sent == .delivered else {
+                log("[hid] hands — frame \(index) of \(frames.count) \(sent)")
+                return false
+            }
+        }
+        return true
+    }
+
+    /// Wait `microseconds` between frames a caller sends one at a time.
+    func pause(_ microseconds: UInt32) { wait(microseconds) }
+
     /// `key` under its modifiers, on `target`.
     func key(_ key: KeyboardKey, modifiers: Set<KeyModifier>, holding hold: Hold, on target: UInt32) -> Bool {
         guard open() else { return false }

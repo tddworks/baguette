@@ -103,10 +103,12 @@ Simulators  ◆                               THE SIMULATOR FAMILY — a device 
     │                                       ([apple-tv](features/apple-tv/design.md))
     ├── visionProInput → VisionProInput  ◇  A VISION PRO'S INPUT — its Home, a HeadsetButton ◇ (button
     │   │                                   message 0 on target 0xC8), over one IndigoConnection ◆; a
-    │   │                                   visionOS simulator registers it for buttons · viewpoint and
-    │   │                                   nothing to touch, turn or type into ([vision-pro](features/vision-pro/design.md))
-    │   └── viewpoint → HeadsetViewpoint ◆  DEVICE HUB'S CAMERA — move(ViewpointMove ◇) · place(HeadPose ◇),
-    │                                       each a whole PalomaPose ◇ on target 300; one per device
+    │   │                                   visionOS simulator registers it for buttons · viewpoint · touch
+    │   │                                   and nothing to turn or type into ([vision-pro](features/vision-pro/design.md))
+    │   ├── viewpoint → HeadsetViewpoint ◆  DEVICE HUB'S CAMERA — move(ViewpointMove ◇) · place(HeadPose ◇),
+    │   │                                   each a whole PalomaPose ◇ on target 300; one per device
+    │   └── hands → HeadsetHands ◆          ITS TOUCH — gaze (GazeRay ◇) and pinching hands, PalomaHands ◇ on
+    │                                       target 302; one per device, seeing from the viewpoint's pose
     ├── input → HID  ◆                      ONE INDIGO SURFACE playing Touch · Hand · Key · Scroll and laying
     │   │                                   out the device's buttons; the four abilities share one per
     │   │                                   screen, so keys and presses ride the services gestures warmed
@@ -206,6 +208,8 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | how far a drag across a headset's screen turns or moves its camera; every mode grabs the world | `ViewpointDrag` |
 | a head pose has no roll, and its pitch stays within ±89° | `HeadPose` |
 | a head pose's bytes: the Indigo header, target 300, position at `0x54`, rotation `x y z w` at `0x64` | `PalomaPose` |
+| a headset's touch is the wearer's gaze through the point (a pinhole of focal length 0.505 × the width, turned with the head) held where the pinch began, and a pinched hand moved as far as the finger | `HeadsetHands` · `HeadPose.gaze` |
+| the hands' bytes: target 302, the left hand in the first slot and the right in the second, never touching | `PalomaHands` |
 | an Apple TV is sent nothing an iPhone's input surface would: no touch, scroll or displays are registered for it | `SimulatorDevice.abilities` |
 | an Apple TV's profile with no chrome takes DeviceKit's `tv` bezel around its TVOut display; a Vision Pro's (family 7) takes it around its own integrated display, DeviceKit having no headset bezel | `DeviceProfile.parsing` |
 | a page definition carries a remote only for a device that lays out remote buttons, in the remote's order | `SimulatorDefinition.Remote.of(_:)` |
@@ -347,7 +351,7 @@ and `Sources/Server/`. `Tests/BaguetteTests/` mirrors `Sources/`
 | **Simulator** | *what is a simulator made of?* | ◆ `Simulators` → `Simulator` → `Displays` · `InputSurface` · `SimulatorInjection` |
 | **Screen** | *which framebuffer is this plane, which panel is it?* | ◆ `Screen` · ◇ `DisplayBinding` `ConnectedScreens` `IntegratedPanel` |
 | **Input** (core) | *how does a gesture reach the device?* | ◆ `Touch` · `Hand` · `Button` · `Key` · `Scroll` · `DeviceKeys` · ◇ `Gesture` `ButtonLayout` `Placement` `Hold` `Press` |
-| **Viewpoint** | *where does a headset's wearer stand and look?* | ◆ `Viewpoint` · ◇ `HeadPose` `ViewpointMove` `ViewpointDrag` |
+| **Viewpoint** | *where does a headset's wearer stand and look?* | ◆ `Viewpoint` · ◇ `HeadPose` `GazeRay` `ViewpointMove` `ViewpointDrag` |
 | **Hinge** | *how far open is the fold?* | ◆ `Hinge` · `HingeMotor` · ◇ `HingeAngle` `HingeCommand` |
 | **Orientation** | *which way is it turned?* | ◆ `Orientation` |
 | **Accessibility** | *what is on screen?* | ◆ `Accessibility` · ◇ `AXNode` `AXScreen` |

@@ -1,8 +1,8 @@
 // ViewpointGestureSource — a headset's camera, driven like Device Hub's:
 // in a camera mode (`look`, `pan`, `orbit`, `dolly`) a drag across the
-// screen moves the camera by the points dragged since the last move, and
-// the wheel dollies whatever the mode. It replaces the pointer gestures
-// while a mode is on (Screen.lookWith). How far a drag goes is the
+// screen moves the camera by the points dragged since the last move. It
+// replaces the pointer gestures while a mode is on (Screen.lookWith); the
+// trackpad is CameraWheelSource's in every mode. How far a drag goes is the
 // server's (`ViewpointDrag`); this only measures points.
 import { AttachableEventSource } from './attachable-event-source.js';
 
@@ -43,11 +43,6 @@ class ViewpointGestureSource extends AttachableEventSource {
     });
     this._on(this._el, 'mouseup', end);
     this._on(this._el, 'mouseleave', end);
-    this._on(this._el, 'wheel', (e) => {
-      e.preventDefault();
-      const delta = this._points(0, e.deltaY);
-      if (delta.dy) this.screen.viewpoint('dolly', delta);
-    }, { passive: false });
   }
 }
 

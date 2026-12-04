@@ -34,7 +34,7 @@ class PointerInterpreter {
    *   perspective-foreshortened quad. `inside` is false when the
    *   point falls outside that quad (bezel/body/background).
    */
-  constructor(screen, { overlay, getOrientation, log, mapClientPoint } = {}) {
+  constructor(screen, { overlay, getOrientation, log, mapClientPoint, wheel = true } = {}) {
     this._optionHoverPreview = new OptionHoverPreview(screen, { overlay });
     const mouseSource = new MouseGestureSource(screen, {
       overlay, getOrientation, log, mapClientPoint,
@@ -47,7 +47,8 @@ class PointerInterpreter {
       mouseSource,
       this._optionHoverPreview,
       new TouchGestureSource(screen, { overlay, getOrientation, mapClientPoint }),
-      new WheelGestureSource(screen, { overlay }),
+      // A headset's wheel moves its camera instead (CameraWheelSource).
+      ...(wheel ? [new WheelGestureSource(screen, { overlay })] : []),
       new SafariGestureEventSource(screen, { overlay }),
     ];
   }

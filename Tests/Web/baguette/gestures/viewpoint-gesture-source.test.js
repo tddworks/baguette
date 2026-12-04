@@ -43,12 +43,12 @@ test('should move nothing when the pointer moves with no button down', () => {
   assert.deepEqual(moves, []);
 });
 
-test('should dolly by the wheel whatever the mode', () => {
+test('should leave the wheel to the camera wheel', () => {
   const { el, moves } = rig('pan');
 
   el.fire('wheel', fakeEvent({ deltaX: 0, deltaY: 25 }));
 
-  assert.deepEqual(moves, [{ move: 'dolly', dx: 0, dy: 100 }]);
+  assert.deepEqual(moves, []);
 });
 
 test('should move nothing once detached', () => {
@@ -57,7 +57,6 @@ test('should move nothing once detached', () => {
   source.detach();
   el.fire('mousedown', at(100, 100));
   el.fire('mousemove', at(110, 100));
-  el.fire('wheel', fakeEvent({ deltaX: 0, deltaY: 25 }));
 
   assert.deepEqual(moves, []);
 });
