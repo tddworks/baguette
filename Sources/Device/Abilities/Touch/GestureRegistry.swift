@@ -58,6 +58,7 @@ public final class GestureRegistry {
         r.register(Fingers.self)
         r.register(Keystroke.self)
         r.register(TypeText.self)
+        r.register(ViewpointDrag.self)
         r.registerPhased(Touch1.self)
         r.registerPhased(Touch2.self)
         return r

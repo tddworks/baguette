@@ -11,6 +11,7 @@
 import { PinchOverlay } from '../gestures/pinch-overlay.js';
 import { PointerInterpreter } from '../gestures/pointer-interpreter.js';
 import { ScreenQuad } from '../gestures/screen-quad.js';
+import { ViewpointGestureSource } from '../gestures/viewpoint-gesture-source.js';
 
 class Screen {
   /**
@@ -29,6 +30,7 @@ class Screen {
     this.canvas = null;
     this._interpreter = null;
     this._overlay = null;
+    this._camera = null;       // ViewpointGestureSource while a camera mode is on
   }
 
   /** Called by Simulator once Bezel has built the DOM. */
@@ -65,7 +67,26 @@ class Screen {
     this._interpreter.attach(element);
   }
 
+  /**
+   * A headset's camera mode (`look`, `pan`, `orbit`, `dolly`): while one is
+   * on, a drag moves the camera instead of reaching the pointer gestures;
+   * `null` hands drags back to them.
+   */
+  lookWith(mode) {
+    const wasLooking = !!this._camera;
+    if (this._camera) { this._camera.detach(); this._camera = null; }
+    if (!this.element) return;
+    if (mode) {
+      if (!wasLooking && this._interpreter) this._interpreter.detach();
+      this._camera = new ViewpointGestureSource(this, { mode });
+      this._camera.attach(this.element);
+    } else if (wasLooking && this._interpreter) {
+      this._interpreter.attach(this.element);
+    }
+  }
+
   unbindInteraction() {
+    if (this._camera) { this._camera.detach(); this._camera = null; }
     if (this._interpreter) { this._interpreter.detach(); this._interpreter = null; }
     if (this._overlay) { this._overlay.detach(); this._overlay = null; }
   }
@@ -92,6 +113,9 @@ class Screen {
 
   /** The pointer over the screen with no button down, in screen points. */
   hover(point) { this.transport.hover(point); }
+
+  /** A headset's camera moved by a drag in `move`'s mode, or reset. */
+  viewpoint(move, delta) { this.transport.viewpoint(move, delta); }
 
   touchDown(fingers, opts) { this.transport.touchDown(fingers, opts); }
   touchMove(fingers, opts) { this.transport.touchMove(fingers, opts); }

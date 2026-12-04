@@ -96,8 +96,12 @@ public struct DeviceProfile: Equatable, Sendable {
         // An Apple TV's device type names no chrome; DeviceKit's `tv` bezel
         // — a monitor's nine-slice frame — is its, and its screen is the
         // TVOut display it drives rather than an integrated panel.
-        let appleTV = (dict["supportedProductFamilyIDs"] as? [Int])?.contains(Self.appleTVFamily) == true
-        guard let fullID = dict["chromeIdentifier"] as? String ?? (appleTV ? "tv" : nil) else {
+        // A Vision Pro's names none either, and DeviceKit has no headset
+        // bezel: the same monitor frame goes round its own display.
+        let families = dict["supportedProductFamilyIDs"] as? [Int] ?? []
+        let appleTV = families.contains(Self.appleTVFamily)
+        let headset = families.contains(Self.realityFamily)
+        guard let fullID = dict["chromeIdentifier"] as? String ?? (appleTV || headset ? "tv" : nil) else {
             throw DeviceProfileParseError.missingChromeIdentifier
         }
 
@@ -142,6 +146,8 @@ public struct DeviceProfile: Equatable, Sendable {
     /// Apple's device-family number for Apple TV (`UIDeviceFamily`: 1
     /// iPhone, 2 iPad, 3 Apple TV, 4 Watch).
     private static let appleTVFamily = 3
+    /// Apple Vision Pro's device family (7, beside iPad's 2 it runs).
+    private static let realityFamily = 7
 
     private static func integratedDisplays(_ data: Data) -> [[String: Any]]? {
         displays(data, ofType: "integrated")

@@ -21,7 +21,7 @@ struct CommandParsingTests {
             "tap", "double-tap", "swipe", "pinch", "pan", "fingers", "press",
             "key", "type", "fill", "paste", "clipboard",
             "chrome", "screenshot", "record", "render-3d", "describe-ui", "logs", "serve",
-            "orientation", "hinge", "shake", "status-bar", "location", "motion", "network",
+            "orientation", "hinge", "shake", "viewpoint", "status-bar", "location", "motion", "network",
             "install", "add-media",
             "openurl", "schemes", "notify",
             "plugin", "bakery", "diag-digitizer-trackpad", "lifetime", "interface",
@@ -290,6 +290,20 @@ struct CommandParsingTests {
         #expect(throws: (any Error).self) {
             try ShakeCommand.parse([])
         }
+    }
+
+    // MARK: - viewpoint
+
+    @Test func `should take a headset's pose from --yaw, --pitch, --x, --y and --z`() throws {
+        let cmd = try ViewpointCommand.parse(["--udid", "U", "--yaw", "30", "--pitch=-10", "--x", "1", "--y", "2", "--z", "0.5"])
+        #expect(cmd.options.udid == "U")
+        #expect([cmd.yaw, cmd.pitch, cmd.x, cmd.y, cmd.z] == [30, -10, 1, 2, 0.5])
+        #expect(ViewpointCommand.configuration.commandName == "viewpoint")
+    }
+
+    @Test func `should take the default view when no pose is given`() throws {
+        let cmd = try ViewpointCommand.parse(["--udid", "U"])
+        #expect([cmd.yaw, cmd.pitch, cmd.x, cmd.y, cmd.z] == [0, 0, 0, 0, 0])
     }
 
     // MARK: - status-bar

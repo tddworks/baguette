@@ -10,6 +10,7 @@
 // `devicePage()` answers whether it took the page, so page/page.js shows
 // the devices list only when it didn't.
 import { serverDevices as serverDevicesOf } from '../device/devices.js';
+import { viewpointModes } from './internal/viewpoint-modes.js';
 import { Families } from '../families/families.js';
 import { panelsOn } from './page-panels.js';
 import { captureControls } from '../capture/capture-controls.js';
@@ -557,6 +558,14 @@ export function devicePage() {
     // gesture coordinates involved, so device rotation is a non-
     // issue here.
     actions.on('appSwitcher', () => sim && sim.pressButton('app-switcher'));
+    // A headset's camera modes (page/internal/viewpoint-modes.js): one
+    // selected, Interact first; any other makes a drag move the camera.
+    const cameraModes = viewpointModes({
+      screen: () => sim && sim.screen,
+      buttons: () => document.querySelectorAll('[data-action="viewpointMode"]'),
+    });
+    actions.on('viewpointMode', (mode) => cameraModes.pick(mode));
+    actions.on('viewpointReset', () => sim && sim.screen.viewpoint('reset'));
     actions.on('screenshot', () => capture().downloadSnapshot());
     // Record is Screenshot's moving-picture sibling: same source, same
     // picked size, one toggle instead of a one-shot.

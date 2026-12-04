@@ -49,6 +49,11 @@ class Transport {
   touchMove(fingers, opts)  { this._touch('move', fingers, opts); }
   touchUp  (fingers, opts)  { this._touch('up',   fingers, opts); }
 
+  /** A headset's camera moved by a drag in `move`'s mode, or reset. */
+  viewpoint(move, delta) {
+    this._dispatch(GestureEnvelope.viewpoint(move, delta, this._size()));
+  }
+
   /** Hardware-button press — the SDK's Button.press wraps this. */
   button(envelope, { hold = 0 } = {}) {
     const out = { ...envelope };

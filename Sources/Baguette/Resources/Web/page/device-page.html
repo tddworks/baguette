@@ -955,6 +955,10 @@
   #simNativeView .ico-btn:hover { background: var(--nv-btn-hover); }
   #simNativeView .ico-btn:active { background: var(--nv-btn-active); }
   #simNativeView .ico-btn.active { background: var(--nv-accent); color: var(--nv-accent-text); }
+  /* A headset's camera modes — one selected, drawn as Device Hub draws it:
+     a grey disc behind the glyph. */
+  #simNativeView .ico-btn[data-action="viewpointMode"] { border-radius: 50%; width: 28px; }
+  #simNativeView .ico-btn[data-action="viewpointMode"][aria-pressed="true"] { background: var(--nv-btn-active); }
   #simNativeView .ico-btn svg { display: block; }
 
   /* Sidebar-view toggle — floating glass pill on the bottom-left,
@@ -3396,6 +3400,61 @@
              App switcher. POSTs to `/simulators/<udid>/shake`; the
              server delegates to `simulator.shake().shake()`, backed by
              `simctl spawn notifyutil`. -->
+        <!-- A Vision Pro's camera — Device Hub's Free Look, Pan, Orbit and
+             Dolly. Each mode is a toggle: while one is on, a drag across
+             the screen moves the camera (Screen.lookWith) and the wheel
+             dollies; Reset returns to the default view. Shown only where
+             the device lists the `viewpoint` ability. -->
+        <button class="ico-btn" id="nativeInteract" title="Interact" aria-label="Interact"
+                aria-pressed="true" data-action="viewpointMode" data-arg="interact">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <circle cx="12" cy="12" r="8.5"/>
+            <path d="M9.5 8l6 3.6-2.6.7-1.2 2.6z"/>
+          </svg>
+        </button>
+        <button class="ico-btn" id="nativeLook" title="Free look" aria-label="Free look"
+                aria-pressed="false" data-action="viewpointMode" data-arg="look">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <circle cx="12" cy="12" r="8.5"/>
+            <circle cx="12" cy="12" r="2.5"/>
+            <path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/>
+          </svg>
+        </button>
+        <button class="ico-btn" id="nativePan" title="Pan" aria-label="Pan"
+                aria-pressed="false" data-action="viewpointMode" data-arg="pan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <path d="M12 3v18M3 12h18"/>
+            <path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>
+          </svg>
+        </button>
+        <button class="ico-btn" id="nativeOrbit" title="Orbit" aria-label="Orbit"
+                aria-pressed="false" data-action="viewpointMode" data-arg="orbit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <circle cx="12" cy="12" r="8.5"/>
+            <ellipse cx="12" cy="12" rx="3.6" ry="8.5"/>
+            <path d="M3.5 12h17"/>
+          </svg>
+        </button>
+        <button class="ico-btn" id="nativeDolly" title="Dolly" aria-label="Dolly"
+                aria-pressed="false" data-action="viewpointMode" data-arg="dolly">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <circle cx="10.5" cy="10.5" r="6.5"/>
+            <path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/>
+          </svg>
+        </button>
+        <button class="ico-btn" id="nativeViewReset" title="Reset view" aria-label="Reset view"
+                data-action="viewpointReset">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <path d="M4 12a8 8 0 1 0 2.4-5.7"/>
+            <path d="M4 4v4.5h4.5"/>
+          </svg>
+        </button>
         <button class="ico-btn" id="nativeShake" title="Shake device"
                 aria-label="Shake device"
                 data-action="shake">

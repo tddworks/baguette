@@ -248,3 +248,40 @@ struct AppleTVDeviceProfileTests {
         }
     }
 }
+
+/// An Apple Vision Pro's device type names no chrome either, and DeviceKit
+/// ships no headset bezel. Device Hub shows its view as a bare panel; the
+/// nearest bezel DeviceKit has is the `tv` monitor frame, around the
+/// headset's own integrated display.
+@Suite("DeviceProfile of an Apple Vision Pro")
+struct VisionProDeviceProfileTests {
+    /// Xcode 27.2's Apple Vision Pro, trimmed: families 7 (Reality) and 2.
+    private func profile() -> Data {
+        try! PropertyListSerialization.data(
+            fromPropertyList: ["modelIdentifier": "RealityDevice14,1", "supportedProductFamilyIDs": [7, 2]]
+                as [String: Any],
+            format: .binary, options: 0)
+    }
+
+    private func capabilities() -> Data {
+        let lcd: [String: Any] = [
+            "displayType": "integrated", "deviceName": "primary", "displayName": "LCD",
+            "width": 3840, "height": 2160, "scale": 2,
+        ]
+        return try! PropertyListSerialization.data(
+            fromPropertyList: ["capabilities": ["displays": [lcd]]] as [String: Any],
+            format: .binary, options: 0)
+    }
+
+    @Test func `should frame a Vision Pro in DeviceKit's tv bezel when its profile names no chrome`() throws {
+        let profile = try DeviceProfile.parsing(plistData: profile(), capabilitiesData: capabilities())
+
+        #expect(profile.chromeIdentifier == "tv")
+    }
+
+    @Test func `should size a Vision Pro's screen from its own display`() throws {
+        let profile = try DeviceProfile.parsing(plistData: profile(), capabilitiesData: capabilities())
+
+        #expect(profile.screenSize == Size(width: 1920, height: 1080))
+    }
+}

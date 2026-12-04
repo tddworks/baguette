@@ -35,6 +35,15 @@ class GestureEnvelope {
   }
 
   /**
+   * A drag in one of a headset's camera modes (`look`, `pan`, `orbit`,
+   * `dolly`): the points moved since the last one. `reset` carries none.
+   */
+  static viewpoint(move, { dx, dy } = {}, size) {
+    if (move === 'reset') return { type: 'viewpoint', move };
+    return { type: 'viewpoint', move, dx, dy, ...size };
+  }
+
+  /**
    * @param {'down'|'move'|'up'} phase
    * @param {Array<{x:number,y:number}>} fingers  one or two touch points
    * @param {{edge?:string}|null} opts
