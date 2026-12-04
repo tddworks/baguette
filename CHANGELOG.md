@@ -12,10 +12,13 @@ For releases prior to this changelog, see the
 
 ### Added
 
+- On a Vision Pro's device page, the trackpad moves the space as Device Hub's does in every mode: two fingers slide it, a pinch moves into or out of it. → [docs](docs/features/vision-pro/README.md#move-the-camera) ([#195](https://github.com/tddworks/baguette/pull/195))
+- On a Vision Pro simulator, `tap`, `swipe`, `pinch`, `pan` and the device page's Interact mode reach its UI as the wearer looking and pinching: a click opens an app, a drag scrolls or moves a window, two fingers zoom. → [docs](docs/features/vision-pro/README.md#touch-it) ([#195](https://github.com/tddworks/baguette/pull/195))
 - On a Vision Pro simulator, the device page's Free look, Pan, Orbit and Dolly buttons move its camera as Device Hub's do, and `baguette viewpoint` puts the head at a pose from a script. → [docs](docs/features/vision-pro/README.md#move-the-camera) ([#194](https://github.com/tddworks/baguette/pull/194))
 
 ### Fixed
 
+- A two-finger trackpad pan on the device page draws both fingertips moving with the fingers, instead of the second mirrored around the cursor. ([#195](https://github.com/tddworks/baguette/pull/195))
 - A Vision Pro's device page streams its view, framed in DeviceKit's `tv` bezel, instead of saying "Unavailable". → [docs](docs/features/vision-pro/README.md#gotchas) ([#194](https://github.com/tddworks/baguette/pull/194))
 
 ---

@@ -12,6 +12,7 @@ import { PinchOverlay } from '../gestures/pinch-overlay.js';
 import { PointerInterpreter } from '../gestures/pointer-interpreter.js';
 import { ScreenQuad } from '../gestures/screen-quad.js';
 import { ViewpointGestureSource } from '../gestures/viewpoint-gesture-source.js';
+import { CameraWheelSource } from '../gestures/camera-wheel-source.js';
 
 class Screen {
   /**
@@ -55,6 +56,7 @@ class Screen {
    */
   bindInteraction({ element, overlayHost, mapClientPoint }) {
     this.unbindInteraction();
+    this._bound = { element, overlayHost, mapClientPoint };
     this.element = element;
     this.transport.setScreenSize(this.def.rect.width, this.def.rect.height);
     this._overlay = new PinchOverlay(overlayHost || element);
@@ -63,8 +65,23 @@ class Screen {
       getOrientation: this.getOrientation,
       log: this.log,
       mapClientPoint,
+      wheel: !this._cameraWheel,
     });
     this._interpreter.attach(element);
+    if (this._cameraWheel) {
+      this._wheel = new CameraWheelSource(this);
+      this._wheel.attach(element);
+    }
+  }
+
+  /**
+   * A headset's trackpad moves its camera, as Device Hub's does: two fingers
+   * slide the space and a pinch moves into it, in every pointer mode.
+   */
+  wheelMovesCamera() {
+    if (this._cameraWheel) return;
+    this._cameraWheel = true;
+    if (this._bound) this.bindInteraction(this._bound);
   }
 
   /**
@@ -87,6 +104,7 @@ class Screen {
 
   unbindInteraction() {
     if (this._camera) { this._camera.detach(); this._camera = null; }
+    if (this._wheel) { this._wheel.detach(); this._wheel = null; }
     if (this._interpreter) { this._interpreter.detach(); this._interpreter = null; }
     if (this._overlay) { this._overlay.detach(); this._overlay = null; }
   }

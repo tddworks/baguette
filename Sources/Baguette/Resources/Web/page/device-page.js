@@ -163,6 +163,8 @@ export function devicePage() {
     try {
       sim = await useSimulator(deviceDefinitionURL);
       sim.mount(document.getElementById('nativeDeviceFrame'));
+      // A headset's trackpad moves its camera, as Device Hub's does.
+      if (can('viewpoint')) sim.screen.wheelMovesCamera();
       // A pointer the page draws is its family's (a Mac display's).
       if (device.pointer) device.pointer.follow(sim);
     } catch (e) {

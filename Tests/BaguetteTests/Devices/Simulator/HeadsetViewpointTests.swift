@@ -48,6 +48,31 @@ struct HeadsetViewpointTests {
         #expect(log.messages.last == .pose(PalomaPose(HeadPose(position: .zero, yaw: 15, pitch: 0))))
     }
 
+    @Test func `should say where the head is once it has moved`() {
+        let (viewpoint, _) = ViewpointRig.make()
+
+        #expect(viewpoint.pose == .identity)
+        _ = viewpoint.move(.look(yaw: 10, pitch: 0))
+
+        #expect(viewpoint.pose == HeadPose(position: .zero, yaw: 10, pitch: 0))
+    }
+
+    @Test func `should share one pair of hands per device so a pinch outlives the message that began it`() {
+        let viewpoint = HeadsetViewpoint(over: ViewpointRig.connection())
+        let first = HeadsetHands.forDevice("hands-vision", over: ViewpointRig.connection(), viewpoint: viewpoint)
+        let again = HeadsetHands.forDevice("hands-vision", over: ViewpointRig.connection(), viewpoint: viewpoint)
+
+        #expect(first === again)
+    }
+
+    @Test func `should offer a Vision Pro's hands beside its viewpoint`() {
+        let connection = ViewpointRig.connection()
+        let viewpoint = HeadsetViewpoint(over: connection)
+        let hands = HeadsetHands(over: connection, pose: { .identity })
+
+        #expect(VisionProInput(over: connection, viewpoint: viewpoint, hands: hands).hands as? HeadsetHands === hands)
+    }
+
     @Test func `should move nothing when the simulator's HID client cannot be opened`() {
         let (viewpoint, log) = ViewpointRig.make(connects: false)
 

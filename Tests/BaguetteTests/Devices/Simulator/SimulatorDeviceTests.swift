@@ -90,11 +90,11 @@ struct SimulatorDeviceTests {
         ])
     }
 
-    @Test func `should register a Vision Pro's Home and viewpoint, and nothing to touch, turn or type into`() {
+    @Test func `should register a Vision Pro's Home, viewpoint and hands, and nothing to turn or type into`() {
         let device = SimulatorDevice(simulator(runtime: "visionOS 27.2"))
 
         #expect(device.abilities.names == [
-            "power", "screen", "buttons", "viewpoint", "accessibility", "logs", "statusBar", "interface",
+            "power", "screen", "buttons", "viewpoint", "touch", "accessibility", "logs", "statusBar", "interface",
             "location", "motion", "network", "camera", "pasteboard", "apps", "notify", "defaults",
             "photos",
         ])
@@ -107,6 +107,14 @@ struct SimulatorDeviceTests {
         let buttons = try SimulatorDevice(sim).input().require(.buttons)
 
         #expect(buttons.buttons.map(\.name) == ["home"])
+    }
+
+    @Test func `should touch a Vision Pro with its wearer's gaze and hands`() throws {
+        let sim = simulator(state: .booted, runtime: "visionOS 27.2")
+        let hands = MockTouch()
+        given(sim).visionProInput().willReturn(VisionProInput(over: connection(), viewpoint: MockViewpoint(), hands: hands))
+
+        #expect(try SimulatorDevice(sim).input().require(.touch) as? MockTouch === hands)
     }
 
     @Test func `should move a Vision Pro's viewpoint on its headset`() throws {

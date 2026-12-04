@@ -20,6 +20,9 @@ final class HeadsetViewpoint: Viewpoint, @unchecked Sendable {
         self.connection = connection
     }
 
+    /// Where the head is now: the last pose the simulator confirmed.
+    var pose: HeadPose { lock.withLock { current } }
+
     func move(_ move: ViewpointMove) -> Bool {
         lock.withLock { placeLocked(move.applied(to: current)) }
     }

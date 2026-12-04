@@ -83,3 +83,20 @@ test('should open no new stream once detached', () => {
   el.fire('wheel', wheelEvent({}));
   assert.equal(screen.calls.touchDown.length, 0);
 });
+
+test('should draw both fingertips moving the same way when two fingers pan', () => {
+  const WGS = WheelGestureSource;
+  const screen = fakeScreen({ width: 390, height: 844 });
+  const overlay = fakeOverlay();
+  const el = new FakeElement({ left: 0, top: 0, width: 390, height: 844 });
+  new WGS(screen, { overlay }).attach(el);
+
+  el.fire('wheel', wheelEvent({ clientX: 200, clientY: 400 }));
+  const [a0, b0] = overlay.calls.setFingers.at(-1);
+  el.fire('wheel', wheelEvent({ clientX: 200, clientY: 400, deltaX: -30, deltaY: 0 }));
+  const [a1, b1] = overlay.calls.setFingers.at(-1);
+
+  assert.ok(Math.abs(a1.x - a0.x - 30) < 1e-9, 'the first fingertip moves with the fingers');
+  assert.ok(Math.abs(b1.x - b0.x - 30) < 1e-9, 'the second fingertip moves the same way');
+  assert.ok(Math.abs(a1.y - b1.y) < 1e-9);
+});

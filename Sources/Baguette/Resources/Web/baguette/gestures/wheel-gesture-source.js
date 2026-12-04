@@ -69,12 +69,10 @@ class WheelGestureSource extends AttachableEventSource {
             { x: state.viewCx - vr, y: state.viewCy },
           ]);
         } else {
-          const dxPx = (state.f1.x - centre.x) / width * r.width;
-          const dyPx = (state.f1.y - centre.y) / height * r.height;
-          this.overlay.setFingers([
-            { x: vx + dxPx, y: vy + dyPx },
-            { x: vx - dxPx, y: vy - dyPx },
-          ]);
+          // Each fingertip where its own finger is: a pan moves both the
+          // same way, so neither is the other's mirror.
+          const onPage = (f) => ({ x: r.left + (f.x / width) * r.width, y: r.top + (f.y / height) * r.height });
+          this.overlay.setFingers([onPage(state.f1), onPage(state.f2)].map((p) => ({ x: p.x - r.left, y: p.y - r.top })));
         }
       }
 

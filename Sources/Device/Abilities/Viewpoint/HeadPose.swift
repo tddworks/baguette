@@ -55,6 +55,12 @@ public struct HeadPose: Equatable, Sendable {
         return Vector3(x: sin(y) * sin(p), y: cos(p), z: cos(y) * sin(p))
     }
 
+    /// The point `right`, `up` and `ahead` metres from the head along its
+    /// own axes — where a hand held before it is.
+    public func point(right across: Double, up rise: Double, ahead distance: Double) -> Vector3 {
+        position + right * across + up * rise + forward * distance
+    }
+
     /// Free Look: the head turns where it stands.
     public func looked(yaw: Double, pitch: Double) -> HeadPose {
         HeadPose(position: position, yaw: self.yaw + yaw, pitch: self.pitch + pitch)

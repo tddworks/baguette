@@ -42,6 +42,14 @@ struct HeadPoseTests {
         #expect(HeadPose(position: .zero, yaw: 0, pitch: -120).pitch == -HeadPose.pitchLimit)
     }
 
+    // MARK: - around the head
+
+    @Test func `should place a point along the head's own right, up and ahead`() {
+        let head = HeadPose(position: Vector3(x: 1, y: 1, z: 1), yaw: 90, pitch: 0)
+        // Turned left a quarter: its right is −Z, ahead is −X.
+        #expect(close(head.point(right: 0.2, up: -0.25, ahead: 0.35), Vector3(x: 0.65, y: 0.75, z: 0.8)))
+    }
+
     // MARK: - Free Look
 
     @Test func `should turn the view without moving when looked around`() {
