@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+---
+
+## [0.5.8] - 2026-12-04
+
 ### Added
 
 - On a Vision Pro's device page, the trackpad moves the space as Device Hub's does in every mode: two fingers slide it, a pinch moves into or out of it. → [docs](docs/features/vision-pro/README.md#move-the-camera) ([#195](https://github.com/tddworks/baguette/pull/195))
@@ -130,7 +134,8 @@ For releases prior to this changelog, see the
 
 [0.4](docs/changelog/0.4.md) · [0.3](docs/changelog/0.3.md) · [0.2](docs/changelog/0.2.md) · [0.1](docs/changelog/0.1.md)
 
-[Unreleased]: https://github.com/tddworks/baguette/compare/v0.5.7...HEAD
+[Unreleased]: https://github.com/tddworks/baguette/compare/v0.5.8...HEAD
+[0.5.8]: https://github.com/tddworks/baguette/compare/v0.5.7...v0.5.8
 [0.5.7]: https://github.com/tddworks/baguette/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/tddworks/baguette/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/tddworks/baguette/compare/v0.5.4...v0.5.5
