@@ -418,7 +418,6 @@ moves, one change at a time.
 | `IntegratedPanel` on the wire | `"primary"` / `"secondary"` spelled in `DeviceFrame` and twice in `Server` | one wire name on the value |
 | `FoldableInput` | calls `log(…)` from the App layer | Domain logs nothing; the failure is its `Bool` |
 | `LabelTap` · `ThenDescribe` | hold a law and assemble JSON in the App | a Domain value answers, and the App only projects it, as `Fill` does |
-| `CaptureSource.bind(to: Simulator)` | a second copy of `bind(to: any Device)`, used only by tests; it attaches with no car screen | the one `bind(to: any Device)` |
 
 ## 7 · Open
 

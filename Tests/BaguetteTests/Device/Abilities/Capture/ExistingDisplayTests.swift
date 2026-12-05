@@ -30,11 +30,14 @@ struct ExistingDisplayTests {
         let sim = MockSimulator()
         let carPlayRole = MockCarPlay()
         let display = MockDisplay()
+        given(sim).name.willReturn("iPhone 17 Pro")
+        given(sim).runtime.willReturn("iOS 26.4")
+        given(sim).state.willReturn(.booted)
         given(sim).carPlay().willReturn(carPlayRole)
         given(carPlayRole).display.willReturn(display)
         given(display).resolve().willThrow(FramebufferSelectionError.noMatchingFramebuffer(.carPlay))
         let source = try CaptureSource.from(cliFlag: "carplay", requireExistingDisplay: true)
-        #expect(throws: FramebufferSelectionError.noMatchingFramebuffer(.carPlay)) { try source.bind(to: sim) }
+        #expect(throws: FramebufferSelectionError.noMatchingFramebuffer(.carPlay)) { try source.bind(to: SimulatorDevice(sim)) }
         verify(carPlayRole).attach().called(0)
         verify(display).screen().called(0)
         verify(display).input().called(0)

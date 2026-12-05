@@ -61,10 +61,23 @@ struct CaptureSourceTests {
 }
 
 /// Opening a stream on a source enables CarPlay when asked, then takes
-/// screen and input from that display aggregate only. Phone stays on
-/// the legacy aliases; CarPlay uses `displays().carPlay`.
+/// screen and input from that display only — on a simulator as the
+/// simulator family plays it (`SimulatorDevice`).
 @Suite("CaptureSource.bind")
 struct CaptureSourceBindTests {
+
+    /// The simulator as a device: the family's own adapter over the mock.
+    private func device(_ sim: MockSimulator) -> SimulatorDevice {
+        given(sim).name.willReturn("iPhone 17 Pro")
+        given(sim).runtime.willReturn("iOS 26.4")
+        given(sim).state.willReturn(.booted)
+        return SimulatorDevice(sim)
+    }
+
+    /// The touch role a bound input carries, as the object that plays it.
+    private func touch(_ input: Abilities?) throws -> AnyObject {
+        try #require(input).require(.touch) as AnyObject
+    }
 
     @Test func `should bind the phone screen and input without touching CarPlay`() throws {
         let sim = MockSimulator()
@@ -73,10 +86,10 @@ struct CaptureSourceBindTests {
         given(sim).screen().willReturn(screen)
         given(sim).input().willReturn(input)
 
-        let bound = try CaptureSource(kind: .phone, attachCarPlay: false).bind(to: sim)
+        let bound = try CaptureSource(kind: .phone, attachCarPlay: false).bind(to: device(sim))
 
         #expect(bound.screen as? MockScreen === screen)
-        #expect(bound.input as? InputMocks === input)
+        #expect(try touch(bound.input) === input)
         verify(sim).carPlay().called(0)
         verify(sim).displays().called(0)
     }
@@ -98,10 +111,10 @@ struct CaptureSourceBindTests {
 
         let source = CaptureSource.from(query: nil, panel: "secondary")
         #expect(source.panel == .secondary)
-        let bound = try source.bind(to: sim)
+        let bound = try source.bind(to: device(sim))
 
         #expect(bound.screen as? MockScreen === screen)
-        #expect(bound.input as? InputMocks === input)
+        #expect(try touch(bound.input) === input)
         verify(sim).screen().called(0)
     }
 
@@ -132,10 +145,10 @@ struct CaptureSourceBindTests {
         given(carPlay).screen().willReturn(screen)
         given(carPlay).input().willReturn(input)
 
-        let bound = try CaptureSource(kind: .carPlay, attachCarPlay: true).bind(to: sim)
+        let bound = try CaptureSource(kind: .carPlay, attachCarPlay: true).bind(to: device(sim))
 
         #expect(bound.screen as? MockScreen === screen)
-        #expect(bound.input as? InputMocks === input)
+        #expect(try touch(bound.input) === input)
         verify(carPlayRole).attach().called(1)
         verify(carPlay).resolve().called(1)
         verify(sim).screen().called(0)
@@ -152,7 +165,7 @@ struct CaptureSourceBindTests {
         given(carPlay).resolve().willThrow(FramebufferSelectionError.noMatchingFramebuffer(.carPlay))
 
         #expect(throws: FramebufferSelectionError.noMatchingFramebuffer(.carPlay)) {
-            try CaptureSource(kind: .carPlay, attachCarPlay: true).bind(to: sim)
+            try CaptureSource(kind: .carPlay, attachCarPlay: true).bind(to: device(sim))
         }
         verify(carPlay).screen().called(0)
         verify(carPlay).input().called(0)
@@ -165,7 +178,7 @@ struct CaptureSourceBindTests {
         given(carPlayRole).attach().willThrow(CarPlayEnableError.panelUnavailable)
 
         #expect(throws: CarPlayEnableError.panelUnavailable) {
-            try CaptureSource(kind: .carPlay, attachCarPlay: true).bind(to: sim)
+            try CaptureSource(kind: .carPlay, attachCarPlay: true).bind(to: device(sim))
         }
         verify(sim).displays().called(0)
     }
