@@ -522,7 +522,11 @@ struct WebRTCViewerStreamFailureTests {
 
         made.value?.failFromItsQueue()
 
-        for _ in 0..<100 where viewer.state != .hungUp { try await Task.sleep(for: .milliseconds(10)) }
+        // The stream is stopped off its own queue, so the stop can land a
+        // moment after the hang-up: wait for both, generously for a busy runner.
+        for _ in 0..<1000 where viewer.state != .hungUp || made.value?.stopped != true {
+            try await Task.sleep(for: .milliseconds(10))
+        }
         #expect(viewer.state == .hungUp)
         #expect(made.value?.stoppedFromOwnQueue == false)
         #expect(made.value?.stopped == true)
