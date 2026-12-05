@@ -30,3 +30,27 @@ test('should stream a housing securely when the page is served securely', () => 
   });
   assert.ok(url.startsWith('wss://host/devices/p/stream.3d.mjpeg?'));
 });
+
+test('should render a housing on the page background so the pane shows no box around it', () => {
+  const url = new URL(CarPlayHousing.streamURL({
+    origin: 'http://h', base: 'devices', udid: 'p', format: 'avcc', housing: 'homeview', background: '#f2f3f7',
+  }));
+  assert.equal(url.searchParams.get('background'), '#f2f3f7');
+});
+
+test('should frame a housing close enough to fill the pane', () => {
+  assert.deepEqual(CarPlayHousing.camera({ x: 0, y: 0, z: 0 }), {
+    type: 'set_3d_camera', rotation: { x: 0, y: 0, z: 0 }, zoom: CarPlayHousing.zoom,
+  });
+  assert.ok(CarPlayHousing.zoom > 1);
+});
+
+test('should turn a housing the way the iPhone turns when its body is dragged', () => {
+  const start = { x: 0, y: 10, z: 0 };
+  assert.deepEqual(CarPlayHousing.turned(start, { dx: 100, dy: -20 }), { x: -7, y: 45, z: 0 });
+});
+
+test('should keep a dragged housing from tipping past its top or bottom', () => {
+  assert.equal(CarPlayHousing.turned({ x: 0, y: 0, z: 0 }, { dx: 0, dy: 1000 }).x, 80);
+  assert.equal(CarPlayHousing.turned({ x: 0, y: 0, z: 0 }, { dx: 0, dy: -1000 }).x, -80);
+});

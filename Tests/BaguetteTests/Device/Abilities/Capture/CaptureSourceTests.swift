@@ -31,10 +31,10 @@ struct CaptureSourceTests {
 
     @Test func `should stream CarPlay and enable its panel when the display query is carplay`() {
         #expect(CaptureSource.from(query: "carplay") == CaptureSource(
-            kind: .carPlay, attachCarPlay: true
+            kind: .carPlay, attachCarPlay: true, carScreen: .standard
         ))
         #expect(CaptureSource.from(query: "CarPlay") == CaptureSource(
-            kind: .carPlay, attachCarPlay: true
+            kind: .carPlay, attachCarPlay: true, carScreen: .standard
         ))
     }
 
@@ -42,6 +42,11 @@ struct CaptureSourceTests {
         #expect(CaptureSource.from(query: "tv") == CaptureSource(
             kind: .phone, attachCarPlay: false
         ))
+    }
+
+    @Test func `should ask the car for its standard screen when CarPlay is streamed flat`() throws {
+        #expect(CaptureSource.from(query: "carplay").carScreen == .standard)
+        #expect(try CaptureSource.from(cliFlag: "carplay").carScreen == .standard)
     }
 
     @Test func `should show the phone on a model of a device`() throws {
@@ -193,10 +198,10 @@ struct CaptureSourceFromCLITests {
 
     @Test func `should stream CarPlay and enable its panel when --display is carplay`() throws {
         #expect(try CaptureSource.from(cliFlag: "carplay") == CaptureSource(
-            kind: .carPlay, attachCarPlay: true
+            kind: .carPlay, attachCarPlay: true, carScreen: .standard
         ))
         #expect(try CaptureSource.from(cliFlag: "CARPLAY") == CaptureSource(
-            kind: .carPlay, attachCarPlay: true
+            kind: .carPlay, attachCarPlay: true, carScreen: .standard
         ))
     }
 

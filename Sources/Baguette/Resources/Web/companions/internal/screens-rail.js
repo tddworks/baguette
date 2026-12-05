@@ -323,12 +323,6 @@ class ScreensRail {
       body.appendChild((physical ? carPlayReceiverControls : carPlayAttachControls)({
         udid: this.udid,
         onBeforeSwitch: () => this.closeScreen('external', { remember: false }),
-        // A new housing opens the pane afresh on its socket, if it is open.
-        onHousing: () => {
-          if (!this.open.has('external')) return;
-          this.closeScreen('external', { remember: false });
-          this.openScreen('external', { remember: false });
-        },
         instructions: entry.instructions,
         // The route answers with the resulting availability, so the rail
         // can tell "attached" from "attached, and still nothing there".

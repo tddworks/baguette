@@ -289,6 +289,11 @@
     outline: none;
     flex-shrink: 1;
   }
+  /* What CarPlay is shown in, on the pane's own label: "CarPlay [Head unit | HomeView]",
+     the toolbar's segmented control (.fmt-picker / .fmt-btn). */
+  #simNativeView .companion-label .carplay-housing { margin-left: 10px; }
+  #simNativeView .companion-label .carplay-housing[hidden] { display: none; }
+
   /* Inside a housing (HomeView) the server renders the whole device, square,
      on the page's own background: no plain frame around it. */
   #simNativeView .carplay-frame[data-housing] {
@@ -297,6 +302,7 @@
     background: transparent;
     box-shadow: none;
   }
+  #simNativeView .carplay-frame[data-housing] canvas { background: transparent; }
   #simNativeView .carplay-frame.carplay-frame--mounted {
     aspect-ratio: auto;
     border-color: transparent;

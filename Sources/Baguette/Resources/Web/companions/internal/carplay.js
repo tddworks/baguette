@@ -111,7 +111,7 @@ export function carPlayAttachControls({ udid, instructions, onAttached }) {
 }
 
 /** A physical phone's receiver choice, available even while its pane is open. */
-export function carPlayReceiverControls({ udid, onBeforeSwitch = () => {}, onAttached, onHousing = () => {} }) {
+export function carPlayReceiverControls({ udid, onBeforeSwitch = () => {}, onAttached }) {
   const wrap = document.createElement('div');
   const label = document.createElement('label');
   label.textContent = 'CarPlay receiver';
@@ -126,17 +126,6 @@ export function carPlayReceiverControls({ udid, onBeforeSwitch = () => {}, onAtt
   directory.setAttribute('aria-label', 'Accessory identity folder');
   directory.style.cssText = 'display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:8px;border-radius:8px';
   identity.appendChild(directory);
-  // What the pane shows the car's screen in: its flat head unit, or a
-  // housing the car takes (HomeView) — offered by the server, remembered here.
-  const housing = document.createElement('select');
-  housing.name = 'housing';
-  housing.setAttribute('aria-label', 'CarPlay shown in');
-  housing.style.cssText = select.style.cssText;
-  housing.hidden = true;
-  housing.addEventListener('change', () => {
-    CarPlayHousing.remember(udid, housing.value || null);
-    onHousing(housing.value || null);
-  });
   const button = document.createElement('button');
   button.className = 'screens-card-btn'; button.textContent = 'Connect'; button.disabled = true;
   const note = document.createElement('p'); note.className = 'screens-card-note';
@@ -172,7 +161,7 @@ export function carPlayReceiverControls({ udid, onBeforeSwitch = () => {}, onAtt
     finally { select.disabled = false; directory.disabled = false; button.disabled = false; }
   });
   wrap.appendChild(label); wrap.appendChild(select); wrap.appendChild(identity);
-  wrap.appendChild(housing); wrap.appendChild(button); wrap.appendChild(note);
+  wrap.appendChild(button); wrap.appendChild(note);
   wrap.ready = (async () => {
     try {
       const state = await request(path + '/carplay-receiver', { cache: 'no-store' });
@@ -184,20 +173,60 @@ export function carPlayReceiverControls({ udid, onBeforeSwitch = () => {}, onAtt
       }
       select.value = state.receiver || choices[0] || '';
       directory.value = state.identityDirectory || '';
-      const housings = state.housings || [];
-      for (const choice of [{ id: '', displayName: 'Head unit' }, ...housings]) {
-        const option = document.createElement('option'); option.value = choice.id;
-        option.textContent = choice.displayName;
-        housing.appendChild(option);
-      }
-      const picked = CarPlayHousing.pick(housings, CarPlayHousing.stored(udid));
-      // A pick this car no longer takes (another receiver) goes back to the head unit.
-      if (!picked) CarPlayHousing.remember(udid, null);
-      housing.value = picked || '';
-      housing.hidden = housings.length === 0;
       wrap.hidden = choices.length === 0;
       update();
     } catch (error) { note.textContent = error.message || String(error); }
   })();
   return wrap;
+}
+
+/**
+ * What the CarPlay pane shows the car's screen in: its flat head unit, or a
+ * housing the car takes (HomeView), as segments on the pane's own label —
+ * the toolbar's segmented look ("CarPlay [Head unit | HomeView]"). The server
+ * says which housings the car takes; a pick it no longer takes (another
+ * receiver) goes back to the head unit. Hidden when there is nothing to choose.
+ */
+export function carPlayHousingChoice({ udid, onHousing }) {
+  const choice = document.createElement('div');
+  choice.className = 'fmt-picker carplay-housing';
+  choice.setAttribute('role', 'group');
+  choice.setAttribute('aria-label', 'CarPlay shown in');
+  choice.hidden = true;
+  let current = '';
+  const reflect = () => {
+    for (const button of choice.children) {
+      const on = button.dataset.housing === current;
+      button.classList.toggle('active', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  };
+  choice.ready = (async () => {
+    try {
+      const response = await fetch('/devices/' + encodeURIComponent(udid) + '/carplay-receiver', { cache: 'no-store' });
+      const state = await response.json();
+      const housings = (response.ok && state.housings) || [];
+      for (const housing of [{ id: '', displayName: 'Head unit' }, ...housings]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.classList.add('fmt-btn');
+        button.dataset.housing = housing.id;
+        button.textContent = housing.displayName;
+        button.addEventListener('click', () => {
+          if (housing.id === current) return;
+          current = housing.id;
+          reflect();
+          CarPlayHousing.remember(udid, current || null);
+          onHousing(current || null);
+        });
+        choice.appendChild(button);
+      }
+      const picked = CarPlayHousing.pick(housings, CarPlayHousing.stored(udid));
+      if (!picked) CarPlayHousing.remember(udid, null);
+      current = picked || '';
+      reflect();
+      choice.hidden = housings.length === 0;
+    } catch (_) { choice.hidden = true; }
+  })();
+  return choice;
 }

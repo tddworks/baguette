@@ -27,7 +27,9 @@ public struct CaptureSource: Equatable, Sendable {
     /// The phone plane pinned to one of a foldable's panels, or `nil`
     /// to follow the hinge. Only meaningful for `.phone`.
     public let panel: IntegratedPanel?
-    /// The screen the car is attached with, or `nil` for the car's own.
+    /// The screen the car is attached with: the standard one for CarPlay
+    /// shown flat, a model's for CarPlay shown in it (HomeView) — whichever
+    /// was asked for last is the car's — or `nil` for whatever it has.
     /// Only meaningful for `.carPlay`.
     public let carScreen: CarScreen?
 
@@ -58,7 +60,7 @@ public struct CaptureSource: Equatable, Sendable {
     public static func from(cliFlag: String?, requireExistingDisplay: Bool = false) throws -> CaptureSource {
         switch DisplayKind.parse(cliFlag: cliFlag) {
         case .carPlay:
-            return CaptureSource(kind: .carPlay, attachCarPlay: !requireExistingDisplay)
+            return CaptureSource(kind: .carPlay, attachCarPlay: !requireExistingDisplay, carScreen: .standard)
         case .phone:
             return CaptureSource(kind: .phone, attachCarPlay: false)
         case .none:
@@ -85,7 +87,7 @@ public struct CaptureSource: Equatable, Sendable {
         }
         switch DisplayKind.parse(query: query) {
         case .carPlay:
-            return CaptureSource(kind: .carPlay, attachCarPlay: !requireExistingDisplay)
+            return CaptureSource(kind: .carPlay, attachCarPlay: !requireExistingDisplay, carScreen: .standard)
         case .phone, .none:
             return CaptureSource(kind: .phone, attachCarPlay: false, panel: pinned)
         }

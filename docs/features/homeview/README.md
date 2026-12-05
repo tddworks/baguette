@@ -18,10 +18,11 @@ a square screen.
 
 ## Quick start
 
-On the `serve` page of a cabled iPhone, open the CarPlay card on the screens
-rail, choose **Baguette · USB**, then set **Shown in** to **HomeView**. The
-CarPlay pane reopens with the car's screen on the HomeView; taps land on
-CarPlay through it. The choice is remembered per device; **Head unit** goes back.
+On the `serve` page of a cabled iPhone whose CarPlay uses **Baguette · USB**
+(the CarPlay card on the screens rail), open the CarPlay pane and pick
+**HomeView** on its label — "CarPlay [Head unit | HomeView]". The pane restarts with the
+car's screen on the HomeView; taps land on CarPlay through it. The choice is
+remembered per device; **Head unit** goes back.
 
 From the CLI:
 

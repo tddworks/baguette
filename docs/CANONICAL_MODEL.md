@@ -41,6 +41,7 @@ Their exact syntax is in [commands.md](commands.md) and [wire.md](wire.md). An a
 | **car** | what CarPlay is shown on. A simulator's car is its TVOut screen (`TVOutCar`); a physical phone's is either Apple's CarPlay Simulator window (`CarPlaySimulatorCar`) or Baguette's native authenticated receiver (`ReceiverCarPlay`). Never "external display", never "head unit" |
 | **attach** | plug a car in, so CarPlay shows on it |
 | **car screen** | the screen a car tells the phone it has (`CarScreen`): pixels, physical width, and the safe inset that keeps CarPlay's controls clear of rounded corners. The phone draws CarPlay at exactly that size |
+| **housing** | what a car is mounted in: none (its flat head unit) or a model that shows CarPlay (HomeView). A setting of the car, chosen by the user and remembered per phone — never of a stream. Never "skin", never "frame" (a frame is the flat head-unit art) |
 | **injected** | a capability delivered by a dylib in the guest (`motion`, `network`, camera): only apps launched after it is armed see it |
 | **heal** | reclaim the input surface Device Hub took: restart backboardd |
 
@@ -95,8 +96,12 @@ Simulators  ◆                               THE SIMULATOR FAMILY — a device 
     │   ├── PhoneCarPlay  ◆                 a physical phone's — its car is Apple's CarPlay Simulator:
     │   │   └── CarPlaySimulatorCar  ◇      its window for the phone, streamed and tapped whole; the
     │   │                                   session (CarPlaySession ◇) connected by the car's own button
-    │   └── ReceiverCarPlay  ◆              a physical phone's — its car is baguette's native receiver,
-    │                                       with a bundled or custom accessory identity: ReceivingCar ◆
+    │   ├── ReceiverCarPlay  ◆              a physical phone's — its car is baguette's native receiver,
+    │   │                                   with a bundled or custom accessory identity: ReceivingCar ◆
+    │   └── housing  ◇                      WHAT THE CAR IS MOUNTED IN — none (its head unit) or a model
+    │                                       that shows CarPlay (HomeView); remembered per phone with the
+    │                                       receiver (CarPreferences). The car's screen is its housing's:
+    │                                       CarScreen.standard, or the housing model's car screen
     ├── appleTVInput → AppleTVInput  ◇      AN APPLE TV'S INPUT — its SiriRemote ◇ (buttons on target 21)
     │                                       and an ExternalKeyboard ◆ (keys on 100), over one
     │                                       IndigoConnection ◆; a tvOS simulator registers these for
@@ -300,7 +305,10 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | re-observe the screen before a `down` and a `move`, never before an `up` | `InputScreenGuard` |
 | the external plane never falls back to a phone-sized surface; CarPlay never streams the phone | `FramebufferSurfacePick` · `CaptureSource.bind` |
 | CarPlay is never enabled implicitly when `--require-existing-display` asks | `CaptureSource` |
-| a car describes the car screen it was asked for, `1280×720` unless asked for another; asked for a different one while attached, it starts a new session — never stretched or cropped | `ReceiverCarPlay` · `CarDescription` |
+| a car's screen is its housing's: `CarScreen.standard` (1280×720) with none, the housing model's car screen with one; a car describes that screen to the phone, never stretched or cropped | `PhoneCars` · `CarDescription` |
+| only choosing a housing changes the car's screen — the car reattaches once at the new screen, and every viewer follows it; a stream, a still or a gesture shows the car as it is and never changes its screen | `PhoneCars` · `ReceiverCarPlay` · `SharedScreen.restart` |
+| a housing can be chosen only where the car takes its screen; a car whose screen is its own refuses one by name | `CarPlay.takes` |
+| CarPlay shown in a housing's 3D model needs the car to be in that housing; otherwise it is refused by name, never shown on the wrong screen | `Device.screenTexture(for:)` |
 | a car whose screen is its own (a simulator's TVOut, Apple's CarPlay Simulator window) takes only the standard car screen and refuses any other by name | `CarPlay.attach(screen:)` |
 | a car screen a phone can be told about has a touch-report size, a real width, and an inset that leaves a screen inside it | `CarScreen.isDescribable` |
 | a 3D model shows the plane it names: the device's own screen, or CarPlay for a model with a car screen (its pixels the texture size); the 3D stage, `render-3d.png` and `render-3d --device` all capture that plane | `DeviceModelDefinition.carScreen` · `CaptureSource.of` |
@@ -413,6 +421,7 @@ moves, one change at a time.
 | `IntegratedPanel` on the wire | `"primary"` / `"secondary"` spelled in `DeviceFrame` and twice in `Server` | one wire name on the value |
 | `FoldableInput` | calls `log(…)` from the App layer | Domain logs nothing; the failure is its `Bool` |
 | `LabelTap` · `ThenDescribe` | hold a law and assemble JSON in the App | a Domain value answers, and the App only projects it, as `Fill` does |
+| the car's housing | each stream tells the car its screen — `CaptureSource.carScreen` (flat asks for the standard one, a HomeView stream for its own), the last stream to connect wins — and the page remembers the pick in its own storage (`CarPlayHousing`) | `housing` on `CarPlayPreference`, set by `POST …/carplay-receiver {"housing"}`; `PhoneCars` owns the screen; streams carry no car screen; the page renders what the car reports ([carplay design](features/carplay/design.md#the-cars-housing)) |
 | `CaptureSource.bind(to: Simulator)` | a second copy of `bind(to: any Device)`, used only by tests; it attaches with no car screen | the one `bind(to: any Device)` |
 
 ## 7 · Open

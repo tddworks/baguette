@@ -69,38 +69,14 @@ test('should show a switching failure without silently choosing another receiver
   } finally { Object.assign(globalThis,previous); }
 });
 
-test('should let the user show CarPlay in a housing the car offers', async () => {
-  const previous={document:globalThis.document,fetch:globalThis.fetch,localStorage:globalThis.localStorage};
+test('should leave what CarPlay is shown in to the CarPlay pane', async () => {
+  const previous={document:globalThis.document,fetch:globalThis.fetch};
   globalThis.document={createElement:tag=>new Element(tag)};
-  const stored={};
-  globalThis.localStorage={getItem:k=>stored[k]??null,setItem:(k,v)=>{stored[k]=v;},removeItem:k=>{delete stored[k];}};
   globalThis.fetch=async()=>({ok:true,json:async()=>({receiver:'native',receivers:['native','simulator'],
     housings:[{id:'homeview',displayName:'HomeView'}]})});
-  const shown=[];
-  try {
-    const view=carPlayReceiverControls({udid:'phone',onAttached:()=>true,onHousing:()=>shown.push('reopened')});
-    await view.ready;
-    const housing=view.children.find(x=>x.tagName==='select'&&x.name==='housing');
-    assert.deepEqual(housing.children.map(x=>x.textContent),['Head unit','HomeView']);
-    assert.equal(housing.value,'');
-    housing.value='homeview';
-    housing.listeners.change();
-    assert.equal(stored['baguette.carplay.housing.phone'],'homeview');
-    assert.deepEqual(shown,['reopened']);
-  } finally { Object.assign(globalThis, previous); }
-});
-
-test('should offer no housing choice and forget the one picked when the car takes none', async () => {
-  const previous={document:globalThis.document,fetch:globalThis.fetch,localStorage:globalThis.localStorage};
-  globalThis.document={createElement:tag=>new Element(tag)};
-  const stored={'baguette.carplay.housing.phone':'homeview'};
-  globalThis.localStorage={getItem:k=>stored[k]??null,setItem:(k,v)=>{stored[k]=v;},removeItem:k=>{delete stored[k];}};
-  globalThis.fetch=async()=>({ok:true,json:async()=>({receiver:'simulator',receivers:['native','simulator'],housings:[]})});
   try {
     const view=carPlayReceiverControls({udid:'phone',onAttached:()=>true});
     await view.ready;
-    const housing=view.children.find(x=>x.tagName==='select'&&x.name==='housing');
-    assert.equal(housing.hidden,true);
-    assert.equal(stored['baguette.carplay.housing.phone'],undefined);
+    assert.equal(view.children.filter(x=>x.tagName==='select').length,1);
   } finally { Object.assign(globalThis, previous); }
 });
