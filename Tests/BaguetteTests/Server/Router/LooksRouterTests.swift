@@ -304,7 +304,7 @@ struct LooksRouterTests {
 
     @Test func `should render the device's 3D model around a still of its screen`() async throws {
         let renderer = MockDeviceRenderer()
-        given(renderer).render(plan: .any, screenImage: .any).willReturn(Data("RENDERED".utf8))
+        given(renderer).render(scene: .any, camera: .any, settings: .any, screenImage: .any).willReturn(Data("RENDERED".utf8))
         let devices = routeDevices { $0.register(.screen) { Self.screen() } }
 
         try await InProcessServer(devices: devices, models: Self.models(Self.installed), deviceRenderer: renderer)
@@ -320,7 +320,7 @@ struct LooksRouterTests {
 
     @Test func `should answer each way a 3D render can fail on its status`() async throws {
         let failingRenderer = MockDeviceRenderer()
-        given(failingRenderer).render(plan: .any, screenImage: .any).willThrow(RoleFailed())
+        given(failingRenderer).render(scene: .any, camera: .any, settings: .any, screenImage: .any).willThrow(RoleFailed())
         let devices = routeDevices { $0.register(.screen) { Self.screen() } }
 
         try await InProcessServer(devices: devices, models: Self.models(Self.installed),

@@ -10,10 +10,10 @@ import Foundation
 /// `--size appstore-6.9` on a screenshot or as `?size=appstore-6.9` on
 /// the HTTP routes. See `docs/features/capture-size/README.md`.
 ///
-/// The plan is resolved against the *source* — the simulator's own frame
+/// The settings are resolved against the *source* — the simulator's own frame
 /// size, which isn't known until the first surface arrives — so nothing
 /// here is decided at parse time beyond what the user typed.
-public struct RecordingPlan: Equatable, Sendable {
+public struct RecordingSettings: Equatable, Sendable {
     /// Frame rates outside this range aren't recordable: 0 divides by
     /// zero in the cadence, and VideoToolbox has no use for 240.
     public static let frameRateRange = 1...120
@@ -55,7 +55,7 @@ public struct RecordingPlan: Equatable, Sendable {
 
     /// Where the simulator's frame lands inside the video canvas.
     ///
-    /// This is `CaptureSize.plan` plus one recording-only correction:
+    /// This is `CaptureSize.settings` plus one recording-only correction:
     /// H.264 encodes 4:2:0 chroma, so both axes of the canvas must be
     /// even. An odd canvas is grown by a pixel — grown, never cropped,
     /// so nothing the user asked to see is thrown away.
@@ -68,7 +68,7 @@ public struct RecordingPlan: Equatable, Sendable {
     /// promise. `native` is pixel-exactness above all, so it takes the
     /// mat too rather than resample a whole frame for one pixel.
     public func placement(source: RenderDimensions) -> CapturePlacement {
-        let raw = size.plan(source: source, fit: fit)
+        let raw = size.placement(source: source, fit: fit)
         let even = VideoFrameDimensions(
             requested: RenderDimensions(width: raw.width, height: raw.height)
         )

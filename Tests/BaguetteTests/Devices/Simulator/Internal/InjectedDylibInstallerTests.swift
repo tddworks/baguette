@@ -9,32 +9,32 @@ import Foundation
 /// Generalised from the camera's installer once motion became a second
 /// consumer: the layout, the sha-keying and the idempotence rule are
 /// identical, and only the dylib's name differs.
-@Suite("InjectedDylibInstallPlan")
-struct InjectedDylibInstallPlanTests {
+@Suite("InjectedDylibLocation")
+struct InjectedDylibLocationTests {
 
     @Test func `should install a dylib under the builds folder keyed by the first 12 hex chars of its sha256`() {
-        let plan = InjectedDylibInstallPlan.compute(
+        let location = InjectedDylibLocation.of(
             bytes: Data("hello".utf8), supportDir: "/tmp/baguette-test", dylib: .camera)
         // sha256("hello") prefix = "2cf24dba5fb0".
-        #expect(plan.sha12 == "2cf24dba5fb0")
-        #expect(plan.buildDir == "/tmp/baguette-test/builds/2cf24dba5fb0")
-        #expect(plan.destPath == "/tmp/baguette-test/builds/2cf24dba5fb0/VirtualCamera.dylib")
+        #expect(location.hash == "2cf24dba5fb0")
+        #expect(location.directory == "/tmp/baguette-test/builds/2cf24dba5fb0")
+        #expect(location.path == "/tmp/baguette-test/builds/2cf24dba5fb0/VirtualCamera.dylib")
     }
 
     @Test func `should install the motion dylib under its own file name`() {
-        let plan = InjectedDylibInstallPlan.compute(
+        let location = InjectedDylibLocation.of(
             bytes: Data("hello".utf8), supportDir: "/s", dylib: .motion)
-        #expect(plan.destPath == "/s/builds/2cf24dba5fb0/VirtualMotion.dylib")
+        #expect(location.path == "/s/builds/2cf24dba5fb0/VirtualMotion.dylib")
     }
 
     @Test func `should install different builds into different folders`() {
         // The sha-keyed directory is what dodges iOS 26's dyld page-hash
         // cache rejecting a replaced dylib at a path it has already seen.
-        let a = InjectedDylibInstallPlan.compute(bytes: Data([0x01]), supportDir: "/s",
+        let a = InjectedDylibLocation.of(bytes: Data([0x01]), supportDir: "/s",
                                                  dylib: .camera)
-        let b = InjectedDylibInstallPlan.compute(bytes: Data([0x02]), supportDir: "/s",
+        let b = InjectedDylibLocation.of(bytes: Data([0x02]), supportDir: "/s",
                                                  dylib: .camera)
-        #expect(a.buildDir != b.buildDir)
+        #expect(a.directory != b.directory)
     }
 
     @Test func `should install every dylib of the same build side by side`() {
@@ -42,10 +42,10 @@ struct InjectedDylibInstallPlanTests {
         // names differ. All of them can be armed at once, which is the
         // whole point of `InjectedDylibs` merging by file name.
         let plans = [InjectedDylib.camera, .motion, .network].map {
-            InjectedDylibInstallPlan.compute(bytes: Data([0x01]), supportDir: "/s", dylib: $0)
+            InjectedDylibLocation.of(bytes: Data([0x01]), supportDir: "/s", dylib: $0)
         }
-        #expect(Set(plans.map(\.buildDir)).count == 1)
-        #expect(Set(plans.map(\.destPath)).count == plans.count)
+        #expect(Set(plans.map(\.directory)).count == 1)
+        #expect(Set(plans.map(\.path)).count == plans.count)
     }
 
     @Test func `should give each dylib its own environment override`() {
@@ -66,9 +66,9 @@ struct InjectedDylibInstallPlanTests {
     }
 
     @Test func `should install the network dylib under its own file name`() {
-        let plan = InjectedDylibInstallPlan.compute(
+        let location = InjectedDylibLocation.of(
             bytes: Data("hello".utf8), supportDir: "/s", dylib: .network)
-        #expect(plan.destPath == "/s/builds/2cf24dba5fb0/VirtualNetwork.dylib")
+        #expect(location.path == "/s/builds/2cf24dba5fb0/VirtualNetwork.dylib")
     }
 
     @Test func `should ship the library that lets an app say which preferences it looks up`() {
@@ -78,18 +78,18 @@ struct InjectedDylibInstallPlanTests {
     }
 }
 
-@Suite("InjectedDylibInstaller — applies the plan to disk")
+@Suite("InjectedDylibInstaller — applies the location to disk")
 struct InjectedDylibInstallerApplyTests {
 
     @Test func `should write the dylib bytes to its install path`() throws {
         let scratch = NSTemporaryDirectory() + "baguette-installer-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: scratch) }
         let bytes = Data([0xAA, 0xBB, 0xCC])
-        let plan = InjectedDylibInstallPlan.compute(bytes: bytes, supportDir: scratch,
+        let location = InjectedDylibLocation.of(bytes: bytes, supportDir: scratch,
                                                     dylib: .motion)
-        try InjectedDylibInstaller.apply(plan: plan, bytes: bytes)
+        try InjectedDylibInstaller.install(at: location, bytes: bytes)
 
-        #expect(try Data(contentsOf: URL(fileURLWithPath: plan.destPath)) == bytes)
+        #expect(try Data(contentsOf: URL(fileURLWithPath: location.path)) == bytes)
     }
 
     @Test func `should leave an installed dylib untouched when it is already on disk`() throws {
@@ -98,13 +98,13 @@ struct InjectedDylibInstallerApplyTests {
         let scratch = NSTemporaryDirectory() + "baguette-installer-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: scratch) }
         let bytes = Data([0x01, 0x02, 0x03])
-        let plan = InjectedDylibInstallPlan.compute(bytes: bytes, supportDir: scratch,
+        let location = InjectedDylibLocation.of(bytes: bytes, supportDir: scratch,
                                                     dylib: .camera)
-        try InjectedDylibInstaller.apply(plan: plan, bytes: bytes)
-        let url = URL(fileURLWithPath: plan.destPath)
+        try InjectedDylibInstaller.install(at: location, bytes: bytes)
+        let url = URL(fileURLWithPath: location.path)
         let before = try url.resourceValues(forKeys: [.contentModificationDateKey])
         Thread.sleep(forTimeInterval: 0.05)
-        try InjectedDylibInstaller.apply(plan: plan, bytes: bytes)
+        try InjectedDylibInstaller.install(at: location, bytes: bytes)
         let after = try url.resourceValues(forKeys: [.contentModificationDateKey])
 
         #expect(before.contentModificationDate == after.contentModificationDate)
@@ -113,7 +113,7 @@ struct InjectedDylibInstallerApplyTests {
 
 // The programs spawned in the guest are not dylibs to inject but
 // executables; they ship and install the same way, under their bare names.
-extension InjectedDylibInstallPlanTests {
+extension InjectedDylibLocationTests {
     @Test(arguments: [
         (InjectedDylib.coreMotionAngle, "CoreMotionAngle", "BAGUETTE_COREMOTIONANGLE_TOOL"),
         (.deviceHubControls, "DeviceHubControls", "BAGUETTE_DEVICEHUBCONTROLS_TOOL"),
@@ -124,8 +124,8 @@ extension InjectedDylibInstallPlanTests {
         #expect(program.fileName == name)
         #expect(program.sourceTreePath == "Injected/\(name)/\(name)")
         #expect(program.environmentOverride == override)
-        let plan = InjectedDylibInstallPlan.compute(bytes: Data("program".utf8), supportDir: "/s", dylib: program)
-        #expect(plan.destPath.hasSuffix("/\(name)"))
+        let location = InjectedDylibLocation.of(bytes: Data("program".utf8), supportDir: "/s", dylib: program)
+        #expect(location.path.hasSuffix("/\(name)"))
     }
 }
 
@@ -234,9 +234,9 @@ struct InjectedDylibInstallerLookupTests {
         let installed = InjectedDylibInstaller.installIfNeeded(
             .motion, supportDir: support, environment: [:], executableDirectory: scratch.executable)
 
-        let plan = InjectedDylibInstallPlan.compute(bytes: bytes, supportDir: support, dylib: .motion)
-        #expect(installed == plan.destPath)
-        #expect(try Data(contentsOf: URL(fileURLWithPath: plan.destPath)) == bytes)
+        let location = InjectedDylibLocation.of(bytes: bytes, supportDir: support, dylib: .motion)
+        #expect(installed == location.path)
+        #expect(try Data(contentsOf: URL(fileURLWithPath: location.path)) == bytes)
     }
 
     @Test func `should install nothing when this build ships no dylib`() throws {

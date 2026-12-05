@@ -90,7 +90,7 @@ struct CaptureSizeTests {
 
     @Test func `should letterbox and centre the source when the fit is contain`() throws {
         let plan = try CaptureSize.parse("square")
-            .plan(source: RenderDimensions(width: 1000, height: 2000), fit: .contain)
+            .placement(source: RenderDimensions(width: 1000, height: 2000), fit: .contain)
         #expect(plan == CapturePlacement(
             width: 2000, height: 2000,
             drawX: 500, drawY: 0, drawWidth: 1000, drawHeight: 2000
@@ -99,7 +99,7 @@ struct CaptureSizeTests {
 
     @Test func `should fill the canvas and crop the overflow when the fit is cover`() throws {
         let plan = try CaptureSize.parse("square")
-            .plan(source: RenderDimensions(width: 1000, height: 2000), fit: .cover)
+            .placement(source: RenderDimensions(width: 1000, height: 2000), fit: .cover)
         #expect(plan == CapturePlacement(
             width: 2000, height: 2000,
             drawX: 0, drawY: -1000, drawWidth: 2000, drawHeight: 4000
@@ -108,7 +108,7 @@ struct CaptureSizeTests {
 
     @Test func `should distort the source to fill exactly when the fit is stretch`() throws {
         let plan = try CaptureSize.parse("1920x1080")
-            .plan(source: RenderDimensions(width: 1000, height: 2000), fit: .stretch)
+            .placement(source: RenderDimensions(width: 1000, height: 2000), fit: .stretch)
         #expect(plan == CapturePlacement(
             width: 1920, height: 1080,
             drawX: 0, drawY: 0, drawWidth: 1920, drawHeight: 1080
@@ -118,7 +118,7 @@ struct CaptureSizeTests {
     @Test func `should place a native capture as is whatever the fit`() throws {
         for fit in CaptureFit.allCases {
             #expect(try CaptureSize.parse("native")
-                .plan(source: RenderDimensions(width: 1290, height: 2796), fit: fit)
+                .placement(source: RenderDimensions(width: 1290, height: 2796), fit: fit)
                 == CapturePlacement(
                     width: 1290, height: 2796,
                     drawX: 0, drawY: 0, drawWidth: 1290, drawHeight: 2796
@@ -128,9 +128,9 @@ struct CaptureSizeTests {
 
     @Test func `should need no resampling when the size is native`() throws {
         let source = RenderDimensions(width: 1290, height: 2796)
-        #expect(try CaptureSize.parse("native").plan(source: source, fit: .contain)
+        #expect(try CaptureSize.parse("native").placement(source: source, fit: .contain)
             .isIdentity(for: source))
-        #expect(try !CaptureSize.parse("square").plan(source: source, fit: .contain)
+        #expect(try !CaptureSize.parse("square").placement(source: source, fit: .contain)
             .isIdentity(for: source))
     }
 
@@ -143,7 +143,7 @@ struct CaptureSizeTests {
     // identical numbers.
     @Test func `should round a cover overflow the same way the page does`() throws {
         let plan = try CaptureSize.parse("square")
-            .plan(source: RenderDimensions(width: 1000, height: 2001), fit: .cover)
+            .placement(source: RenderDimensions(width: 1000, height: 2001), fit: .cover)
         #expect(plan.drawY == -1001)   // not -1002
         #expect(plan.width == 2001)
         #expect(plan.drawHeight == 4004)

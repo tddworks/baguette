@@ -81,10 +81,10 @@ BrowserRecorder.start()
         bezel on  → screen.viewport GROWN until the screen cutout is 1:1
                     with the arriving frames (see below)
         bezel off → the source canvas, scale 1
-   2. plan = settings.plan(width, height)
-      allocate compose canvas at plan.width × plan.height   ← TARGET size
+   2. placement = settings.placement(width, height)
+      allocate compose canvas at placement.width × placement.height   ← TARGET size
    3. start rAF compose loop:
-        CaptureComposer.compose(ctx, plan, background, (c) => {
+        CaptureComposer.compose(ctx, placement, background, (c) => {
           if (scale !== 1) c.scale(scale, scale)
           CaptureComposer.paintComposite(c, {
             frameImg,        ← bezel under
@@ -295,7 +295,7 @@ through to `''` lets the browser pick its own default.
 The layering lives in `CaptureComposer`, not here:
 
 ```js
-CaptureComposer.compose(ctx, plan, background, (c) => {
+CaptureComposer.compose(ctx, placement, background, (c) => {
   CaptureComposer.paintComposite(c, {
     frameImg, screen, sourceCanvas,
     onOverlay: (c2, rect) => paintOverlayDots(c2, rect),

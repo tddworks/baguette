@@ -71,7 +71,7 @@ struct ScreenshotCommand: AsyncParsableCommand {
     mutating func validate() throws {
         try validateOutputPaths()
         do {
-            _ = try StreamDisplayPlan.from(cliFlag: display)
+            _ = try CaptureSource.from(cliFlag: display)
         } catch let error as DisplayFlagError {
             throw ValidationError(error.message)
         }
@@ -106,10 +106,10 @@ struct ScreenshotCommand: AsyncParsableCommand {
         let device = try options.device()
         // CarPlay plans enable the panel and fail closed on an unbound
         // plane; phone plans take the device's own screen.
-        let plan = try StreamDisplayPlan.from(cliFlag: display)
+        let captureSource = try CaptureSource.from(cliFlag: display)
         let screen: any Screen
         do {
-            screen = try orExit { try plan.screen(on: device) }
+            screen = try orExit { try captureSource.screen(on: device) }
         } catch let error as FramebufferSelectionError {
             // Otherwise this surfaces as its own enum dump, which names
             // the failure but not the remedy.

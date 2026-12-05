@@ -68,3 +68,15 @@ test('should show a switching failure without silently choosing another receiver
     assert.equal(view.children.at(-1).textContent,'Could not disconnect this car');
   } finally { Object.assign(globalThis,previous); }
 });
+
+test('should leave what CarPlay is shown in to the CarPlay pane', async () => {
+  const previous={document:globalThis.document,fetch:globalThis.fetch};
+  globalThis.document={createElement:tag=>new Element(tag)};
+  globalThis.fetch=async()=>({ok:true,json:async()=>({receiver:'native',receivers:['native','simulator'],
+    screens:[{id:'homeview',displayName:'HomeView'}]})});
+  try {
+    const view=carPlayReceiverControls({udid:'phone',onAttached:()=>true});
+    await view.ready;
+    assert.equal(view.children.filter(x=>x.tagName==='select').length,1);
+  } finally { Object.assign(globalThis, previous); }
+});

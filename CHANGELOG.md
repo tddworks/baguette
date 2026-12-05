@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Added
+
+- On a cabled iPhone using Baguette's CarPlay receiver, the CarPlay pane's **Standard | HomeView** screen choice (and `render-3d --device homeview`) shows CarPlay inside a 3D HomeView, drawn by the phone at HomeView's square 1088×1088 screen. → [docs](docs/features/homeview/README.md) ([#197](https://github.com/tddworks/baguette/pull/197))
+
 ---
 
 ## [0.5.8] - 2026-12-04

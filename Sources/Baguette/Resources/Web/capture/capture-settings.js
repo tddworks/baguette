@@ -4,14 +4,14 @@
 //
 // Every capture surface holds one of these and hands it around instead of
 // four loose arguments: the toolbar picker edits it, CaptureGallery and
-// BrowserRecorder read `plan()` / `effectiveBackground` off it, and the
+// BrowserRecorder read `placement()` / `effectiveBackground` off it, and the
 // HTTP routes take `toQuery()` verbatim (`?size=&fit=&background=`, the
 // same names `baguette screenshot` uses for its flags).
 //
 //   let settings = CaptureSettings.restore(localStorage, 'asc.capture');
 //   settings = settings.with({ size: 'appstore-6.9' });
 //   settings.persist(localStorage, 'asc.capture');
-//   const plan = settings.plan(canvas.width, canvas.height);
+//   const placement = settings.placement(canvas.width, canvas.height);
 //
 // Nothing here touches the DOM — see capture-size-menu.js for the picker.
 
@@ -48,8 +48,8 @@ class CaptureSettings {
   }
 
   /** Canvas size + source placement for a given source. */
-  plan(sourceWidth, sourceHeight) {
-    return this.size.plan(sourceWidth, sourceHeight, this.fit);
+  placement(sourceWidth, sourceHeight) {
+    return this.size.placement(sourceWidth, sourceHeight, this.fit);
   }
 
   /**

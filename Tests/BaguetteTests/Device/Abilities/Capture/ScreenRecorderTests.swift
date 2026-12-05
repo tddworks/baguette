@@ -60,12 +60,12 @@ struct ScreenRecorderTests {
         ]))
     }
 
-    private func makePlan(
+    private func makeSettings(
         size: CaptureSize = .native,
         fps: Int = 30,
         duration: Double? = nil
-    ) -> RecordingPlan {
-        RecordingPlan(
+    ) -> RecordingSettings {
+        RecordingSettings(
             size: size, fit: .contain, background: HexColor("#ffffff"),
             fps: fps, bitrateBps: 8_000_000, duration: duration, format: .mp4
         )
@@ -74,7 +74,7 @@ struct ScreenRecorderTests {
     /// `clock` is read once when the recording starts and once per
     /// delivered frame, so `readings` always leads with the launch time.
     private func makeRecorder(
-        plan: RecordingPlan,
+        settings: RecordingSettings,
         readings: [Double],
         startFailure: Error? = nil,
         openFailure: Error? = nil,
@@ -92,7 +92,7 @@ struct ScreenRecorderTests {
         given(screen).stop().willProduce { captures.screenStopped += 1 }
 
         let reel = MockReel()
-        given(reel).open(to: .any, placement: .any, plan: .any)
+        given(reel).open(to: .any, placement: .any, settings: .any)
             .willProduce { url, placement, _ in
                 if let openFailure { throw openFailure }
                 captures.opened += 1
@@ -116,7 +116,7 @@ struct ScreenRecorderTests {
         let recorder = ScreenRecorder(
             screen: screen,
             reel: reel,
-            plan: plan,
+            settings: settings,
             output: URL(fileURLWithPath: "/tmp/demo.mp4"),
             clock: { ticker.read() }
         )
@@ -127,7 +127,7 @@ struct ScreenRecorderTests {
 
     @Test func `should size the video from the first frame the simulator delivers`() throws {
         let (recorder, captures) = makeRecorder(
-            plan: makePlan(size: try CaptureSize.parse("square")),
+            settings: makeSettings(size: try CaptureSize.parse("square")),
             readings: [0, 0]
         )
         try recorder.start()
@@ -139,7 +139,7 @@ struct ScreenRecorderTests {
     }
 
     @Test func `should open the video once no matter how many frames arrive`() throws {
-        let (recorder, captures) = makeRecorder(plan: makePlan(fps: 60), readings: [0, 0, 0.02, 0.04])
+        let (recorder, captures) = makeRecorder(settings: makeSettings(fps: 60), readings: [0, 0, 0.02, 0.04])
         try recorder.start()
         captures.deliver(try makeSurface(), times: 3)
 
@@ -151,7 +151,7 @@ struct ScreenRecorderTests {
 
     @Test func `should drop frames that arrive faster than the requested frame rate`() throws {
         let (recorder, captures) = makeRecorder(
-            plan: makePlan(fps: 10),
+            settings: makeSettings(fps: 10),
             readings: [0, 0, 0.02, 0.04, 0.1, 0.11, 0.2]
         )
         try recorder.start()
@@ -162,7 +162,7 @@ struct ScreenRecorderTests {
 
     @Test func `should time each frame from the start of the recording, not from the epoch`() throws {
         let (recorder, captures) = makeRecorder(
-            plan: makePlan(fps: 10),
+            settings: makeSettings(fps: 10),
             readings: [1000, 1000, 1000.5]
         )
         try recorder.start()
@@ -176,7 +176,7 @@ struct ScreenRecorderTests {
         // finally arrives anchors the file at zero rather than the
         // video opening on three seconds of nothing.
         let (recorder, captures) = makeRecorder(
-            plan: makePlan(fps: 10),
+            settings: makeSettings(fps: 10),
             readings: [0, 3.0, 3.5]
         )
         try recorder.start()
@@ -189,7 +189,7 @@ struct ScreenRecorderTests {
 
     @Test func `should stop recording once the requested duration has elapsed`() throws {
         let (recorder, captures) = makeRecorder(
-            plan: makePlan(fps: 10, duration: 1.0),
+            settings: makeSettings(fps: 10, duration: 1.0),
             readings: [0, 0, 0.5, 1.2]
         )
         try recorder.start()
@@ -202,7 +202,7 @@ struct ScreenRecorderTests {
 
     @Test func `should keep recording for as long as frames arrive when no duration is given`() throws {
         let (recorder, captures) = makeRecorder(
-            plan: makePlan(fps: 1, duration: nil),
+            settings: makeSettings(fps: 1, duration: nil),
             readings: [0, 0, 60, 3600]
         )
         try recorder.start()
@@ -213,7 +213,7 @@ struct ScreenRecorderTests {
     }
 
     @Test func `should ignore frames delivered after the recording stopped`() throws {
-        let (recorder, captures) = makeRecorder(plan: makePlan(fps: 60), readings: [0, 0, 0.1, 0.2])
+        let (recorder, captures) = makeRecorder(settings: makeSettings(fps: 60), readings: [0, 0, 0.1, 0.2])
         try recorder.start()
         let surface = try makeSurface()
         captures.deliver(surface)
@@ -227,7 +227,7 @@ struct ScreenRecorderTests {
 
     @Test func `should report the frames captured and the canvas written when a recording finishes`() async throws {
         let (recorder, captures) = makeRecorder(
-            plan: makePlan(fps: 10, duration: nil),
+            settings: makeSettings(fps: 10, duration: nil),
             readings: [0, 0, 0.5, 1.0]
         )
         try recorder.start()
@@ -245,7 +245,7 @@ struct ScreenRecorderTests {
     }
 
     @Test func `should fail rather than write an empty file when no frame was ever seen`() async throws {
-        let (recorder, captures) = makeRecorder(plan: makePlan(), readings: [0, 0])
+        let (recorder, captures) = makeRecorder(settings: makeSettings(), readings: [0, 0])
         try recorder.start()
 
         await #expect(throws: RecordingError.noFramesCaptured) {
@@ -260,7 +260,7 @@ struct ScreenRecorderTests {
         // clear that file away rather than leave an unplayable stub
         // sitting at the path the user named.
         let (recorder, captures) = makeRecorder(
-            plan: makePlan(), readings: [0, 0], writes: [false]
+            settings: makeSettings(), readings: [0, 0], writes: [false]
         )
         try recorder.start()
         captures.deliver(try makeSurface())
@@ -278,7 +278,7 @@ struct ScreenRecorderTests {
         // flushed. Reporting "Recorded 3 frames" the second time asked
         // would be reporting on a file that doesn't play.
         let (recorder, captures) = makeRecorder(
-            plan: makePlan(fps: 10),
+            settings: makeSettings(fps: 10),
             readings: [0, 0, 0.5],
             closeFailure: RecordingError.writerFailed("disk full")
         )
@@ -294,7 +294,7 @@ struct ScreenRecorderTests {
     }
 
     @Test func `should throw nothing away when the video was never opened`() async throws {
-        let (recorder, captures) = makeRecorder(plan: makePlan(), readings: [0, 0])
+        let (recorder, captures) = makeRecorder(settings: makeSettings(), readings: [0, 0])
         try recorder.start()
 
         await #expect(throws: RecordingError.noFramesCaptured) {
@@ -304,7 +304,7 @@ struct ScreenRecorderTests {
     }
 
     @Test func `should close the video once when the recording is finished twice`() async throws {
-        let (recorder, captures) = makeRecorder(plan: makePlan(), readings: [0, 0])
+        let (recorder, captures) = makeRecorder(settings: makeSettings(), readings: [0, 0])
         try recorder.start()
         captures.deliver(try makeSurface())
 
@@ -320,14 +320,14 @@ struct ScreenRecorderTests {
     @Test func `should surface the failure when the screen will not start`() {
         struct Boom: Error {}
         let (recorder, _) = makeRecorder(
-            plan: makePlan(), readings: [0, 0], startFailure: Boom()
+            settings: makeSettings(), readings: [0, 0], startFailure: Boom()
         )
         #expect(throws: Boom.self) { try recorder.start() }
     }
 
     @Test func `should report a video that will not open rather than blame the simulator`() async throws {
         let (recorder, captures) = makeRecorder(
-            plan: makePlan(),
+            settings: makeSettings(),
             readings: [0, 0],
             openFailure: RecordingError.writerFailed("cannot write /no/such/dir/demo.mp4")
         )
@@ -344,7 +344,7 @@ struct ScreenRecorderTests {
 
     @Test func `should leave a frame the encoder was not ready for out of the summary`() async throws {
         let (recorder, captures) = makeRecorder(
-            plan: makePlan(fps: 10),
+            settings: makeSettings(fps: 10),
             readings: [0, 0, 0.5, 1.0],
             writes: [true, false, true]
         )

@@ -72,7 +72,7 @@ struct BakeryInstallTests {
 
     @Test func `should refuse an unknown plugin name before copying anything`() async throws {
         let env = try Env()
-        await #expect(throws: InstallPlanError.self) {
+        await #expect(throws: BakeryOrder.Unfillable.self) {
             _ = try await env.install.install(ref: try BakeryRef.parse("acme/tools"), requested: "ghost")
         }
         #expect(try env.registry.installed().isEmpty)

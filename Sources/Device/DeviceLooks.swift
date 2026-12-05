@@ -38,6 +38,30 @@ public extension Device {
     /// ("iPhone19,7"), else by its model — a simulator's device type, stable
     /// across renames — and last by the name it was given, for a model
     /// definition that only knows that.
+    /// The 3D model asked for by id — a model of what CarPlay is shown on
+    /// (a HomeView) is never the device's own — else the device's own. One
+    /// asked for and not installed is refused, never swapped for another.
+    func model3D(choosing id: DeviceModelID?, in models: any DeviceModels) throws -> InstalledDeviceModel? {
+        guard let id else { return try model3D(in: models) }
+        guard let found = try models.find(id: id) else { throw DeviceModelError.modelNotFound(id.rawValue) }
+        return found
+    }
+
+    /// The installed models this device can be shown as when none matches
+    /// it — every one but a model that shows CarPlay (a HomeView), which
+    /// houses the car, never the device.
+    func modelChoices(in models: any DeviceModels) throws -> [InstalledDeviceModel] {
+        try models.all().filter { $0.definition.carScreen == nil }
+    }
+
+    /// The installed models of what CarPlay is shown on (a HomeView) this
+    /// device can be seen through — those whose screen its car takes; none
+    /// for a device without CarPlay, or whose car's screen is its own.
+    func carPlayModels(in models: any DeviceModels) throws -> [InstalledDeviceModel] {
+        guard let carPlay = try? require(.carPlay) else { return [] }
+        return try models.all().filter { $0.definition.carScreen.map(carPlay.takes) ?? false }
+    }
+
     func model3D(in models: any DeviceModels) throws -> InstalledDeviceModel? {
         if let hardware = kind.hardware, let found = try models.match(hardware: hardware) {
             return found

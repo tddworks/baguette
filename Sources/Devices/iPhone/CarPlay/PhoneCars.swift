@@ -21,19 +21,31 @@ final class PhoneCars: CarPlay, @unchecked Sendable {
     private var car: any CarPlay {
         lock.withLock {
             if let current { return current }
-            let car = make(preference); current = car; return car
+            let car = make(preference)
+            // A new car has the screen chosen for the phone, where it can take it.
+            if let screen = preference.screen { try? car.choose(screen: screen) }
+            current = car; return car
         }
     }
     var isAttached: Bool { lock.withLock { current?.isAttached ?? false } }
     var display: any Display { car.display }
     func attach() throws { try lock.withLock { try car.attach() } }
+    var screen: CarScreen { lock.withLock { current?.screen ?? preference.screen ?? .standard } }
+    func choose(screen: CarScreen) throws {
+        try lock.withLock {
+            try car.choose(screen: screen)
+            preference.screen = screen == .standard ? nil : screen
+            preferences.save(preference, phone: phone)
+        }
+    }
+    func takes(_ screen: CarScreen) -> Bool { car.takes(screen) }
     func reattach() throws { try lock.withLock { try car.reattach() } }
     func disconnect() throws { try lock.withLock { try current?.disconnect(); current = nil } }
     func choose(_ receiver: CarPlayReceiver, identityDirectory: String?) throws {
         try lock.withLock {
             let trimmed = (identityDirectory ?? preference.identityDirectory)?.trimmingCharacters(in: .whitespacesAndNewlines)
             let directory = trimmed.flatMap { $0.isEmpty ? nil : $0 }
-            let next = CarPlayPreference(receiver: receiver, identityDirectory: directory)
+            let next = CarPlayPreference(receiver: receiver, identityDirectory: directory, screen: preference.screen)
             if next == preference { return }
             try current?.disconnect()
             current = nil; preference = next

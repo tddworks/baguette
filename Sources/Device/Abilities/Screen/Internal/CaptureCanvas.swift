@@ -52,7 +52,7 @@ public enum CaptureCanvas {
         let dimensions = RenderDimensions(width: source.width, height: source.height)
         return compose(
             source,
-            placement: size.plan(source: dimensions, fit: fit),
+            placement: size.placement(source: dimensions, fit: fit),
             background: self.background(background)
         )
     }

@@ -193,19 +193,19 @@ export function captureControls(page) {
 
     const composite = Composer.composite(source.frameImg, source.screen, source.canvas);
     if (!composite.width || !composite.height) return;
-    const plan = settings.plan(composite.width, composite.height);
-    if (!plan.width || !plan.height) return;
+    const placement = settings.placement(composite.width, composite.height);
+    if (!placement.width || !placement.height) return;
 
     const out = document.createElement('canvas');
-    out.width = plan.width;
-    out.height = plan.height;
+    out.width = placement.width;
+    out.height = placement.height;
     const ctx = out.getContext('2d');
     // A ratio preset only ever grows the canvas, but a fixed App Store
     // size can ask for a real rescale — take the browser's good
     // resampler rather than its default nearest-neighbour.
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    Composer.compose(ctx, plan, settings.effectiveBackground, (c) => {
+    Composer.compose(ctx, placement, settings.effectiveBackground, (c) => {
       // `compose` has already set the transform for a source the size of
       // the grown composite; `paintComposite` paints at the bezel's own
       // size, so the supersample factor goes on here.
@@ -219,7 +219,7 @@ export function captureControls(page) {
     out.toBlob((blob) => {
       if (!blob) return;
       saveBlob(blob,
-        `${deviceSlug()}-${captureStamp()}-${settings.slug(plan.width, plan.height)}.png`);
+        `${deviceSlug()}-${captureStamp()}-${settings.slug(placement.width, placement.height)}.png`);
     }, 'image/png');
   }
 

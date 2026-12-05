@@ -177,3 +177,66 @@ export function carPlayReceiverControls({ udid, onBeforeSwitch = () => {}, onAtt
   })();
   return wrap;
 }
+
+/**
+ * The car's screen, on the CarPlay pane's own label in the toolbar's
+ * segmented look: "CarPlay [Standard | HomeView]". The server says which
+ * screen the car has and which models' screens it takes; a click tells the car
+ * (`POST …/carplay-receiver {"screen"}`) and the pane reopens on what it has.
+ * `current` is the model whose screen the car has, or null for the standard
+ * one. Hidden when the car takes no other screen.
+ */
+export function carPlayScreenChoice({ udid, onScreen }) {
+  const path = '/devices/' + encodeURIComponent(udid) + '/carplay-receiver';
+  const choice = document.createElement('div');
+  choice.className = 'fmt-picker carplay-screen';
+  choice.setAttribute('role', 'group');
+  choice.setAttribute('aria-label', 'CarPlay screen');
+  choice.hidden = true;
+  choice.current = null;
+  const reflect = () => {
+    for (const button of choice.children) {
+      const on = (button.dataset.screen || null) === choice.current;
+      button.classList.toggle('active', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  };
+  choice.ready = (async () => {
+    try {
+      const response = await fetch(path, { cache: 'no-store' });
+      const state = await response.json();
+      const screens = (response.ok && state.screens) || [];
+      choice.current = (response.ok && state.screen) || null;
+      for (const screen of [{ id: '', displayName: 'Standard' }, ...screens]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.classList.add('fmt-btn');
+        button.dataset.screen = screen.id;
+        button.textContent = screen.displayName;
+        button.addEventListener('click', async () => {
+          const wanted = screen.id || null;
+          if (button.disabled || wanted === choice.current) return;
+          // One pick at a time: until the car has taken this one, no other
+          // can be made, so an earlier answer never overrides a later click.
+          for (const each of choice.children) each.disabled = true;
+          try {
+            const answer = await fetch(path, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ screen: wanted }),
+            });
+            if (!answer.ok) return;
+            choice.current = ((await answer.json()).screen) || null;
+            reflect();
+            onScreen(choice.current);
+          } finally {
+            for (const each of choice.children) each.disabled = false;
+          }
+        });
+        choice.appendChild(button);
+      }
+      reflect();
+      choice.hidden = screens.length === 0;
+    } catch (_) { choice.hidden = true; }
+  })();
+  return choice;
+}

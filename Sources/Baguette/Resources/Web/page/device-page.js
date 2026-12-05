@@ -391,6 +391,7 @@ export function devicePage() {
     return {
       get udid() { return udid; },
       socketFormat: (...args) => live().socketFormat(...args),
+      live3DBackground: () => themeUI().live3DBackground(),
       refreshToolbarScroll: (...args) => refreshToolbarScroll(...args),
       rightRails: (...args) => rightRails(...args),
     };

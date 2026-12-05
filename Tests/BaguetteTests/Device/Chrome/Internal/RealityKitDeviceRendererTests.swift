@@ -12,7 +12,7 @@ struct RealityKitDeviceRendererTests {
         let scratch = try Self.makeScratch()
         defer { try? FileManager.default.removeItem(at: scratch) }
         #expect(throws: DeviceModelError.modelCannotFold("test-device")) {
-            _ = try Self.plan(directory: scratch, file: "device.usda", hingeDegrees: 30)
+            _ = try Self.setup(directory: scratch, file: "device.usda", hingeDegrees: 30)
         }
     }
 
@@ -23,12 +23,10 @@ struct RealityKitDeviceRendererTests {
         defer { try? FileManager.default.removeItem(at: scratch) }
         let screen = try Self.screenPNG()
         let renderer = RealityKitDeviceRenderer()
-        let open = try renderer.render(
-            plan: Self.plan(directory: scratch, file: "foldable.usda", foldable: true, hingeDegrees: 180),
+        let open = try renderer.render(Self.setup(directory: scratch, file: "foldable.usda", foldable: true, hingeDegrees: 180),
             screenImage: screen
         )
-        let shut = try renderer.render(
-            plan: Self.plan(directory: scratch, file: "foldable.usda", foldable: true, hingeDegrees: 0),
+        let shut = try renderer.render(Self.setup(directory: scratch, file: "foldable.usda", foldable: true, hingeDegrees: 0),
             screenImage: screen
         )
         let openBlue = try Self.bluePixels(open)
@@ -43,7 +41,7 @@ struct RealityKitDeviceRendererTests {
     @Test func `should rotate an indexed PNG that already renders without rotation`() throws {
         let scratch = try Self.makeScratch()
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let plan = try Self.plan(directory: scratch, file: "device.usda")
+        let setup = try Self.setup(directory: scratch, file: "device.usda")
         let palette: [UInt8] = [255, 0, 0, 0, 255, 0]
         let space = try #require(CGColorSpace(indexedBaseSpace: CGColorSpaceCreateDeviceRGB(),
             last: 1, colorTable: palette))
@@ -57,23 +55,23 @@ struct RealityKitDeviceRendererTests {
         CGImageDestinationAddImage(destination, image, nil)
         #expect(CGImageDestinationFinalize(destination))
         let renderer = RealityKitDeviceRenderer()
-        _ = try renderer.render(plan: plan, screenImage: data as Data)
+        _ = try renderer.render(setup, screenImage: data as Data)
         // Upside down rolls the model a half turn and turns the image a half
         // turn; a model rolled alone must not look the same.
-        let rolledOnly = try Self.plan(directory: scratch, file: "device.usda", rotation: DeviceRotation(x: -8, y: 18, z: 180))
-        let upsideDown = try Self.plan(directory: scratch, file: "device.usda", screenOrientation: .portraitUpsideDown)
-        let result = try renderer.render(plan: upsideDown, screenImage: data as Data)
+        let rolledOnly = try Self.setup(directory: scratch, file: "device.usda", rotation: DeviceRotation(x: -8, y: 18, z: 180))
+        let upsideDown = try Self.setup(directory: scratch, file: "device.usda", screenOrientation: .portraitUpsideDown)
+        let result = try renderer.render(upsideDown, screenImage: data as Data)
         #expect(try Self.opaqueHeight(result) > 160)
-        #expect(try result != renderer.render(plan: rolledOnly, screenImage: data as Data))
+        #expect(try result != renderer.render(rolledOnly, screenImage: data as Data))
     }
 
     @Test func `should render a generated device scene at the requested PNG dimensions`() throws {
         let scratch = try Self.makeScratch()
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let plan = try Self.plan(directory: scratch, file: "device.usda")
+        let setup = try Self.setup(directory: scratch, file: "device.usda")
         let screen = try Self.screenPNG()
 
-        let png = try RealityKitDeviceRenderer().render(plan: plan, screenImage: screen)
+        let png = try RealityKitDeviceRenderer().render(setup, screenImage: screen)
 
         #expect(Array(png.prefix(8)) == [137, 80, 78, 71, 13, 10, 26, 10])
         let source = try #require(CGImageSourceCreateWithData(png as CFData, nil))
@@ -88,11 +86,10 @@ struct RealityKitDeviceRendererTests {
     @Test func `should report the declared local asset when it is missing`() throws {
         let scratch = try Self.makeScratch()
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let plan = try Self.plan(directory: scratch, file: "missing.usdz")
+        let setup = try Self.setup(directory: scratch, file: "missing.usdz")
 
         #expect(throws: DeviceModelError.localAssetNotFound("missing.usdz")) {
-            _ = try RealityKitDeviceRenderer().render(
-                plan: plan,
+            _ = try RealityKitDeviceRenderer().render(setup,
                 screenImage: Data("not reached".utf8)
             )
         }
@@ -101,19 +98,17 @@ struct RealityKitDeviceRendererTests {
     @Test func `should change the rendered device finish with a material appearance variant`() throws {
         let scratch = try Self.makeScratch()
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let orange = try Self.plan(
+        let orange = try Self.setup(
             directory: scratch, file: "device.usda", finish: "orange"
         )
-        let blue = try Self.plan(
+        let blue = try Self.setup(
             directory: scratch, file: "device.usda", finish: "blue"
         )
         let screen = try Self.screenPNG()
 
-        let orangePNG = try RealityKitDeviceRenderer().render(
-            plan: orange, screenImage: screen
+        let orangePNG = try RealityKitDeviceRenderer().render(orange, screenImage: screen
         )
-        let bluePNG = try RealityKitDeviceRenderer().render(
-            plan: blue, screenImage: screen
+        let bluePNG = try RealityKitDeviceRenderer().render(blue, screenImage: screen
         )
 
         #expect(orangePNG != bluePNG)
@@ -204,7 +199,7 @@ private extension RealityKitDeviceRendererTests {
         return last - first + 1
     }
 
-    static func plan(
+    static func setup(
         directory: URL,
         file: String,
         finish: String? = nil,
@@ -212,7 +207,7 @@ private extension RealityKitDeviceRendererTests {
         hingeDegrees: Double? = nil,
         screenOrientation: DeviceOrientation? = nil,
         rotation: DeviceRotation = DeviceRotation(x: -8, y: 18, z: 0)
-    ) throws -> DeviceRenderPlan {
+    ) throws -> SceneSetup {
         let model = InstalledDeviceModel(
             definition: DeviceModelDefinition(
                 schemaVersion: 1,
@@ -261,7 +256,7 @@ private extension RealityKitDeviceRendererTests {
             ),
             directoryURL: directory
         )
-        return try DeviceRenderPlan.build(
+        return try SceneSetup.build(
             model: model,
             variants: finish.map { ["finish": $0] } ?? [:],
             rotation: rotation,

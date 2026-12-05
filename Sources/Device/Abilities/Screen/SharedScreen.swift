@@ -11,10 +11,15 @@ import IOSurface
 public final class SharedScreen: @unchecked Sendable {
     /// Makes the device's screen; each start makes a fresh one.
     let make: @Sendable () -> any Screen
-    private let lock = NSLock()
+    // Recursive: a screen may show its first picture from inside `start`,
+    // which runs under this lock — that picture must not wait on itself.
+    private let lock = NSRecursiveLock()
     private var live: (any Screen)?
     private var viewers: [UUID: @Sendable (IOSurface) -> Void] = [:]
     private var newest: IOSurface?
+    /// Which start of the device's screen is current; a picture from an
+    /// earlier one (a screen since stopped or replaced) is never shown.
+    private var generation = 0
 
     /// `make`: the device's screen, made fresh each time it starts.
     public init(make: @escaping @Sendable () -> any Screen) {
@@ -30,28 +35,55 @@ public final class SharedScreen: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if live == nil {
-            let screen = make()
             // Started under the lock, so a second viewer waits for the first's
             // start rather than starting the device's screen again.
-            try screen.start { [weak self] surface in self?.show(surface) }
-            live = screen
-            newest = nil
+            live = try started(make())
         }
         viewers[id] = onFrame
         if let newest { onFrame(newest) }
     }
 
+    /// Starts the device's screen afresh for everyone watching — the device
+    /// behind it was replaced — so no viewer is left on one that stopped.
+    /// With no one watching there is nothing to start. If the fresh screen
+    /// fails to start, viewers stay on the one they had and the error is thrown.
+    public func restart() throws {
+        let ended: (any Screen)? = try lock.withLock {
+            guard let ended = live else { return nil }
+            live = try started(make())
+            return ended
+        }
+        ended?.stop()
+    }
+
+    /// Starts `screen` as the current one: its pictures, and only its, reach
+    /// the viewers. A screen that fails to start leaves the current one as it was.
+    private func started(_ screen: any Screen) throws -> any Screen {
+        let previous = (generation, newest)
+        generation += 1
+        newest = nil
+        let current = generation
+        do {
+            try screen.start { [weak self] surface in self?.show(surface, from: current) }
+        } catch {
+            (generation, newest) = previous
+            throw error
+        }
+        return screen
+    }
+
     fileprivate func leave(_ id: UUID) {
         let ended: (any Screen)? = lock.withLock {
             guard viewers.removeValue(forKey: id) != nil, viewers.isEmpty else { return nil }
-            defer { live = nil; newest = nil }
+            defer { live = nil; newest = nil; generation += 1 }
             return live
         }
         ended?.stop()
     }
 
-    private func show(_ surface: IOSurface) {
-        let watching = lock.withLock {
+    private func show(_ surface: IOSurface, from start: Int) {
+        let watching: [@Sendable (IOSurface) -> Void] = lock.withLock {
+            guard start == generation else { return [] }
             newest = surface
             return Array(viewers.values)
         }

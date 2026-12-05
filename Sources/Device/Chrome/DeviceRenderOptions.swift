@@ -13,6 +13,9 @@ public struct DeviceRenderOptions: Equatable, Sendable {
     public let fit: DeviceScreenFit
     public let background: DeviceRenderBackground
     public let screenGlass: Bool
+    /// The model asked for by id — a HomeView, say — instead of the
+    /// device's own; nil keeps matching automatic.
+    public var model: DeviceModelID?
 
     /// The exact pixel size, when the caller named one. `nil` for `native`
     /// and for a ratio, both of which only mean something once there is a
@@ -125,7 +128,8 @@ public struct DeviceRenderOptions: Equatable, Sendable {
             background = .color(backgroundValue)
         }
 
-        return DeviceRenderOptions(
+        if let model = wire.model, model.isEmpty { throw DeviceModelError.invalidRenderOptions }
+        var options = DeviceRenderOptions(
             rotation: rotation,
             variants: wire.variants ?? [:],
             captureSize: captureSize,
@@ -133,6 +137,8 @@ public struct DeviceRenderOptions: Equatable, Sendable {
             background: background,
             screenGlass: wire.screenGlass ?? false
         )
+        options.model = wire.model.map { DeviceModelID($0) }
+        return options
     }
 
     /// An explicit pixel size wearing the shared vocabulary's clothes —
@@ -154,6 +160,7 @@ private extension DeviceRenderOptions {
         public let fit: String?
         public let background: String?
         public let screenGlass: Bool?
+        public let model: String?
     }
 
     struct Rotation: Decodable {

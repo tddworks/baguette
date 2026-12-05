@@ -19,6 +19,20 @@ public protocol CarPlay: Sendable {
     /// the caller asked for an attached one only.
     func attach() throws
 
+    /// The car's screen: what it tells the phone it has. `.standard` unless
+    /// another was chosen for it.
+    var screen: CarScreen { get }
+
+    /// Tells the car its screen. The only thing that changes it: an attached
+    /// car reattaches once at the new screen and every viewer follows; one
+    /// not attached takes it when it is. A car whose screen is its own takes
+    /// only the standard screen and refuses any other by name.
+    func choose(screen: CarScreen) throws
+
+    /// Whether `choose(screen:)` would take this screen rather than refuse it
+    /// — asked before a model that shows CarPlay is offered.
+    func takes(_ screen: CarScreen) -> Bool
+
     /// Attaches a car afresh, whatever `isAttached` says — the caller has
     /// seen what's there and it is no good.
     func reattach() throws
@@ -40,4 +54,9 @@ public extension CarPlay {
     func choose(_ receiver: CarPlayReceiver, identityDirectory: String?) throws { throw CarPlayChoiceError.unsupported }
     func disconnect() throws { throw CarPlayChoiceError.unsupported }
     func settle() {}
+    var screen: CarScreen { .standard }
+    func choose(screen: CarScreen) throws {
+        guard takes(screen) else { throw CarScreenError.fixed(screen) }
+    }
+    func takes(_ screen: CarScreen) -> Bool { screen == .standard }
 }

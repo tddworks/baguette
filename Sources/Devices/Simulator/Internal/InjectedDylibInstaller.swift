@@ -6,7 +6,7 @@ import Foundation
 /// The caller arms each booted sim with `DYLD_INSERT_LIBRARIES` pointing at
 /// that path via `SimulatorInjection`.
 ///
-/// Pure work (sha → dest path) lives in `InjectedDylibInstallPlan`. This
+/// Where a build goes (its hash → its path) is `InjectedDylibLocation`. This
 /// file owns the filesystem side — bundle lookup, mkdir, write, permissions
 /// — measured against scratch folders. Where the running executable is
 /// comes from `ExecutableImage`, the one call it can't make in a test.
@@ -77,7 +77,7 @@ public enum InjectedDylibInstaller {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
-    /// Read the bundled bytes, compute the install plan, apply it
+    /// Read the bundled bytes, find its location, install it there
     /// (idempotent), return the destination path. Returns `nil` if the dylib
     /// isn't bundled in this build configuration.
     public static func installIfNeeded(
@@ -88,13 +88,13 @@ public enum InjectedDylibInstaller {
     ) -> String? {
         guard let url = bundledDylibURL(dylib, environment: environment, executableDirectory: executableDirectory),
               let bytes = try? Data(contentsOf: url) else { return nil }
-        let plan = InjectedDylibInstallPlan.compute(bytes: bytes, supportDir: supportDir,
+        let location = InjectedDylibLocation.of(bytes: bytes, supportDir: supportDir,
                                                     dylib: dylib)
-        try? apply(plan: plan, bytes: bytes)
-        return FileManager.default.fileExists(atPath: plan.destPath) ? plan.destPath : nil
+        try? install(at: location, bytes: bytes)
+        return FileManager.default.fileExists(atPath: location.path) ? location.path : nil
     }
 
-    /// Idempotent — if the file already exists at `plan.destPath` we trust
+    /// Idempotent — if the file already exists at `location.path` we trust
     /// its contents (the path itself is sha-keyed, so identical bytes land at
     /// the same path) and skip the rewrite. Skipping preserves the linker's
     /// adhoc signature, which iOS 26's simulator dyld rejects after any
@@ -107,20 +107,20 @@ public enum InjectedDylibInstaller {
     /// dylib. A move is atomic, so a racing caller sees either no file or a
     /// complete one — and whoever loses the race is happy, since identical
     /// bytes are what put them at this sha-keyed path to begin with.
-    static func apply(plan: InjectedDylibInstallPlan, bytes: Data) throws {
+    static func install(at location: InjectedDylibLocation, bytes: Data) throws {
         let fm = FileManager.default
-        if fm.fileExists(atPath: plan.destPath) { return }
-        try fm.createDirectory(atPath: plan.buildDir, withIntermediateDirectories: true)
-        let staging = URL(fileURLWithPath: plan.buildDir)
+        if fm.fileExists(atPath: location.path) { return }
+        try fm.createDirectory(atPath: location.directory, withIntermediateDirectories: true)
+        let staging = URL(fileURLWithPath: location.directory)
             .appendingPathComponent(".\(UUID().uuidString).partial")
         try bytes.write(to: staging)
         try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: staging.path)
         do {
-            try fm.moveItem(at: staging, to: URL(fileURLWithPath: plan.destPath))
+            try fm.moveItem(at: staging, to: URL(fileURLWithPath: location.path))
         } catch {
             try? fm.removeItem(at: staging)
             // Another caller finishing first is success, not failure.
-            guard fm.fileExists(atPath: plan.destPath) else { throw error }
+            guard fm.fileExists(atPath: location.path) else { throw error }
         }
     }
 }

@@ -10,7 +10,7 @@ description: How baguette's one-shot screenshot captures a single IOSurface, why
   `GET …/screenshot-bezel.png` share one capture helper,
   `ScreenSnapshot.capture` → SimulatorKit `Screen` (framebuffer callbacks) →
   the first `IOSurface`.
-- Sizing goes through `CaptureSize.plan` (pure Domain, unit-covered) and
+- Sizing goes through `CaptureSize.placement` (pure Domain, unit-covered) and
   `CaptureCanvas` (CoreGraphics); only the CoreGraphics and
   `CGImageDestination` calls are integration-only.
 
@@ -59,9 +59,9 @@ ScreenSnapshot.capture(screen, quality, scale, timeout)
    3. if scale ≥ 2: Scaler.downscale → CVPixelBuffer
       else:         use IOSurface zero-copy
    4. size ≠ native → CaptureCanvas
-        placement = size.plan(source, fit)
+        placement = size.placement(source, fit)
         if placement.isIdentity(for: source) → skip, keep the bytes
-        else CoreGraphics: fill background, draw at the plan's rect
+        else CoreGraphics: fill background, draw at the placement's rect
    5. bezel route → composite DeviceKit chrome around it first
    6. JPEGEncoder / PNGEncoder → Data
    7. defer { screen.stop() }
@@ -78,7 +78,7 @@ scale / size / fit / background defaults match between them so tooling
 that calls one sees the same bytes as tooling that calls the other.
 
 `CaptureCanvas` is the CoreGraphics half of the size vocabulary: given
-a `CapturePlacement` from `CaptureSize.plan`, it allocates the target
+a `CapturePlacement` from `CaptureSize.placement`, it allocates the target
 bitmap, fills the background, and draws the source at the planned
 rect. Under `cover` the planned origin is negative, so the draw simply
 overflows the context and the overflow is the crop — no separate crop
@@ -196,7 +196,7 @@ one of two routes to a file:
   the page and re-fetching it server-side would be slower and no more
   correct.
 
-Both end up at the same pixels, because both plan through the same
+Both end up at the same pixels, because both place through the same
 `CaptureSize`. The picker's "Include bezel" checkbox is what chooses
 between them; it is hidden on surfaces where a bezel is meaningless
 (the 3D stage already contains a device).

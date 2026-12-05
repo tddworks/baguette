@@ -12,16 +12,18 @@ public struct RealityKitDeviceRenderer: DeviceRenderer, Sendable {
         self.assets = assets
     }
 
-    public func render(plan: DeviceRenderPlan, screenImage: Data) throws -> Data {
-        let scene = try RealityKitDeviceScene(plan: plan, assets: assets)
-        if let hingeDegrees = plan.hingeDegrees { scene.update(hingeDegrees: hingeDegrees) }
+    public func render(
+        scene description: DeviceSceneDescription, camera: Device3DCamera, settings: RenderSettings, screenImage: Data
+    ) throws -> Data {
+        let scene = try RealityKitDeviceScene(scene: description, camera: camera, settings: settings, assets: assets)
+        if let hingeDegrees = description.hingeDegrees { scene.update(hingeDegrees: hingeDegrees) }
         guard let source = CGImageSourceCreateWithData(screenImage as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-              let surface = Self.surface(from: image, rotation: plan.screenRotation) else {
+              let surface = Self.surface(from: image, rotation: description.screenRotation) else {
             throw DeviceModelError.screenImageInvalid
         }
         let rendered: IOSurface
-        if plan.screenPanel == .primary {
+        if description.screenPanel == .primary {
             rendered = try scene.render(screens: FoldableScreens(unfolded: nil, cover: surface))
         } else {
             rendered = try scene.render(screen: surface)

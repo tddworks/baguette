@@ -26,7 +26,7 @@ CarPlay ◆ (Device/Abilities/CarPlay)        isAttached · attach() · reattach
 
 The wire, the CLI and the page don't know which: `--display carplay`,
 `POST …/carplay-display` and the rail's CarPlay slot work wherever a device
-registers `carPlay`. The laws `StreamDisplayPlan` keeps — fail closed, never
+registers `carPlay`. The laws `CaptureSource` keeps — fail closed, never
 stream the phone, never attach when told not to — are written once, against
 `CarPlay`.
 ## HID targets — the rule
@@ -399,7 +399,7 @@ outside call, played by `System/SimulatorCarConnection` and
 
 `CarPlay.settle()` waits for that lane. A stream never calls it — the
 dashboard comes up on its live picture — but a still (`screenshot`) and a
-gesture script (`input`) do, through `StreamDisplayPlan.screen(on:)` /
+gesture script (`input`) do, through `CaptureSource.screen(on:)` /
 `input(on:)`: one wants the dashboard drawn, the other its session up, and
 both are processes that exit, which would otherwise take the withdrawal
 with them.
@@ -774,6 +774,19 @@ Protocol details that matter:
   packets do not advance the picture nonce; a failed tag closes the parser.
 - Event-channel replies are HTTP responses, not incoming control commands.
 
+**The car's screen is chosen, not fixed.** The receiver describes the
+`CarScreen` chosen for the car — `1280×720`, 200 mm, unless another is chosen
+([HomeView](../homeview/README.md)'s: 1088×1088, 125 mm; see
+[The car's screen is chosen](#the-cars-screen-is-chosen)). A safe inset becomes one full-screen `viewAreas` entry
+whose `safeArea` is inset on every side with `drawUIOutsideSafeArea`, so the
+wallpaper fills the rounded corners and CarPlay's controls stay inside; the
+touch descriptor's range follows the pixels. A different screen chosen
+while attached stops the car and starts a new session. A simulator's TVOut
+can't follow: `simctl io … screenConfig geometry` accepts only TV modes
+(640×480, 720×480, 1024×768, 1280×720, 1920×1080, 3840×2160 measured on
+iOS 27.2), so it and Apple's CarPlay Simulator refuse any screen but the
+standard one.
+
 The first receiver advertises H.264 and touch. It does not advertise audio or
 HEVC. Wireless bootstrap and audio remain separate work; the simulator's TVOut
 path is unchanged.
@@ -783,6 +796,56 @@ in five seconds**, a tap switching the app grid to the dashboard, and a swipe
 to the next app page during an eight-second stream. JPEG delivery counts are
 not a video-rate guarantee: unchanged pictures are suppressed by the existing
 stream pipeline.
+
+## The car's screen is chosen
+
+Designed and built 2026-12-05.
+
+**The car's screen is the car's setting.** It is the `CarScreen` the car tells
+the phone it has — Apple's own word for what a car describes when CarPlay
+connects: pixels, physical size, view areas, safe area. A real car has one
+screen and every passenger sees it; baguette's car is the same. It is
+`CarScreen.standard` (`1280×720`) unless another is chosen for it, such as the
+one a model that shows CarPlay supplies ([HomeView](../homeview/README.md):
+`1088×1088`, 125 mm, a 44 px inset). The car is told with `choose(screen:)`, as
+it is told its receiver with `choose(receiver:)`; the server remembers it per
+phone beside the receiver (`CarPreferences`), so the page, another tab and the
+CLI agree on the car's screen.
+
+```
+POST /devices/:udid/carplay-receiver  {"screen":"homeview"}   # or null: the standard screen
+GET  /devices/:udid/carplay-receiver
+  → {"receiver":"native","screen":"homeview","screens":[{"id":"homeview","displayName":"HomeView"}]}
+```
+
+`screens` lists the models that show CarPlay whose car screen this car takes.
+Choosing one is the only thing that changes the car's screen: the car
+reattaches once at it and every viewer already watching follows
+(`SharedScreen.restart`). Streams show the car as it is — `display=carplay`
+streams the square picture while the car has HomeView's screen, and
+`stream.3d.*?model=homeview` is refused by name while it does not. The page asks
+the car for its screen and renders it: inside the model whose screen it is, or
+flat. On the pane the choice reads **Standard | HomeView**.
+
+**Why not per stream.** The first cut let each stream tell the car its screen —
+a flat stream asked for `1280×720`, a HomeView stream for `1088×1088` — and the
+last to connect won. Two viewers restarted the phone's CarPlay back and forth,
+the choice lived in one browser's storage where the CLI and other tabs could
+not see it, and a stream that did not reconnect showed the wrong shape.
+
+**The trade-off.** Choosing HomeView's screen changes the car for every viewer
+of that phone's CarPlay, the CLI included, until someone chooses the standard
+screen again. That is the one-car model, on purpose.
+
+**Words.** A model that shows CarPlay *supplies* a car screen; it is not where
+the car is put, so nothing here is a "housing" or a "skin", and "head unit"
+stays what CANONICAL_MODEL keeps it from meaning — the car. The flat brand art
+(`plain`, `cupra`) remains a CarPlay *frame* drawn around the standard screen.
+
+A car whose screen is its own takes only the standard screen (`CarPlay.takes`):
+Baguette's native receiver takes any screen it can describe; a simulator's TVOut
+(TV modes only) and Apple's CarPlay Simulator window (a fixed shape) refuse
+another by name.
 
 ## CarPlay Simulator window titles and bundled identities
 

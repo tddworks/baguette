@@ -3,5 +3,5 @@ import Mockable
 
 @Mockable
 public protocol DeviceRenderer: Sendable {
-    func render(plan: DeviceRenderPlan, screenImage: Data) throws -> Data
+    func render(scene: DeviceSceneDescription, camera: Device3DCamera, settings: RenderSettings, screenImage: Data) throws -> Data
 }

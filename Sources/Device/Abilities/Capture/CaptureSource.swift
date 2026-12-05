@@ -1,9 +1,5 @@
 import Foundation
 
-/// Pure plan for which display plane a stream session binds to.
-/// Parsed from the `display` query (`phone`|`carplay`); missing or
-/// unknown tokens default to phone. CarPlay plans also request an
-/// idempotent enable of the host External Displays panel.
 /// A `--display` value no plane answers to. The command surfaces this
 /// as a validation error rather than falling back to phone.
 public enum DisplayFlagError: Error, Equatable {
@@ -20,37 +16,45 @@ public enum DisplayFlagError: Error, Equatable {
     }
 }
 
-public struct StreamDisplayPlan: Equatable, Sendable {
+/// The display a stream, a still or a gesture script captures — its
+/// capture source: the phone (or one pinned panel of a foldable), or
+/// CarPlay, with whether the car may be attached for it and the screen it
+/// is attached with. Parsed from the `display` query (`phone`|`carplay`;
+/// missing or unknown means phone) or strictly from `--display`.
+public struct CaptureSource: Equatable, Sendable {
     public let kind: DisplayKind
     public let attachCarPlay: Bool
     /// The phone plane pinned to one of a foldable's panels, or `nil`
     /// to follow the hinge. Only meaningful for `.phone`.
     public let panel: IntegratedPanel?
-
     public init(kind: DisplayKind, attachCarPlay: Bool, panel: IntegratedPanel? = nil) {
         self.kind = kind
         self.attachCarPlay = attachCarPlay
         self.panel = kind == .phone ? panel : nil
     }
 
-    /// Live 3D routes stay on the phone plane regardless of query.
-    public static let phoneOnly = StreamDisplayPlan(kind: .phone, attachCarPlay: false)
+    /// The plane a 3D model shows, whatever the query says: the device's own
+    /// screen, or — for a model that shows CarPlay — CarPlay, the car as it
+    /// is (a source never changes the car's screen).
+    public static func of(_ model: DeviceModelDefinition) -> CaptureSource {
+        CaptureSource(kind: model.carScreen == nil ? .phone : .carPlay, attachCarPlay: model.carScreen != nil)
+    }
 
     /// Strict CLI parsing. Unlike the WS query — where an unknown token
     /// quietly means phone — a mistyped `--display` must stop the
     /// invocation, because the caller asked one plane and would silently
     /// get another.
     ///
-    /// `requireExistingDisplay` keeps a CarPlay plan from enabling the
+    /// `requireExistingDisplay` keeps a CarPlay source from attaching the
     /// host External Displays panel: the caller wants the display that
     /// is already attached, and an absent one must fail instead of
     /// appearing because the stream asked for it.
-    public static func from(cliFlag: String?, requireExistingDisplay: Bool = false) throws -> StreamDisplayPlan {
+    public static func from(cliFlag: String?, requireExistingDisplay: Bool = false) throws -> CaptureSource {
         switch DisplayKind.parse(cliFlag: cliFlag) {
         case .carPlay:
-            return StreamDisplayPlan(kind: .carPlay, attachCarPlay: !requireExistingDisplay)
+            return CaptureSource(kind: .carPlay, attachCarPlay: !requireExistingDisplay)
         case .phone:
-            return StreamDisplayPlan(kind: .phone, attachCarPlay: false)
+            return CaptureSource(kind: .phone, attachCarPlay: false)
         case .none:
             // Present-but-unparseable is rejected whatever it holds,
             // empty included: `--display "$PLANE"` with nothing in
@@ -60,13 +64,13 @@ public struct StreamDisplayPlan: Equatable, Sendable {
             if let raw = cliFlag {
                 throw DisplayFlagError.unknown(raw)
             }
-            return StreamDisplayPlan(kind: .phone, attachCarPlay: false)
+            return CaptureSource(kind: .phone, attachCarPlay: false)
         }
     }
 
     /// `panel` is the stream route's `?panel=primary|secondary`; anything
     /// else leaves the plane to the hinge.
-    public static func from(query: String?, panel: String? = nil, requireExistingDisplay: Bool = false) -> StreamDisplayPlan {
+    public static func from(query: String?, panel: String? = nil, requireExistingDisplay: Bool = false) -> CaptureSource {
         let pinned: IntegratedPanel?
         switch panel {
         case "primary": pinned = .primary
@@ -75,9 +79,9 @@ public struct StreamDisplayPlan: Equatable, Sendable {
         }
         switch DisplayKind.parse(query: query) {
         case .carPlay:
-            return StreamDisplayPlan(kind: .carPlay, attachCarPlay: !requireExistingDisplay)
+            return CaptureSource(kind: .carPlay, attachCarPlay: !requireExistingDisplay)
         case .phone, .none:
-            return StreamDisplayPlan(kind: .phone, attachCarPlay: false, panel: pinned)
+            return CaptureSource(kind: .phone, attachCarPlay: false, panel: pinned)
         }
     }
 
@@ -96,7 +100,7 @@ public struct StreamDisplayPlan: Equatable, Sendable {
 
 }
 
-public extension StreamDisplayPlan {
+public extension CaptureSource {
     /// The planned plane's screen on any device. The phone plane is the
     /// device's own `screen` unless a panel is pinned; a pinned panel comes
     /// from its `displays`, CarPlay from its `carPlay`.

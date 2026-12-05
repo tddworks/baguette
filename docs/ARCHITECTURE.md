@@ -195,7 +195,7 @@ aggregate protocols at the boundaries the ways in wire up.
 | Bakery | `BakeryRef` | value | `owner/repo`, `owner/repo/plugin`, a git URL or `file://`, normalized to host/owner/repo |
 | Bakery | `BakeryMenu` | value | a repo's `baguette.json` — the plugins it offers, each path constrained to stay inside the repo |
 | Bakery | `TrustDecision` | value | whether a source is already trusted, so consent is asked once |
-| Bakery | `InstallPlan` | value | what to copy where, resolved against `BaguetteHome` |
+| Bakery | `BakeryOrder` | value | what a user asks a bakery for, filled from its menu |
 | Common | `Point` / `Size` / `Insets` / `Rect` | value | coordinate primitives |
 
 Adding a new gesture is one `Gesture`-conforming struct in

@@ -47,9 +47,9 @@ const source = (tag, width, height) => ({ tag, width, height });
 test('should fill the whole canvas with the background before drawing', () => {
   const { CaptureSize, CaptureComposer } = modules();
   const ctx = fakeCtx();
-  const plan = CaptureSize.parse('square').plan(1000, 2000, 'contain');
+  const placement = CaptureSize.parse('square').placement(1000, 2000, 'contain');
 
-  CaptureComposer.compose(ctx, plan, '#ff0000', () => {});
+  CaptureComposer.compose(ctx, placement, '#ff0000', () => {});
 
   assert.deepEqual(ctx.ops[0], ['clear', 0, 0, 2000, 2000]);
   assert.deepEqual(ctx.ops[1], ['fill', '#ff0000', 0, 0, 2000, 2000]);
@@ -58,9 +58,9 @@ test('should fill the whole canvas with the background before drawing', () => {
 test('should clear without filling when the background is transparent', () => {
   const { CaptureSize, CaptureComposer } = modules();
   const ctx = fakeCtx();
-  const plan = CaptureSize.parse('square').plan(1000, 2000, 'contain');
+  const placement = CaptureSize.parse('square').placement(1000, 2000, 'contain');
 
-  CaptureComposer.compose(ctx, plan, 'transparent', () => {});
+  CaptureComposer.compose(ctx, placement, 'transparent', () => {});
 
   assert.deepEqual(ctx.ops, [['clear', 0, 0, 2000, 2000]]);
 });
@@ -72,9 +72,9 @@ test('should clear without filling when the background is transparent', () => {
 test('should map a paint in source coordinates onto the letterboxed rect', () => {
   const { CaptureSize, CaptureComposer } = modules();
   const ctx = fakeCtx();
-  const plan = CaptureSize.parse('square').plan(1000, 2000, 'contain');
+  const placement = CaptureSize.parse('square').placement(1000, 2000, 'contain');
 
-  CaptureComposer.compose(ctx, plan, 'transparent', (c) => {
+  CaptureComposer.compose(ctx, placement, 'transparent', (c) => {
     c.drawImage(source('screen', 1000, 2000), 0, 0, 1000, 2000);
   });
 
@@ -85,9 +85,9 @@ test('should scale the source paint up when the target is larger', () => {
   const { CaptureSize, CaptureComposer } = modules();
   const ctx = fakeCtx();
   // 1000x2000 source into a fixed 2000x4000 canvas → 2x.
-  const plan = CaptureSize.parse('2000x4000').plan(1000, 2000, 'contain');
+  const placement = CaptureSize.parse('2000x4000').placement(1000, 2000, 'contain');
 
-  CaptureComposer.compose(ctx, plan, 'transparent', (c) => {
+  CaptureComposer.compose(ctx, placement, 'transparent', (c) => {
     c.drawImage(source('screen', 1000, 2000), 100, 200, 400, 400);
   });
 
@@ -97,22 +97,22 @@ test('should scale the source paint up when the target is larger', () => {
 test('should leave no transform behind for a second compose', () => {
   const { CaptureSize, CaptureComposer } = modules();
   const ctx = fakeCtx();
-  const plan = CaptureSize.parse('square').plan(1000, 2000, 'contain');
+  const placement = CaptureSize.parse('square').placement(1000, 2000, 'contain');
   const paint = (c) => c.drawImage(source('screen', 1000, 2000), 0, 0, 1000, 2000);
 
-  CaptureComposer.compose(ctx, plan, 'transparent', paint);
-  CaptureComposer.compose(ctx, plan, 'transparent', paint);
+  CaptureComposer.compose(ctx, placement, 'transparent', paint);
+  CaptureComposer.compose(ctx, placement, 'transparent', paint);
 
   assert.deepEqual(ctx.ops[1], ctx.ops[3]);
 });
 
-test('should paint no source when the plan is empty', () => {
+test('should paint no source when the placement is empty', () => {
   const { CaptureSize, CaptureComposer } = modules();
   const ctx = fakeCtx();
-  const plan = CaptureSize.parse('square').plan(0, 0, 'contain');
+  const placement = CaptureSize.parse('square').placement(0, 0, 'contain');
   let painted = false;
 
-  CaptureComposer.compose(ctx, plan, 'transparent', () => { painted = true; });
+  CaptureComposer.compose(ctx, placement, 'transparent', () => { painted = true; });
 
   assert.equal(painted, false);
 });

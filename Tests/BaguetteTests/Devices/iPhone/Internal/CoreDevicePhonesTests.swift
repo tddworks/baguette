@@ -20,7 +20,7 @@ struct CoreDevicePhonesCarPlayTests {
     }
 
     @Test func `should share the car when the same physical iPhone is looked up twice`() throws {
-        let cars = ReceivingCars(make: { _, _ in MockReceivingCar() })
+        let cars = ReceivingCars(make: { _, _, _ in MockReceivingCar() })
         let one = CoreDevicePhone(phone, devicectl: Devicectl(), carPlayRoute: .native(directory: nil), receivingCars: cars)
         let two = CoreDevicePhone(phone, devicectl: Devicectl(), carPlayRoute: .native(directory: nil), receivingCars: cars)
         let first = try #require(try one.require(.carPlay) as? PhoneCars)

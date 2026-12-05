@@ -1,3 +1,4 @@
+import BaguetteDevice
 import Foundation
 import Testing
 @testable import BaguetteDeviceFamilies
@@ -23,6 +24,34 @@ struct CarDescriptionTests {
         #expect(info["name"] as? String == "Baguette")
         #expect(info["audioFormats"] == nil)
         #expect(info["hevcInfo"] == nil)
+    }
+
+    @Test func `should describe a square car screen with its corners kept clear when asked for one`() throws {
+        let screen = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+        let car = try CarDescription(screen: screen, deviceID: "car")
+        let display = try #require((car.info["displays"] as? [[String: Any]])?.first)
+        #expect(display["widthPixels"] as? Int == 1088)
+        #expect(display["heightPixels"] as? Int == 1088)
+        #expect(display["widthPhysical"] as? Int == 125)
+        #expect(display["heightPhysical"] as? Int == 125)
+        let view = try #require((display["viewAreas"] as? [[String: Any]])?.first)
+        #expect(view["widthPixels"] as? Int == 1088)
+        #expect(view["originXPixels"] as? Int == 0)
+        let safe = try #require(view["safeArea"] as? [String: Any])
+        #expect(safe["widthPixels"] as? Int == 1000)
+        #expect(safe["heightPixels"] as? Int == 1000)
+        #expect(safe["originXPixels"] as? Int == 44)
+        #expect(safe["originYPixels"] as? Int == 44)
+        #expect(safe["drawUIOutsideSafeArea"] as? Bool == true)
+        #expect(display["initialViewArea"] as? Int == 0)
+    }
+
+    @Test func `should describe no view areas when the car screen has no corners to keep clear`() throws {
+        let car = try CarDescription(screen: .standard, deviceID: "car")
+        let display = try #require((car.info["displays"] as? [[String: Any]])?.first)
+        #expect(display["widthPixels"] as? Int == 1280)
+        #expect(display["widthPhysical"] as? Int == 200)
+        #expect(display["viewAreas"] == nil)
     }
 
     @Test func `should refuse the car's screen size when it cannot fit a touch report`() {

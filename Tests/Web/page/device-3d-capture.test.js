@@ -237,7 +237,7 @@ test('should still save the live frame, rather than nothing, when the render fai
   assert.equal(anchors[0].download, 'iphone-17-pro-max-live-3d.png');
 });
 
-test('should still leave the user with a file when the settings cannot plan', async (t) => {
+test('should still leave the user with a file when the settings cannot place the frame', async (t) => {
   const { panel, anchors, restore } = fakePanel(pngResponse(1290, 2796));
   t.after(restore);
   panel.setCaptureSettings({ size: 'appstore-6.9' });  // not a CaptureSettings
@@ -384,4 +384,9 @@ test('should move the budget only across the native/sized line', () => {
   assert.equal(of('appstore-6.9'), 2560);
   assert.equal(of('square'), 2560);
   assert.equal(Sim3DPanel.streamBudget(null), 1600);
+});
+
+test('should save a frame of the model picked when it is not the device\'s own', () => {
+  assert.equal(Sim3DPanel.renderBody({ model: 'homeview' }).model, 'homeview');
+  assert.equal('model' in Sim3DPanel.renderBody({}), false);
 });

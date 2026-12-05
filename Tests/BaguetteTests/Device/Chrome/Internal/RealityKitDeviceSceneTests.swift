@@ -10,10 +10,10 @@ struct RealityKitDeviceSceneTests {
     @Test func `should turn successive simulator surfaces into codec-ready BGRA frames`() throws {
         let scratch = try Self.makeScratch("frames")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let plan = try Self.plan(directory: scratch)
+        let setup = try Self.setup(directory: scratch)
         let blue = try #require(Self.surface(red: 0, green: 0, blue: 255))
         let red = try #require(Self.surface(red: 255, green: 0, blue: 0))
-        let scene = try RealityKitDeviceScene(plan: plan)
+        let scene = try RealityKitDeviceScene(setup)
 
         let blueFrame = try scene.render(screen: blue)
         let redFrame = try scene.render(screen: red)
@@ -26,7 +26,7 @@ struct RealityKitDeviceSceneTests {
     @Test func `should keep each rendered snapshot's own geometry after a later camera update`() throws {
         let scratch = try Self.makeScratch("snapshot")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let scene = try RealityKitDeviceScene(plan: Self.plan(directory: scratch))
+        let scene = try RealityKitDeviceScene(Self.setup(directory: scratch))
         let source = try #require(Self.surface(red: 200, green: 30, blue: 30))
         let before = try scene.renderFrame(screen: source)
         let placement = try #require(before.placement)
@@ -44,7 +44,7 @@ struct RealityKitDeviceSceneTests {
     @Test func `should change the next frame on a camera update without rebuilding the scene`() throws {
         let scratch = try Self.makeScratch("camera")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let scene = try RealityKitDeviceScene(plan: Self.plan(directory: scratch))
+        let scene = try RealityKitDeviceScene(Self.setup(directory: scratch))
 
         let before = try scene.render(screen: try #require(Self.surface(
             red: 0, green: 0, blue: 255
@@ -64,7 +64,7 @@ struct RealityKitDeviceSceneTests {
     @Test func `should reuse a bounded triple buffer while rendering live`() throws {
         let scratch = try Self.makeScratch("buffer-pool")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let scene = try RealityKitDeviceScene(plan: Self.plan(directory: scratch))
+        let scene = try RealityKitDeviceScene(Self.setup(directory: scratch))
         let screen = try #require(Self.surface(red: 24, green: 48, blue: 96))
 
         var surfaceIDs: [IOSurfaceID] = []
@@ -83,7 +83,7 @@ struct RealityKitDeviceSceneTests {
     @Test func `should preserve simulator midtones on the screen without additive clipping`() throws {
         let scratch = try Self.makeScratch("color")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let scene = try RealityKitDeviceScene(plan: Self.plan(
+        let scene = try RealityKitDeviceScene(Self.setup(
             directory: scratch,
             rotation: .zero
         ))
@@ -100,7 +100,7 @@ struct RealityKitDeviceSceneTests {
     @Test func `should render the screen upright, not mirrored vertically`() throws {
         let scratch = try Self.makeScratch("upright")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let scene = try RealityKitDeviceScene(plan: Self.plan(
+        let scene = try RealityKitDeviceScene(Self.setup(
             directory: scratch,
             rotation: .zero
         ))
@@ -123,11 +123,11 @@ struct RealityKitDeviceSceneTests {
         // each connection; later streams clone the first one's model.
         let scratch = try Self.makeScratch("load-once")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let plan = try Self.plan(directory: scratch)
+        let setup = try Self.setup(directory: scratch)
         let prototypes = DeviceModelPrototypes()
 
-        let first = try RealityKitDeviceScene(plan: plan, prototypes: prototypes)
-        let second = try RealityKitDeviceScene(plan: plan, prototypes: prototypes)
+        let first = try RealityKitDeviceScene(setup, prototypes: prototypes)
+        let second = try RealityKitDeviceScene(setup, prototypes: prototypes)
         _ = (first, second)
 
         #expect(prototypes.count == 1)
@@ -138,7 +138,7 @@ struct RealityKitDeviceSceneTests {
         // stream would turn it again for every stream after the first.
         let scratch = try Self.makeScratch("turned")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let plan = try Self.plan(directory: scratch, rotation: .zero, textureRotation: 90)
+        let setup = try Self.setup(directory: scratch, rotation: .zero, textureRotation: 90)
         let prototypes = DeviceModelPrototypes()
         let split = try #require(Self.verticallySplitSurface(
             top: (red: 200, green: 30, blue: 30),
@@ -148,7 +148,7 @@ struct RealityKitDeviceSceneTests {
         // Which quarters of the screen read red, stream by stream.
         var reds: [[Bool]] = []
         for _ in 0..<3 {
-            let scene = try RealityKitDeviceScene(plan: plan, prototypes: prototypes)
+            let scene = try RealityKitDeviceScene(setup, prototypes: prototypes)
             let frame = try scene.render(screen: split)
             reds.append([(140, 70), (180, 70), (140, 170), (180, 170)].map { x, y in
                 let pixel = Self.pixel(frame, x: x, y: y)
@@ -167,7 +167,7 @@ struct RealityKitDeviceSceneTests {
         // Pitch + yaw make the screen edge diagonal in image space; the
         // engine's MSAA skips the unlit screen pass, so edge coverage
         // must come from supersampling.
-        let scene = try RealityKitDeviceScene(plan: Self.plan(
+        let scene = try RealityKitDeviceScene(Self.setup(
             directory: scratch,
             rotation: DeviceRotation(x: -20, y: 40, z: 0)
         ))
@@ -192,7 +192,7 @@ struct RealityKitDeviceSceneTests {
         for rotation in [DeviceRotation.zero, DeviceRotation(x: -20, y: 40, z: 0)] {
             let scratch = try Self.makeScratch("quad")
             defer { try? FileManager.default.removeItem(at: scratch) }
-            let scene = try RealityKitDeviceScene(plan: Self.plan(
+            let scene = try RealityKitDeviceScene(Self.setup(
                 directory: scratch,
                 rotation: rotation
             ))
@@ -218,11 +218,11 @@ struct RealityKitDeviceSceneTests {
     @Test func `should composite cover glass reflections only when screen glass is asked for`() throws {
         let scratch = try Self.makeScratch("glass")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let plain = try RealityKitDeviceScene(plan: Self.plan(
+        let plain = try RealityKitDeviceScene(Self.setup(
             directory: scratch,
             rotation: DeviceRotation(x: -20, y: 40, z: 0)
         ))
-        let glassy = try RealityKitDeviceScene(plan: Self.plan(
+        let glassy = try RealityKitDeviceScene(Self.setup(
             directory: scratch,
             rotation: DeviceRotation(x: -20, y: 40, z: 0),
             screenGlass: true
@@ -241,7 +241,7 @@ struct RealityKitDeviceSceneTests {
             repository.appending(path: "Sources/Baguette/Resources/Models3D")
         ])
         let model = try #require(try models.find(id: "iphone-17-pro-max"))
-        let scene = try RealityKitDeviceScene(plan: DeviceRenderPlan.build(
+        let scene = try RealityKitDeviceScene(SceneSetup.build(
             model: model,
             variants: ["finish": "cosmic-orange"],
             rotation: DeviceRotation(x: -8, y: 158, z: 0),
@@ -262,14 +262,14 @@ struct RealityKitDeviceSceneTests {
             repository.appending(path: "Sources/Baguette/Resources/Models3D")
         ])
         let model = try #require(try models.find(id: "iphone-17-pro-max"))
-        let plan = try DeviceRenderPlan.build(
+        let setup = try SceneSetup.build(
             model: model,
             variants: ["finish": "deep-blue"],
             rotation: DeviceRotation(x: 0, y: 180, z: 0),
             outputSize: RenderDimensions(width: 240, height: 480),
             background: .color("#FFFFFF")
         )
-        let scene = try RealityKitDeviceScene(plan: plan)
+        let scene = try RealityKitDeviceScene(setup)
 
         let frame = try scene.render(screen: try #require(Self.surface(
             red: 0, green: 0, blue: 0
@@ -290,7 +290,7 @@ struct RealityKitDeviceSceneTests {
         let prototypes = DeviceModelPrototypes()
         let black = try #require(Self.surface(red: 0, green: 0, blue: 0))
         func plateau(_ finish: String) throws -> (red: UInt8, green: UInt8, blue: UInt8) {
-            let scene = try RealityKitDeviceScene(plan: DeviceRenderPlan.build(
+            let scene = try RealityKitDeviceScene(SceneSetup.build(
                 model: model,
                 variants: ["finish": finish],
                 rotation: DeviceRotation(x: 0, y: 180, z: 0),
@@ -320,7 +320,7 @@ struct RealityKitDeviceSceneTests {
             // Each stream closes, and removes its staged variant layer,
             // before the next one opens.
             let scene = try RealityKitDeviceScene(
-                plan: Self.plan(directory: scratch, rotation: DeviceRotation(x: 0, y: 180, z: 0),
+                Self.setup(directory: scratch, rotation: DeviceRotation(x: 0, y: 180, z: 0),
                                 variants: ["finish": finish]),
                 prototypes: prototypes)
             return Self.pixel(try scene.render(screen: black), x: 160, y: 120)
@@ -349,13 +349,13 @@ private extension RealityKitDeviceSceneTests {
         return scratch
     }
 
-    static func plan(
+    static func setup(
         directory: URL,
         rotation: DeviceRotation = DeviceRotation(x: -8, y: 18, z: 0),
         screenGlass: Bool = false,
         textureRotation: Int? = nil,
         variants: [String: String] = [:]
-    ) throws -> DeviceRenderPlan {
+    ) throws -> SceneSetup {
         let model = InstalledDeviceModel(
             definition: DeviceModelDefinition(
                 schemaVersion: 1,
@@ -382,7 +382,7 @@ private extension RealityKitDeviceSceneTests {
             ),
             directoryURL: directory
         )
-        return try DeviceRenderPlan.build(
+        return try SceneSetup.build(
             model: model,
             variants: variants,
             rotation: rotation,

@@ -37,6 +37,11 @@ struct DeviceRenderOptionsTests {
         #expect(options.screenGlass == true)
     }
 
+    @Test func `should read the model asked for from a render request`() throws {
+        #expect(try DeviceRenderOptions.parsing(json: Data(#"{"model":"homeview"}"#.utf8)).model == DeviceModelID("homeview"))
+        #expect(try DeviceRenderOptions.parsing(json: Data("{}".utf8)).model == nil)
+    }
+
     @Test func `should reject malformed HTTP render options`() {
         #expect(throws: DeviceModelError.invalidRenderOptions) {
             _ = try DeviceRenderOptions.parsing(json: Data("""

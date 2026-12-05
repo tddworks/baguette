@@ -59,7 +59,7 @@ const PREFERRED_MIME_TYPES = [
 // Last-resort composite size: neither a decoded bezel nor a painted
 // source canvas to measure yet. An iPhone-ish portrait canvas keeps
 // `captureStream` valid until the first frame lands, at which point the
-// plan is recomputed against the real source (see `_paint`).
+// placement is recomputed against the real source (see `_paint`).
 const FALLBACK_SIZE = { width: 1170, height: 2532 };
 
 function pickMimeType() {
@@ -75,10 +75,10 @@ function extFor(mime) {
   return mime && mime.startsWith('video/mp4') ? 'mp4' : 'webm';
 }
 
-/// The source fills the frozen box: the re-plan when the locked size has
+/// The source fills the frozen box: the re-placement when the locked size has
 /// no CaptureSize spelling. `locked` is the canvas size once one exists,
 /// so a source that reconfigures mid-take keeps filling the same box.
-function fillPlan(natural, locked) {
+function fillingPlacement(natural, locked) {
   const width  = (locked && locked.width)  || natural.width;
   const height = (locked && locked.height) || natural.height;
   return {
@@ -118,7 +118,7 @@ class BrowserRecorder {
 
     this.settings = null;
     this.bezel = true;
-    this.plan = null;
+    this.placement = null;
     this.background = 'transparent';
     this.mimeType = pickMimeType();
     this.compose = null;
@@ -151,12 +151,12 @@ class BrowserRecorder {
     // samples it at fps. Its size is whatever the picked CaptureSize
     // resolves the natural composite to.
     const natural = this._composite();
-    this.plan = this.settings.plan(natural.width, natural.height);
+    this.placement = this.settings.placement(natural.width, natural.height);
     this.background = this.settings.effectiveBackground;
 
     this.compose = window.document.createElement('canvas');
-    this.compose.width  = this.plan.width;
-    this.compose.height = this.plan.height;
+    this.compose.width  = this.placement.width;
+    this.compose.height = this.placement.height;
     this.composeCtx = this.compose.getContext('2d');
     // High-quality scaling matters when the live stream is below the
     // bezel composite's native resolution (e.g. scale=2 or scale=3 in
@@ -173,8 +173,8 @@ class BrowserRecorder {
     // scale underneath us, so later frames are re-planned against this
     // frozen box and letterboxed into it rather than growing the canvas
     // — see `_paint`.
-    this._locked = { width: this.plan.width, height: this.plan.height };
-    this._lockedSize = CaptureSize.parse(`${this.plan.width}x${this.plan.height}`);
+    this._locked = { width: this.placement.width, height: this.placement.height };
+    this._lockedSize = CaptureSize.parse(`${this.placement.width}x${this.placement.height}`);
 
     this._startPaintLoop();
 
@@ -247,20 +247,20 @@ class BrowserRecorder {
     // `stop()` awaits the recorder's own `onstop`, so a frame already
     // scheduled by the paint loop can land after teardown has nulled the
     // compose canvas. Nothing left to paint onto — drop the frame.
-    if (!this.composeCtx || !this.plan) return;
+    if (!this.composeCtx || !this.placement) return;
 
     const natural = this._composite();
-    if (natural.width !== this.plan.sourceWidth
-      || natural.height !== this.plan.sourceHeight) {
-      // The source reconfigured mid-recording. Re-plan against the
+    if (natural.width !== this.placement.sourceWidth
+      || natural.height !== this.placement.sourceHeight) {
+      // The source reconfigured mid-recording. Re-placement against the
       // frozen output box so the new frames land in the size the
       // encoder is already committed to.
-      this.plan = this._lockedSize
-        ? this._lockedSize.plan(natural.width, natural.height, this.settings.fit)
-        : fillPlan(natural, this._locked);
+      this.placement = this._lockedSize
+        ? this._lockedSize.placement(natural.width, natural.height, this.settings.fit)
+        : fillingPlacement(natural, this._locked);
     }
 
-    this._composer.compose(this.composeCtx, this.plan, this.background, (ctx) => {
+    this._composer.compose(this.composeCtx, this.placement, this.background, (ctx) => {
       // `compose` set the transform for a source the size of the grown
       // composite; `paintComposite` paints at the bezel's own size, so
       // the supersample factor goes on here.
@@ -322,7 +322,7 @@ class BrowserRecorder {
     recorder.stop();
     await stopped;
     this.endedAt = Date.now();
-    const plan = this.plan || { width: 0, height: 0 };
+    const placement = this.placement || { width: 0, height: 0 };
     const settings = this.settings;
     this._teardown();
 
@@ -336,7 +336,7 @@ class BrowserRecorder {
     // CaptureSettings.slug is the one place that policy lives (including
     // keeping a ratio spec like `16:9` filename-safe), shared with
     // screenshots — without it we can only name the dimensions.
-    const slug = settings.slug(plan.width, plan.height);
+    const slug = settings.slug(placement.width, placement.height);
     return {
       blob,
       url: window.URL.createObjectURL(blob),

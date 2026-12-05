@@ -91,8 +91,8 @@ test('should widen a source narrower than 9:16', () => {
 // ── placement ────────────────────────────────────────────────
 
 test('should letterbox and centre the source when contained', () => {
-  const plan = CaptureSize.parse('square').plan(1000, 2000, 'contain');
-  assert.deepEqual(plan, {
+  const placement = CaptureSize.parse('square').placement(1000, 2000, 'contain');
+  assert.deepEqual(placement, {
     width: 2000, height: 2000,
     drawX: 500, drawY: 0, drawW: 1000, drawH: 2000,
     sourceWidth: 1000, sourceHeight: 2000,
@@ -100,8 +100,8 @@ test('should letterbox and centre the source when contained', () => {
 });
 
 test('should fill the canvas and crop the overflow when covering', () => {
-  const plan = CaptureSize.parse('square').plan(1000, 2000, 'cover');
-  assert.deepEqual(plan, {
+  const placement = CaptureSize.parse('square').placement(1000, 2000, 'cover');
+  assert.deepEqual(placement, {
     width: 2000, height: 2000,
     drawX: 0, drawY: -1000, drawW: 2000, drawH: 4000,
     sourceWidth: 1000, sourceHeight: 2000,
@@ -109,8 +109,8 @@ test('should fill the canvas and crop the overflow when covering', () => {
 });
 
 test('should distort the source to fill the canvas when stretched', () => {
-  const plan = CaptureSize.parse('1920x1080').plan(1000, 2000, 'stretch');
-  assert.deepEqual(plan, {
+  const placement = CaptureSize.parse('1920x1080').placement(1000, 2000, 'stretch');
+  assert.deepEqual(placement, {
     width: 1920, height: 1080,
     drawX: 0, drawY: 0, drawW: 1920, drawH: 1080,
     sourceWidth: 1000, sourceHeight: 2000,
@@ -120,7 +120,7 @@ test('should distort the source to fill the canvas when stretched', () => {
 test('should place native untouched whatever the fit', () => {
   for (const fit of ['contain', 'cover', 'stretch']) {
     assert.deepEqual(
-      CaptureSize.parse('native').plan(1290, 2796, fit),
+      CaptureSize.parse('native').placement(1290, 2796, fit),
       {
         width: 1290, height: 2796, drawX: 0, drawY: 0, drawW: 1290, drawH: 2796,
         sourceWidth: 1290, sourceHeight: 2796,
@@ -132,17 +132,17 @@ test('should place native untouched whatever the fit', () => {
 
 test('should fall back to contain when the fit is unknown', () => {
   assert.deepEqual(
-    CaptureSize.parse('square').plan(1000, 2000, 'wat'),
-    CaptureSize.parse('square').plan(1000, 2000, 'contain')
+    CaptureSize.parse('square').placement(1000, 2000, 'wat'),
+    CaptureSize.parse('square').placement(1000, 2000, 'contain')
   );
 });
 
-test('should plan nothing for a zero-sized source', () => {
-  const plan = CaptureSize.parse('square').plan(0, 0, 'contain');
-  assert.equal(plan.width, 0);
-  assert.equal(plan.height, 0);
-  assert.ok(Number.isFinite(plan.drawW));
-  assert.equal(plan.sourceWidth, 0);
+test('should placement nothing for a zero-sized source', () => {
+  const placement = CaptureSize.parse('square').placement(0, 0, 'contain');
+  assert.equal(placement.width, 0);
+  assert.equal(placement.height, 0);
+  assert.ok(Number.isFinite(placement.drawW));
+  assert.equal(placement.sourceWidth, 0);
 });
 
 // The Swift `CaptureSize` has to place a frame on the same pixel as this
@@ -151,10 +151,10 @@ test('should plan nothing for a zero-sized source', () => {
 // i.e. a `cover` draw origin. `CaptureSizeTests.swift` asserts these
 // same numbers; if you change one, change both.
 test('should round a cover overflow the way the Swift side does', () => {
-  const plan = CaptureSize.parse('square').plan(1000, 2001, 'cover');
-  assert.equal(plan.drawY, -1001);
-  assert.equal(plan.width, 2001);
-  assert.equal(plan.drawH, 4004);
+  const placement = CaptureSize.parse('square').placement(1000, 2001, 'cover');
+  assert.equal(placement.drawY, -1001);
+  assert.equal(placement.width, 2001);
+  assert.equal(placement.drawH, 4004);
 });
 
 // ── round-tripping through the wire / storage ────────────────

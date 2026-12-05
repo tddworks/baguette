@@ -484,16 +484,11 @@ extension Server {
 
         let scene: RealityKitDeviceScene
         do {
-            let plan = try DeviceRenderPlan.build(
-                model: installed,
-                variants: options.variants,
-                rotation: options.rotation,
-                outputSize: options.outputSize,
-                fit: options.fit,
-                background: options.background,
-                screenGlass: options.screenGlass
-            )
-            scene = try RealityKitDeviceScene(plan: plan)
+            scene = try RealityKitDeviceScene(
+                scene: .describing(
+                    model: installed, variants: options.variants, fit: options.fit, screenGlass: options.screenGlass),
+                camera: .at(options.rotation),
+                settings: RenderSettings(outputSize: options.outputSize, background: options.background))
         } catch {
             try? await outbound.write(.text(Self.twinErrorFrame(String(describing: error))))
             return

@@ -7,17 +7,17 @@
 //
 //   const size = CaptureSize.parse('appstore-6.9');   // or 'square', '1920x1080'
 //   size.resolve(1290, 2796);          // → { width: 1290, height: 2796 }
-//   size.plan(1290, 2796, 'contain');  // → { width, height, drawX, drawY, drawW, drawH }
+//   size.placement(1290, 2796, 'contain');  // → { width, height, drawX, drawY, drawW, drawH }
 //
 // Three flavours of size, all behind the same interface:
-//   • native  — whatever the source already is; every plan is a no-op.
+//   • native  — whatever the source already is; every placement is the identity.
 //   • fixed   — an exact pixel size (the App Store submission sizes).
 //   • ratio   — an aspect ratio resolved against the source. A ratio NEVER
 //               downscales: it grows the binding axis so the source still
 //               fits at 1:1. A 1290×2796 phone asked for `square` gets a
 //               2796×2796 canvas, not a 1290×1290 crop.
 //
-// `plan(sourceW, sourceH, fit)` is the only geometry anyone needs — it
+// `placement(sourceW, sourceH, fit)` is the only geometry anyone needs — it
 // returns both the canvas size and where to draw the source inside it, so
 // callers just allocate and `drawImage`. See capture-composer.js.
 const FITS = ['contain', 'cover', 'stretch'];
@@ -152,7 +152,7 @@ class CaptureSize {
   }
 
   /**
-   * Canvas size + where the source lands inside it. The plan also
+   * Canvas size + where the source lands inside it. The placement also
    * carries the source dimensions it was computed from, so a painter
    * (see capture-composer.js) can recover the scale without being told
    * the source size a second time.
@@ -160,7 +160,7 @@ class CaptureSize {
    * `contain` letterboxes and centres, `cover` fills and lets the
    * overflow crop, `stretch` distorts to fill exactly.
    */
-  plan(sourceWidth, sourceHeight, fit) {
+  placement(sourceWidth, sourceHeight, fit) {
     const sw = Math.max(0, Math.round(sourceWidth || 0));
     const sh = Math.max(0, Math.round(sourceHeight || 0));
     const { width, height } = this.resolve(sw, sh);

@@ -606,7 +606,7 @@ Sim3DPanel.prototype.renderControls = function () {
         '<button type="button" class="r3d-download" data-role="download">Save Frame</button>' +
       '</div>';
 
-  this.host.querySelectorAll('.r3d-choice').forEach((button) => {
+  this.host.querySelectorAll('.r3d-choice[data-set]').forEach((button) => {
     button.classList.toggle(
         'active', this.variants[button.dataset.set] === button.dataset.choice
     );
@@ -985,6 +985,7 @@ Sim3DPanel.prototype.download = async function () {
       );
     }
     const body = Sim3DPanel.renderBody({
+      model: this.modelPick,
       rotation: this.rotation,
       variants: this.variants,
       screenGlass: this.screenGlass,
@@ -1093,6 +1094,7 @@ Sim3DPanel.renderBody = function (o) {
     // render is the camera's job, and there is no fit for it.
     fit: 'cover',
   };
+  if (options.model) body.model = options.model;
   const settings = options.settings;
   if (!settings) {
     body.background = options.background || 'transparent';

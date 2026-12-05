@@ -110,7 +110,7 @@ struct LooksCommandsTests {
 
     private func renderer() -> MockDeviceRenderer {
         let renderer = MockDeviceRenderer()
-        given(renderer).render(plan: .any, screenImage: .any).willReturn(Data("RENDERED".utf8))
+        given(renderer).render(scene: .any, camera: .any, settings: .any, screenImage: .any).willReturn(Data("RENDERED".utf8))
         return renderer
     }
 
@@ -200,6 +200,61 @@ struct LooksCommandsTests {
         let ran = try await render(["--udid", "U", "--device", "iphone-17"], models: models(), on: try capturing())
 
         #expect(ran.written == Data("RENDERED".utf8))
+    }
+
+    @Test func `should render the car's screen on a model that shows CarPlay`() async throws {
+        let surface = try #require(IOSurface(properties: [
+            .width: 4, .height: 4, .bytesPerElement: 4, .bytesPerRow: 16,
+            .pixelFormat: kCVPixelFormatType_32BGRA, .allocSize: 64,
+        ]))
+        let screen = MockScreen()
+        given(screen).start(onFrame: .any).willProduce { onFrame in onFrame(surface) }
+        given(screen).stop().willReturn(())
+        let display = MockDisplay()
+        given(display).resolve().willReturn(DisplayBinding(
+            kind: .carPlay, connectedScreenId: 0, portName: "car", size: Size(width: 4, height: 4)))
+        given(display).screen().willReturn(screen)
+        let carPlay = MockCarPlay()
+        given(carPlay).screen.willReturn(CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44))
+        given(carPlay).attach().willReturn(())
+        given(carPlay).settle().willReturn(())
+        given(carPlay).display.willReturn(display)
+        let homeView = InstalledDeviceModel(
+            definition: DeviceModelDefinition(
+                schemaVersion: 1, id: "homeview", displayName: "HomeView", matches: DeviceModelMatches(),
+                asset: DeviceModelAsset(file: "device.usdz", downloadURL: nil, sha256: nil),
+                scene: DeviceModelScene(
+                    rootNode: "Root", screenNode: "Screen", screenMaterial: "Screen", nativeOrientation: .portrait,
+                    textureSize: RenderDimensions(width: 1088, height: 1088), usesScreenOverlay: false,
+                    carScreen: DeviceModelCarScreen(physicalWidthMm: 125, safeInset: 44)),
+                variantSets: []),
+            directoryURL: URL(fileURLWithPath: "/models/homeview"))
+
+        let ran = try await render(["--udid", "U", "--device", "homeview"], models: models(homeView),
+                                   on: routeDevices { $0.register(.carPlay) { carPlay } })
+
+        #expect(ran.written == Data("RENDERED".utf8))
+    }
+
+    @Test func `should refuse to render CarPlay in a model when the car doesn't have its screen`() async throws {
+        let carPlay = MockCarPlay()
+        given(carPlay).screen.willReturn(.standard)
+        let homeView = InstalledDeviceModel(
+            definition: DeviceModelDefinition(
+                schemaVersion: 1, id: "homeview", displayName: "HomeView", matches: DeviceModelMatches(),
+                asset: DeviceModelAsset(file: "device.usdz", downloadURL: nil, sha256: nil),
+                scene: DeviceModelScene(
+                    rootNode: "Root", screenNode: "Screen", screenMaterial: "Screen", nativeOrientation: .portrait,
+                    textureSize: RenderDimensions(width: 1088, height: 1088), usesScreenOverlay: false,
+                    carScreen: DeviceModelCarScreen(physicalWidthMm: 125, safeInset: 44)),
+                variantSets: []),
+            directoryURL: URL(fileURLWithPath: "/models/homeview"))
+
+        await #expect(throws: CarScreenError.notChosen(CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44))) {
+            try await render(["--udid", "U", "--device", "homeview"], models: models(homeView),
+                             on: routeDevices { $0.register(.carPlay) { carPlay } })
+        }
+        verify(carPlay).attach().called(0)
     }
 
     @Test func `should refuse a live render when no model matches the device`() async throws {
