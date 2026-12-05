@@ -369,16 +369,13 @@ struct Server: Sendable {
         }
 
         // One-shot 3D preview. Capture one current frame and run the
-        // same DeviceRenderPlan + DeviceRenderer pipeline as the CLI.
+        // same scene description + DeviceRenderer pipeline as the CLI.
         for path in Self.deviceRoutes("render-3d.png") {
             router.post(RouterPath(path)) { [models, deviceRenderer] r, _ in
                 if let rejected = rejectUntrustedBrowser(r) { return rejected }
                 let udid = Self.udidParam(r)
-                let screen: any Screen
-                switch Self.role(.screen, of: udid, in: devices) {
-                case .unknownDevice: return errorJSON("unknown udid: \(udid)", status: .notFound)
-                case .refused(let refusal): return Self.refusal(refusal)
-                case .role(let role): screen = role
+                guard !udid.isEmpty, let device = (try? devices.find(id: DeviceID(udid))) ?? nil else {
+                    return errorJSON("unknown udid: \(udid)", status: .notFound)
                 }
                 let buffer = try? await r.body.collect(upTo: 64 * 1024)
                 let body = buffer.map { Data(buffer: $0) } ?? Data("{}".utf8)
@@ -389,6 +386,18 @@ struct Server: Sendable {
                     )
                 } catch {
                     return errorJSON("invalid 3D render options", status: .badRequest)
+                }
+                // The screen the model shows: the device's own, or the car's
+                // on a model of what CarPlay is shown on (`"model"`).
+                let screen: any Screen
+                do {
+                    screen = try device.screen3D(choosing: options.model, in: models)
+                } catch let refusal as DeviceError {
+                    return Self.refusal(refusal)
+                } catch DeviceModelError.modelNotFound {
+                    return errorJSON("no 3D model for udid \(udid)", status: .notFound)
+                } catch {
+                    return errorJSON(error.localizedDescription, status: .unprocessableContent)
                 }
                 let screenImage: Data
                 do {
@@ -786,29 +795,6 @@ struct Server: Sendable {
         }
     }
 
-    static func live3DPlan(
-        udid: String,
-        options: Device3DStreamOptions,
-        devices: any Devices,
-        models: any DeviceModels
-    ) throws -> DeviceRenderPlan {
-        guard !udid.isEmpty, let device = (try? devices.find(id: DeviceID(udid))) ?? nil else {
-            throw DeviceModelError.modelNotFound(udid)
-        }
-        guard let installed = try device.model3D(in: models) else {
-            throw DeviceModelError.noModelForDevice(device.kind.model)
-        }
-        return try DeviceRenderPlan.build(
-            model: installed,
-            variants: options.variants,
-            rotation: options.rotation,
-            outputSize: options.outputSize,
-            fit: options.fit,
-            background: options.background,
-            screenGlass: options.screenGlass
-        )
-    }
-
     static func live3DFormat(pathExtension: String) -> StreamFormat? {
         StreamFormat(rawValue: pathExtension)
     }
@@ -901,8 +887,7 @@ struct Server: Sendable {
             return nil
         }
         guard let data = try? JSONSerialization.data(
-            withJSONObject: model3DJSONObject(definition: installed.definition),
-            options: [.sortedKeys]
+            withJSONObject: model3DJSONObject(definition: installed.definition), options: [.sortedKeys]
         ) else {
             return nil
         }
@@ -923,7 +908,7 @@ struct Server: Sendable {
               device.kind.reality == .physical else {
             return errorJSON("no 3D model for udid \(udid)", status: .notFound)
         }
-        let choices = ((try? models.all()) ?? []).map { installed in
+        let choices = ((try? device.modelChoices(in: models)) ?? []).map { installed in
             ["id": installed.definition.id.rawValue, "displayName": installed.definition.displayName]
         }
         return twinJSONResponse(
@@ -1271,7 +1256,7 @@ struct Server: Sendable {
                 width: Int(cutout.width.rounded()),
                 height: Int(cutout.height.rounded())
             ))
-        ).plan(
+        ).placement(
             source: RenderDimensions(width: screen.width, height: screen.height),
             fit: .cover
         )
@@ -1304,7 +1289,7 @@ struct Server: Sendable {
         quality: Double
     ) -> Data? {
         let sourceSize = RenderDimensions(width: source.width, height: source.height)
-        let placement = options.size.plan(source: sourceSize, fit: options.fit)
+        let placement = options.size.placement(source: sourceSize, fit: options.fit)
         guard placement.width > 0, placement.height > 0 else { return nil }
         let image: CGImage
         if placement.isIdentity(for: sourceSize) {
@@ -1675,16 +1660,16 @@ struct Server: Sendable {
             try? await outbound.write(.text(#"{"ok":false,"error":"unknown udid"}"#))
             return
         }
-        let plan: DeviceRenderPlan
+        let sceneDescription: DeviceSceneDescription
         let scene: RealityKitDeviceScene
         do {
-            plan = try live3DPlan(
-                udid: udid,
-                options: options,
-                devices: devices,
-                models: models
-            )
-            scene = try RealityKitDeviceScene(plan: plan)
+            sceneDescription = try device.sceneDescription(
+                model: options.model, variants: options.variants, fit: options.fit,
+                screenGlass: options.screenGlass, in: models)
+            scene = try RealityKitDeviceScene(
+                scene: sceneDescription,
+                camera: .at(options.rotation),
+                settings: RenderSettings(outputSize: options.outputSize, background: options.background))
         } catch {
             try? await outbound.write(.text(
                 #"{"ok":false,"error":"\#(jsonEscape(String(describing: error)))"}"#
@@ -1701,30 +1686,26 @@ struct Server: Sendable {
             quality: 0.7
         )
         sink.askKeyframes(of: stream)
-        // 3D stays phone-only; ignore any display=carplay on these routes.
         let screen: any DeviceFrames
         let input: Abilities?
         let refresh: () -> Void
         var foldable: RenderedFoldable?
-        if plan.model.definition.scene.fold != nil {
-            // A foldable: both panels on the book's two screens, the
-            // hinge posing it; taps follow the lit panel as everywhere.
-            let displays: any Displays
-            let hinge: any Hinge
-            do {
-                displays = try device.require(.displays)
-                hinge = try device.require(.hinge)
-            } catch {
-                try? await outbound.write(.text(
-                    #"{"ok":false,"error":"\#(jsonEscape(String(describing: error)))"}"#
-                ))
-                return
-            }
-            let unfolded = displays.panel(.secondary)
-            let cover = displays.panel(.primary)
+        // What feeds the model's screen texture is the device's to say: its
+        // own screen, a foldable's two panels, or the car's (`screenTexture`).
+        let texture: ScreenTextureSource
+        do {
+            texture = try device.screenTexture(for: sceneDescription.model.definition)
+        } catch {
+            try? await outbound.write(.text(
+                #"{"ok":false,"error":"\#(jsonEscape(String(describing: error)))"}"#
+            ))
+            return
+        }
+        let fps = options.frameMetadata ? options.frameRate : nil
+        switch texture {
+        case .foldable(let unfolded, let cover, let hinge, let litInput):
             let book = RenderedFoldable(
-                unfolded: unfolded.screen(), cover: cover.screen(),
-                hinge: hinge, scene: scene, fps: options.frameMetadata ? options.frameRate : nil,
+                unfolded: unfolded, cover: cover, hinge: hinge, scene: scene, fps: fps,
                 onPose: { pose in
                     // The lit screen moved: tell the page where it is.
                     // Atomic frames carry the placement themselves. The
@@ -1737,24 +1718,12 @@ struct Server: Sendable {
             )
             foldable = book
             screen = book
-            // The socket outlives a fold; its hinge watch keeps the
-            // lit panel each gesture asks for cached.
-            input = .input(of: device.name, all: LitPanelInput(displays: displays, hinge: hinge))
+            input = litInput
             refresh = { book.refresh() }
-        } else {
-            let bound: (screen: any Screen, input: Abilities?)
-            do {
-                bound = try StreamDisplayPlan.phoneOnly.bind(to: device)
-            } catch {
-                try? await outbound.write(.text(
-                    #"{"ok":false,"error":"\#(jsonEscape(String(describing: error)))"}"#
-                ))
-                return
-            }
-            let rendered = RenderedScreen(
-                source: bound.screen, scene: scene, fps: options.frameMetadata ? options.frameRate : nil)
+        case .screen(let source, let sourceInput):
+            let rendered = RenderedScreen(source: source, scene: scene, fps: fps)
             screen = rendered
-            input = bound.input
+            input = sourceInput
             refresh = { rendered.refresh() }
         }
         let pasteboard = try? device.require(.pasteboard)
@@ -1927,7 +1896,7 @@ struct Server: Sendable {
     ) async {
         let existingDisplayValues = request.uri.queryParameters
             .filter { $0.key == "requireExistingDisplay" }.map { String($0.value) }
-        guard let requireExistingDisplay = try? StreamDisplayPlan.requireExistingDisplay(query: existingDisplayValues)
+        guard let requireExistingDisplay = try? CaptureSource.requireExistingDisplay(query: existingDisplayValues)
         else {
             try? await outbound.write(.text(#"{"ok":false,"error":"invalid requireExistingDisplay"}"#))
             return
@@ -1966,12 +1935,12 @@ struct Server: Sendable {
             return
         }
 
-        let displayPlan = StreamDisplayPlan.from(
+        let captureSource = CaptureSource.from(
             query: displayQuery, panel: panelQuery, requireExistingDisplay: requireExistingDisplay
         )
         let bound: (screen: any Screen, input: Abilities?)
         do {
-            bound = try displayPlan.bind(to: device)
+            bound = try captureSource.bind(to: device)
         } catch {
             try? await outbound.write(.text(
                 #"{"ok":false,"error":"\#(jsonEscape(String(describing: error)))"}"#
@@ -2016,7 +1985,7 @@ struct Server: Sendable {
         // page can draw the fold at the angle the device is at and knows
         // the moment the lit panel is about to change. A phone has no
         // hinge and is not watched.
-        let foldable = displayPlan.kind == .phone
+        let foldable = captureSource.kind == .phone
             && chromes.panels(forDeviceName: device.kind.model).contains(.secondary)
         let hingeWatch: (any HingeWatch)? = foldable
             ? (try? device.require(.hinge))?.watch { angle in

@@ -147,7 +147,7 @@ private final class SnapshotSession: @unchecked Sendable {
         }
         guard let lifted else { return nil }
         let scaledPixels = RenderDimensions(width: lifted.width, height: lifted.height)
-        let placement = size.plan(source: scaledPixels, fit: fit)
+        let placement = size.placement(source: scaledPixels, fit: fit)
         guard
             let composed = CaptureCanvas.compose(
                 lifted, placement: placement, background: CaptureCanvas.background(background)

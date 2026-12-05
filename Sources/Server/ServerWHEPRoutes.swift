@@ -103,12 +103,12 @@ extension Server {
         guard !udid.isEmpty, let device = (try? devices.find(id: DeviceID(udid))) ?? nil else {
             return pluginError("unknown udid: \(udid)", status: .notFound)
         }
-        let plan = StreamDisplayPlan.from(
+        let captureSource = CaptureSource.from(
             query: request.uri.queryParameters.get("display"),
             panel: request.uri.queryParameters.get("panel").map { String($0) },
             requireExistingDisplay: false)
         do {
-            let bound = try plan.bind(to: device)
+            let bound = try captureSource.bind(to: device)
             let (id, answer) = try viewers.admit(
                 offer: offer, on: bound.screen, of: DeviceID(udid), input: bound.input, congestion: congestion, pacing: pacing, rtx: rtx, codec: codec)
             return Response(

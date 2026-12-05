@@ -1,7 +1,7 @@
 import BaguetteDevice
 import Foundation
 
-extension StreamDisplayPlan {
+extension CaptureSource {
     /// Attaches a car when asked, then returns screen + input for the
     /// planned plane. Phone keeps the legacy `Simulator.screen` /
     /// `input` aliases; CarPlay takes both from its car's display so

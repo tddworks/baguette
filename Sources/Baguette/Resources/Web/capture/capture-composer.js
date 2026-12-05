@@ -12,9 +12,9 @@
 //      canvas: clear, fill the background, then translate/scale so the
 //      callback can keep painting in the source's own coordinates.
 //
-//   const plan = size.plan(sw, sh, fit);
-//   canvas.width = plan.width; canvas.height = plan.height;
-//   CaptureComposer.compose(ctx, plan, '#ffffff', (c) => {
+//   const placement = size.placement(sw, sh, fit);
+//   canvas.width = placement.width; canvas.height = placement.height;
+//   CaptureComposer.compose(ctx, placement, '#ffffff', (c) => {
 //     CaptureComposer.paintComposite(c, { frameImg, screen, sourceCanvas });
 //   });
 //
@@ -64,8 +64,8 @@ class CaptureComposer {
    * would allocate many times the pixels for an upscaled blur.
    *
    *   const c = CaptureComposer.composite(frameImg, screen, canvas);
-   *   const plan = size.plan(c.width, c.height, fit);
-   *   CaptureComposer.compose(ctx, plan, background, (x) => {
+   *   const placement = size.placement(c.width, c.height, fit);
+   *   CaptureComposer.compose(ctx, placement, background, (x) => {
    *     if (c.scale !== 1) x.scale(c.scale, c.scale);
    *     CaptureComposer.paintComposite(x, { frameImg, screen, sourceCanvas });
    *   });
@@ -143,31 +143,31 @@ class CaptureComposer {
 
   /**
    * Clear + background-fill the target canvas, then run `paint` with the
-   * transform set so it can draw in SOURCE coordinates. `plan` comes
-   * from `CaptureSize.plan(sourceW, sourceH, fit)`.
+   * transform set so it can draw in SOURCE coordinates. `placement` comes
+   * from `CaptureSize.placement(sourceW, sourceH, fit)`.
    *
    * @param {CanvasRenderingContext2D} ctx
-   * @param {object} plan   { width, height, drawX, drawY, drawW, drawH }
+   * @param {object} placement   { width, height, drawX, drawY, drawW, drawH }
    * @param {string} background  'transparent' or a CSS colour
    * @param {(ctx) => void} paint
    */
-  static compose(ctx, plan, background, paint) {
-    ctx.clearRect(0, 0, plan.width, plan.height);
+  static compose(ctx, placement, background, paint) {
+    ctx.clearRect(0, 0, placement.width, placement.height);
     if (background && background !== 'transparent') {
       ctx.fillStyle = background;
-      ctx.fillRect(0, 0, plan.width, plan.height);
+      ctx.fillRect(0, 0, placement.width, placement.height);
     }
-    if (!(plan.drawW > 0) || !(plan.drawH > 0)) return;
+    if (!(placement.drawW > 0) || !(placement.drawH > 0)) return;
 
-    // The plan's draw rect is the *source* box mapped into the target;
+    // The placement's draw rect is the *source* box mapped into the target;
     // dividing by the source box recovers the scale the callback's own
     // coordinates need.
-    const sourceW = plan.sourceWidth || plan.drawW;
-    const sourceH = plan.sourceHeight || plan.drawH;
+    const sourceW = placement.sourceWidth || placement.drawW;
+    const sourceH = placement.sourceHeight || placement.drawH;
     if (!(sourceW > 0) || !(sourceH > 0)) return;
     ctx.save();
-    ctx.translate(plan.drawX, plan.drawY);
-    ctx.scale(plan.drawW / sourceW, plan.drawH / sourceH);
+    ctx.translate(placement.drawX, placement.drawY);
+    ctx.scale(placement.drawW / sourceW, placement.drawH / sourceH);
     paint(ctx);
     ctx.restore();
   }

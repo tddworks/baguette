@@ -106,7 +106,7 @@ struct AVAssetWriterReelTests {
             placement: CapturePlacement(
                 width: 64, height: 64, drawX: 0, drawY: 0, drawWidth: 64, drawHeight: 64
             ),
-            plan: makePlan()
+            settings: makeSettings()
         )
         reel.discard()
 
@@ -124,7 +124,7 @@ struct AVAssetWriterReelTests {
             placement: CapturePlacement(
                 width: 64, height: 64, drawX: 0, drawY: 0, drawWidth: 64, drawHeight: 64
             ),
-            plan: makePlan()
+            settings: makeSettings()
         )
         #expect(reel.append(frame: try squareSurface(), at: 0))
         try await reel.close()
@@ -139,8 +139,8 @@ struct AVAssetWriterReelTests {
 
     // MARK: - Fixtures
 
-    private func makePlan() -> RecordingPlan {
-        RecordingPlan(
+    private func makeSettings() -> RecordingSettings {
+        RecordingSettings(
             size: .native, fit: .contain, background: HexColor("#ffffff"),
             fps: 30, bitrateBps: 2_000_000, duration: nil, format: .mp4
         )

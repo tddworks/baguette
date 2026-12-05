@@ -124,6 +124,18 @@ public struct DeviceModelButton: Equatable, Sendable, Codable {
     }
 }
 
+/// What a model of something CarPlay is shown on (a HomeView) tells the
+/// car about its screen beyond its pixels, which are the texture size.
+public struct DeviceModelCarScreen: Equatable, Sendable, Codable {
+    public let physicalWidthMm: Int
+    public let safeInset: Int
+
+    public init(physicalWidthMm: Int, safeInset: Int) {
+        self.physicalWidthMm = physicalWidthMm
+        self.safeInset = safeInset
+    }
+}
+
 public struct DeviceModelScene: Equatable, Sendable, Codable {
     public let rootNode: String
     public let screenNode: String?
@@ -141,6 +153,9 @@ public struct DeviceModelScene: Equatable, Sendable, Codable {
     public let restRotation: DeviceRotation?
     public let fold: DeviceModelFold?
     public let buttons: [DeviceModelButton]?
+    /// Present on a model whose screen shows CarPlay rather than the
+    /// device's own screen; nil for every model of a device.
+    public let carScreen: DeviceModelCarScreen?
 
     public init(
         rootNode: String,
@@ -152,7 +167,8 @@ public struct DeviceModelScene: Equatable, Sendable, Codable {
         textureRotation: Int? = nil,
         restRotation: DeviceRotation? = nil,
         fold: DeviceModelFold? = nil,
-        buttons: [DeviceModelButton]? = nil
+        buttons: [DeviceModelButton]? = nil,
+        carScreen: DeviceModelCarScreen? = nil
     ) {
         self.rootNode = rootNode
         self.screenNode = screenNode
@@ -164,6 +180,7 @@ public struct DeviceModelScene: Equatable, Sendable, Codable {
         self.restRotation = restRotation
         self.fold = fold
         self.buttons = buttons
+        self.carScreen = carScreen
     }
 }
 
@@ -267,6 +284,15 @@ public struct DeviceModelDefinition: Equatable, Sendable, Codable {
         return definition
     }
 
+    /// The car screen this model shows CarPlay on — its pixels the model's
+    /// screen texture — or nil when it shows the device's own screen.
+    public var carScreen: CarScreen? {
+        scene.carScreen.map {
+            CarScreen(width: scene.textureSize.width, height: scene.textureSize.height,
+                      physicalWidthMm: $0.physicalWidthMm, safeInset: $0.safeInset)
+        }
+    }
+
     public func matches(deviceType: String, deviceName: String) -> Bool {
         matches.simulatorDeviceTypes.contains(deviceType)
             || matches.deviceNames.contains(deviceName)
@@ -316,6 +342,9 @@ public struct DeviceModelDefinition: Equatable, Sendable, Codable {
         }
         guard scene.textureSize.width > 0, scene.textureSize.height > 0 else {
             throw DeviceModelError.invalidTextureSize
+        }
+        if let carScreen, !carScreen.isDescribable {
+            throw DeviceModelError.invalidCarScreen
         }
         guard asset.file?.isEmpty == false || asset.downloadURL?.isEmpty == false
                 || asset.xcodeResource?.isEmpty == false else {
@@ -395,6 +424,7 @@ public enum DeviceModelError: Error, Equatable, LocalizedError {
     case modelCannotFold(String)
     case invalidHingeAngle
     case invalidFold
+    case invalidCarScreen
     case invalidTextureRotation(Int)
     case missingAsset
     case downloadRequiresSHA256

@@ -6,56 +6,67 @@ import Mockable
 @testable import BaguetteDevice
 
 /// A stream session binds to a display kind from the `display` query
-/// (`phone`|`carplay`, default phone). CarPlay plans ask to enable the
-/// external panel first; phone plans do not.
-@Suite("StreamDisplayPlan")
-struct StreamDisplayPlanTests {
+/// (`phone`|`carplay`, default phone). A CarPlay source asks to attach the
+/// car first; a phone source does not.
+@Suite("CaptureSource")
+struct CaptureSourceTests {
 
     @Test func `should stream the phone without enabling CarPlay when the display query is absent or empty`() {
-        #expect(StreamDisplayPlan.from(query: nil) == StreamDisplayPlan(
+        #expect(CaptureSource.from(query: nil) == CaptureSource(
             kind: .phone, attachCarPlay: false
         ))
-        #expect(StreamDisplayPlan.from(query: "") == StreamDisplayPlan(
+        #expect(CaptureSource.from(query: "") == CaptureSource(
             kind: .phone, attachCarPlay: false
         ))
     }
 
     @Test func `should stream the phone without enabling CarPlay when the display query is phone`() {
-        #expect(StreamDisplayPlan.from(query: "phone") == StreamDisplayPlan(
+        #expect(CaptureSource.from(query: "phone") == CaptureSource(
             kind: .phone, attachCarPlay: false
         ))
-        #expect(StreamDisplayPlan.from(query: "PHONE") == StreamDisplayPlan(
+        #expect(CaptureSource.from(query: "PHONE") == CaptureSource(
             kind: .phone, attachCarPlay: false
         ))
     }
 
     @Test func `should stream CarPlay and enable its panel when the display query is carplay`() {
-        #expect(StreamDisplayPlan.from(query: "carplay") == StreamDisplayPlan(
+        #expect(CaptureSource.from(query: "carplay") == CaptureSource(
             kind: .carPlay, attachCarPlay: true
         ))
-        #expect(StreamDisplayPlan.from(query: "CarPlay") == StreamDisplayPlan(
+        #expect(CaptureSource.from(query: "CarPlay") == CaptureSource(
             kind: .carPlay, attachCarPlay: true
         ))
     }
 
     @Test func `should fall back to the phone without enabling CarPlay when the display query is unknown`() {
-        #expect(StreamDisplayPlan.from(query: "tv") == StreamDisplayPlan(
+        #expect(CaptureSource.from(query: "tv") == CaptureSource(
             kind: .phone, attachCarPlay: false
         ))
     }
 
-    @Test func `should force the phone screen for 3D routes`() {
-        #expect(StreamDisplayPlan.phoneOnly == StreamDisplayPlan(
-            kind: .phone, attachCarPlay: false
-        ))
+    @Test func `should show the phone on a model of a device`() throws {
+        let model = try DeviceModelDefinition.parsing(json: DeviceModelDefinitionTests.macBook)
+        #expect(CaptureSource.of(model) == CaptureSource(kind: .phone, attachCarPlay: false))
+    }
+
+    @Test func `should show CarPlay on the model's car screen when the model shows CarPlay`() throws {
+        let json = DeviceModelDefinitionTests.macBookJSON.replacingOccurrences(
+            of: #""usesScreenOverlay": false"#,
+            with: #""usesScreenOverlay": false, "carScreen": {"physicalWidthMm": 125, "safeInset": 44}"#
+        )
+        let model = try DeviceModelDefinition.parsing(json: Data(json.utf8))
+        let source = CaptureSource.of(model)
+        #expect(source.kind == .carPlay)
+        #expect(source.attachCarPlay)
+        #expect(source.carScreen == model.carScreen)
     }
 }
 
-/// Opening a planned stream enables CarPlay when asked, then takes
+/// Opening a stream on a source enables CarPlay when asked, then takes
 /// screen and input from that display aggregate only. Phone stays on
 /// the legacy aliases; CarPlay uses `displays().carPlay`.
-@Suite("StreamDisplayPlan.bind")
-struct StreamDisplayPlanBindTests {
+@Suite("CaptureSource.bind")
+struct CaptureSourceBindTests {
 
     @Test func `should bind the phone screen and input without touching CarPlay`() throws {
         let sim = MockSimulator()
@@ -64,7 +75,7 @@ struct StreamDisplayPlanBindTests {
         given(sim).screen().willReturn(screen)
         given(sim).input().willReturn(input)
 
-        let bound = try StreamDisplayPlan(kind: .phone, attachCarPlay: false).bind(to: sim)
+        let bound = try CaptureSource(kind: .phone, attachCarPlay: false).bind(to: sim)
 
         #expect(bound.screen as? MockScreen === screen)
         #expect(bound.input as? InputMocks === input)
@@ -87,9 +98,9 @@ struct StreamDisplayPlanBindTests {
         given(display).screen().willReturn(screen)
         given(display).input().willReturn(input)
 
-        let plan = StreamDisplayPlan.from(query: nil, panel: "secondary")
-        #expect(plan.panel == .secondary)
-        let bound = try plan.bind(to: sim)
+        let source = CaptureSource.from(query: nil, panel: "secondary")
+        #expect(source.panel == .secondary)
+        let bound = try source.bind(to: sim)
 
         #expect(bound.screen as? MockScreen === screen)
         #expect(bound.input as? InputMocks === input)
@@ -97,11 +108,11 @@ struct StreamDisplayPlanBindTests {
     }
 
     @Test func `should leave the panel to the hinge when the panel query is absent, unknown or on CarPlay`() {
-        #expect(StreamDisplayPlan.from(query: nil, panel: nil).panel == nil)
-        #expect(StreamDisplayPlan.from(query: nil, panel: "inner").panel == nil)
-        #expect(StreamDisplayPlan.from(query: "phone", panel: "primary").panel == .primary)
+        #expect(CaptureSource.from(query: nil, panel: nil).panel == nil)
+        #expect(CaptureSource.from(query: nil, panel: "inner").panel == nil)
+        #expect(CaptureSource.from(query: "phone", panel: "primary").panel == .primary)
         // A pin only makes sense for the phone plane.
-        #expect(StreamDisplayPlan.from(query: "carplay", panel: "secondary").panel == nil)
+        #expect(CaptureSource.from(query: "carplay", panel: "secondary").panel == nil)
     }
 
     @Test func `should attach a car then bind its screen and input`() throws {
@@ -123,7 +134,7 @@ struct StreamDisplayPlanBindTests {
         given(carPlay).screen().willReturn(screen)
         given(carPlay).input().willReturn(input)
 
-        let bound = try StreamDisplayPlan(kind: .carPlay, attachCarPlay: true).bind(to: sim)
+        let bound = try CaptureSource(kind: .carPlay, attachCarPlay: true).bind(to: sim)
 
         #expect(bound.screen as? MockScreen === screen)
         #expect(bound.input as? InputMocks === input)
@@ -143,7 +154,7 @@ struct StreamDisplayPlanBindTests {
         given(carPlay).resolve().willThrow(FramebufferSelectionError.noMatchingFramebuffer(.carPlay))
 
         #expect(throws: FramebufferSelectionError.noMatchingFramebuffer(.carPlay)) {
-            try StreamDisplayPlan(kind: .carPlay, attachCarPlay: true).bind(to: sim)
+            try CaptureSource(kind: .carPlay, attachCarPlay: true).bind(to: sim)
         }
         verify(carPlay).screen().called(0)
         verify(carPlay).input().called(0)
@@ -156,7 +167,7 @@ struct StreamDisplayPlanBindTests {
         given(carPlayRole).attach().willThrow(CarPlayEnableError.panelUnavailable)
 
         #expect(throws: CarPlayEnableError.panelUnavailable) {
-            try StreamDisplayPlan(kind: .carPlay, attachCarPlay: true).bind(to: sim)
+            try CaptureSource(kind: .carPlay, attachCarPlay: true).bind(to: sim)
         }
         verify(sim).displays().called(0)
     }
@@ -165,33 +176,33 @@ struct StreamDisplayPlanBindTests {
 /// CLI flags are strict where the WS query is forgiving: a typo'd
 /// `--display carply` must fail the invocation, never silently capture
 /// or touch the phone plane instead.
-@Suite("StreamDisplayPlan.fromCLI")
-struct StreamDisplayPlanFromCLITests {
+@Suite("CaptureSource.fromCLI")
+struct CaptureSourceFromCLITests {
 
     @Test func `should stream the phone without enabling CarPlay when --display is absent`() throws {
-        #expect(try StreamDisplayPlan.from(cliFlag: nil) == StreamDisplayPlan(
+        #expect(try CaptureSource.from(cliFlag: nil) == CaptureSource(
             kind: .phone, attachCarPlay: false
         ))
     }
 
     @Test func `should stream the phone without enabling CarPlay when --display is phone`() throws {
-        #expect(try StreamDisplayPlan.from(cliFlag: "phone") == StreamDisplayPlan(
+        #expect(try CaptureSource.from(cliFlag: "phone") == CaptureSource(
             kind: .phone, attachCarPlay: false
         ))
     }
 
     @Test func `should stream CarPlay and enable its panel when --display is carplay`() throws {
-        #expect(try StreamDisplayPlan.from(cliFlag: "carplay") == StreamDisplayPlan(
+        #expect(try CaptureSource.from(cliFlag: "carplay") == CaptureSource(
             kind: .carPlay, attachCarPlay: true
         ))
-        #expect(try StreamDisplayPlan.from(cliFlag: "CARPLAY") == StreamDisplayPlan(
+        #expect(try CaptureSource.from(cliFlag: "CARPLAY") == CaptureSource(
             kind: .carPlay, attachCarPlay: true
         ))
     }
 
     @Test func `should reject an unknown --display value rather than fall back to the phone`() {
         #expect(throws: DisplayFlagError.unknown("carply")) {
-            try StreamDisplayPlan.from(cliFlag: "carply")
+            try CaptureSource.from(cliFlag: "carply")
         }
     }
 
@@ -203,14 +214,14 @@ struct StreamDisplayPlanFromCLITests {
     /// ask for the default; passing it empty is a broken command line.
     @Test func `should reject an empty --display value rather than read it as phone`() {
         #expect(throws: DisplayFlagError.unknown("")) {
-            try StreamDisplayPlan.from(cliFlag: "")
+            try CaptureSource.from(cliFlag: "")
         }
     }
 
     /// The forgiving half of the pair is unchanged: a URL is not a command
     /// line, and `?display=` there still means phone.
     @Test func `should still read an empty display query as phone`() {
-        #expect(StreamDisplayPlan.from(query: "") == StreamDisplayPlan(
+        #expect(CaptureSource.from(query: "") == CaptureSource(
             kind: .phone, attachCarPlay: false
         ))
     }

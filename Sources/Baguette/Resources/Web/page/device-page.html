@@ -289,6 +289,14 @@
     outline: none;
     flex-shrink: 1;
   }
+  /* Inside a housing (HomeView) the server renders the whole device, square,
+     on the page's own background: no plain frame around it. */
+  #simNativeView .carplay-frame[data-housing] {
+    aspect-ratio: 1 / 1;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
   #simNativeView .carplay-frame.carplay-frame--mounted {
     aspect-ratio: auto;
     border-color: transparent;

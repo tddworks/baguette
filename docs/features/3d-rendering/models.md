@@ -121,6 +121,15 @@ A definition is rejected when:
 - a texture rotation is not a quarter turn;
 - a button has no id or joint.
 
+### A model that shows CarPlay
+
+`scene.carScreen` — `{"physicalWidthMm": 125, "safeInset": 44}` — makes a
+model show the device's CarPlay instead of its own screen, on a car
+attached with a screen of `textureSize` pixels, that width, and that inset
+on every side ([HomeView](../homeview/README.md)). Such a model matches no
+device on its own; it is picked by id. A width of zero or an inset that
+leaves no screen is rejected.
+
 ## Foldables and Apple's own models
 
 iPhone Duo's definition ([iPhone Duo](../iphone-duo/README.md)) uses the

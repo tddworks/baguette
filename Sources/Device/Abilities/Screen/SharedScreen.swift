@@ -41,6 +41,21 @@ public final class SharedScreen: @unchecked Sendable {
         if let newest { onFrame(newest) }
     }
 
+    /// Starts the device's screen afresh for everyone watching — the device
+    /// behind it was replaced — so no viewer is left on one that stopped.
+    /// With no one watching there is nothing to start.
+    public func restart() throws {
+        let ended: (any Screen)? = try lock.withLock {
+            guard let ended = live else { return nil }
+            let screen = make()
+            try screen.start { [weak self] surface in self?.show(surface) }
+            live = screen
+            newest = nil
+            return ended
+        }
+        ended?.stop()
+    }
+
     fileprivate func leave(_ id: UUID) {
         let ended: (any Screen)? = lock.withLock {
             guard viewers.removeValue(forKey: id) != nil, viewers.isEmpty else { return nil }

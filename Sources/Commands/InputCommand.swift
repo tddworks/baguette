@@ -38,9 +38,9 @@ struct InputCommand: AsyncParsableCommand {
     /// already fails it at the same point.
     mutating func validate() throws {
         do {
-            let plan = try StreamDisplayPlan.from(cliFlag: display, requireExistingDisplay: requireExistingDisplay)
+            let captureSource = try CaptureSource.from(cliFlag: display, requireExistingDisplay: requireExistingDisplay)
             if let expectedScreen {
-                guard plan.kind == .phone else {
+                guard captureSource.kind == .phone else {
                     throw ValidationError("--expected-screen requires the phone display")
                 }
                 _ = try ExpectedScreen(json: expectedScreen)
@@ -58,18 +58,18 @@ struct InputCommand: AsyncParsableCommand {
         let surface = try? device.require(.inputSurface)
         // Gestures go to the planned plane's input; pasteboard is a
         // device-level role on the device itself.
-        let plan: StreamDisplayPlan
+        let captureSource: CaptureSource
         let input: Abilities
         let screenGuard: InputScreenGuard?
         do {
-            plan = try StreamDisplayPlan.from(cliFlag: display, requireExistingDisplay: requireExistingDisplay)
+            captureSource = try CaptureSource.from(cliFlag: display, requireExistingDisplay: requireExistingDisplay)
             if let expectedScreen {
                 let checked = try orExit { try device.require(.displays) }
                     .phone.input(expected: ExpectedScreen(json: expectedScreen))
                 input = .input(of: device.name, all: checked.input)
                 screenGuard = checked.screenGuard
             } else {
-                input = try orExit { try plan.input(on: device) }
+                input = try orExit { try captureSource.input(on: device) }
                 screenGuard = nil
             }
         } catch let error as DisplayFlagError {

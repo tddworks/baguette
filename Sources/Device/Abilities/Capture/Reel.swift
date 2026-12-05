@@ -22,10 +22,10 @@ import Mockable
 @Mockable
 public protocol Reel: AnyObject, Sendable {
     /// Begin writing to `url`. `placement` is the canvas size plus where
-    /// each frame lands inside it; `plan` carries the frame rate,
+    /// each frame lands inside it; `settings` carries the frame rate,
     /// bitrate, background, and container. Throws if the writer refuses
     /// the session.
-    func open(to url: URL, placement: CapturePlacement, plan: RecordingPlan) throws
+    func open(to url: URL, placement: CapturePlacement, settings: RecordingSettings) throws
 
     /// Composite one simulator frame onto the canvas at `seconds` past
     /// the start of the recording. Never blocks: a frame the encoder

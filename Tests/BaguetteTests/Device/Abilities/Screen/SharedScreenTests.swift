@@ -59,6 +59,30 @@ struct SharedScreenTests {
         ])!
     }
 
+    @Test func `should keep showing its viewers pictures when the device's screen is started afresh`() throws {
+        let first = LiveScreen(), second = LiveScreen(), attempts = Attempts()
+        let shared = SharedScreen { attempts.next() == 1 ? first.screen : second.screen }
+        let viewer = Viewer()
+        try shared.view().start(onFrame: viewer.onFrame)
+        let afresh = Self.picture()
+
+        try shared.restart()
+        second.show(afresh)
+
+        #expect(first.stops == 1)
+        #expect(second.starts == 1)
+        #expect(viewer.shown.last === afresh)
+    }
+
+    @Test func `should start nothing afresh when no one is watching`() throws {
+        let live = LiveScreen()
+        let shared = SharedScreen { live.screen }
+
+        try shared.restart()
+
+        #expect(live.starts == 0)
+    }
+
     @Test func `should start the device's screen once however many viewers watch it`() throws {
         let live = LiveScreen()
         let shared = SharedScreen { live.screen }

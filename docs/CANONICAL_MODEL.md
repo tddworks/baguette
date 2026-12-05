@@ -40,6 +40,7 @@ Their exact syntax is in [commands.md](commands.md) and [wire.md](wire.md). An a
 | **CarPlay** | a device's CarPlay: the ability to show it on a car, attached or not — the `carPlay` plane is its display |
 | **car** | what CarPlay is shown on. A simulator's car is its TVOut screen (`TVOutCar`); a physical phone's is either Apple's CarPlay Simulator window (`CarPlaySimulatorCar`) or Baguette's native authenticated receiver (`ReceiverCarPlay`). Never "external display", never "head unit" |
 | **attach** | plug a car in, so CarPlay shows on it |
+| **car screen** | the screen a car tells the phone it has (`CarScreen`): pixels, physical width, and the safe inset that keeps CarPlay's controls clear of rounded corners. The phone draws CarPlay at exactly that size |
 | **injected** | a capability delivered by a dylib in the guest (`motion`, `network`, camera): only apps launched after it is armed see it |
 | **heal** | reclaim the input surface Device Hub took: restart backboardd |
 
@@ -142,11 +143,18 @@ Simulators  ◆                               THE SIMULATOR FAMILY — a device 
     │   ├── pasteboard → Pasteboard  ◆      Paste ◇ (any unicode) · Copy ◇ (sim → host)
     │   └── photos → PhotoLibrary  ◆        MediaItem ◇
     ├── chrome(in: Chromes) → DeviceChromeAssets  ◇   the bezel, by device TYPE, per panel
-    └── deviceModel(in: DeviceModels)  ◇    the 3D model, by device type first, then name
+    └── deviceModel(in: DeviceModels)  ◇    the 3D model, by device type first, then name — or the one
+                                            asked for by id. It shows the device's own screen, or — for a
+                                            model of what CarPlay is shown on (HomeView) — CarPlay, on a car
+                                            attached with the model's car screen
 
 Chromes  ◆            bezels and profiles by device type — panels(forDeviceName:) says if it folds
-DeviceModels  ◆       installed 3D models · DeviceRenderer ◆ · DeviceScene ◆ (the page's 3D book)
-Stream  ◆             a framebuffer as MJPEG or AVCC — StreamFormat ◇ · StreamDisplayPlan ◇; its frames
+DeviceModels  ◆       installed 3D models · DeviceRenderer ◆ · DeviceScene ◆ (the page's 3D book). A
+                      renderer draws a DeviceSceneDescription ◇ (the model in its finish, posed) seen
+                      from a Device3DCamera ◇ with RenderSettings ◇ (size, background); the device
+                      says what feeds the model's screen texture — ScreenTextureSource ◇
+                      (device.screenTexture(for:))
+Stream  ◆             a framebuffer as MJPEG or AVCC — StreamFormat ◇ · CaptureSource ◇; its frames
                       leave through a FrameSink: stdout, a WebSocket, or a WebRTC viewer
 WebRTCViewers  ◆      THE LIVE WEBRTC (WHEP) VIEWERS, by id — admit(offer) → answer · find(id) · hangUp(id)
 └── WebRTCViewer  ◆   ONE BROWSER watching one device over WebRTC, with a Stream of its own:
@@ -160,7 +168,7 @@ WebRTCViewers  ◆      THE LIVE WEBRTC (WHEP) VIEWERS, by id — admit(offer) �
 CameraSessions  ◆     one virtual camera per server — Cameras ◆ · CameraSource ◇; the device's
                       Camera ◆ (a simulator's: VirtualCamera injected) is what it feeds
 Plugins  ◆            installed plugins — PluginManifest ◇ · PluginRoute ◇ · PluginGrants ◆
-Bakery  ◇             trusted plugin sources — Checkout ◆ · InstallPlan ◇
+Bakery  ◇             trusted plugin sources — Checkout ◆ · BakeryOrder ◇ (what a user asks a bakery for, filled from its menu)
 CompanionPhones  ◆    the companion-app twin, one source of Devices — not wired: no companion app ships
 ```
 
@@ -179,7 +187,7 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | `viewpoint [--yaw --pitch --x --y --z]` | `viewpoint.place(HeadPose)` | absolute: each run is a new process; the `viewpoint` gesture moves on from the last pose |
 | `orientation <value>` | `orientation.set(_:) → PoseDelivery` | on a foldable, through the hinge motor |
 | `describe-ui [--x --y] [--short]` | `DescribeUI.read(from: accessibility)` | `--short` answers with the short answer, not the tree |
-| `screenshot` · `stream` · `record` | `StreamDisplayPlan.bind(to:)` → `Screen` | CarPlay fails closed, never the phone instead |
+| `screenshot` · `stream` · `record` | `CaptureSource.bind(to:)` → `Screen` | CarPlay fails closed, never the phone instead |
 | the page's WebRTC view (`POST /devices/:udid/whep`) · hang up (`DELETE …/whep/:viewer`) | `viewers.admit(offer, …)` · `viewers.hangUp(id)` | the viewer's touches ride its control WebSocket, through `GestureDispatcher` as any socket's do |
 | `location set · start · walk · clear` | `location.set` · `start(route)` · `start(walk.route())` · `clear` | |
 | `motion start · set · stop` | `motion.publish` · `clear` | injected |
@@ -290,8 +298,17 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | a foldable's keys — volume, power, action, and keyboard keys — go to the guest's buttons service, not Indigo | `FoldableInput` → `DeviceKeys` |
 | a pose move that timed out is *unconfirmed*, not rejected: it may have landed | `PoseDelivery` |
 | re-observe the screen before a `down` and a `move`, never before an `up` | `InputScreenGuard` |
-| the external plane never falls back to a phone-sized surface; CarPlay never streams the phone | `FramebufferSurfacePick` · `StreamDisplayPlan.bind` |
-| CarPlay is never enabled implicitly when `--require-existing-display` asks | `StreamDisplayPlan` |
+| the external plane never falls back to a phone-sized surface; CarPlay never streams the phone | `FramebufferSurfacePick` · `CaptureSource.bind` |
+| CarPlay is never enabled implicitly when `--require-existing-display` asks | `CaptureSource` |
+| a car describes the car screen it was asked for, `1280×720` unless asked for another; asked for a different one while attached, it starts a new session — never stretched or cropped | `ReceiverCarPlay` · `CarDescription` |
+| a car whose screen is its own (a simulator's TVOut, Apple's CarPlay Simulator window) takes only the standard car screen and refuses any other by name | `CarPlay.attach(screen:)` |
+| a car screen a phone can be told about has a touch-report size, a real width, and an inset that leaves a screen inside it | `CarScreen.isDescribable` |
+| a 3D model shows the plane it names: the device's own screen, or CarPlay for a model with a car screen (its pixels the texture size); the 3D stage, `render-3d.png` and `render-3d --device` all capture that plane | `DeviceModelDefinition.carScreen` · `CaptureSource.of` |
+| what feeds a model's screen texture is the device's to say: a foldable model's two panels (touches on the lit one), the car for a model that shows CarPlay, else its own screen; `Server` only wires it to renderers | `Device.screenTexture(for:)` |
+| a still waits for the car's dashboard to be drawn; a live screen texture shows it arriving | `Device.screen3D` · `CaptureSource.screen(on:)` |
+| a viewer watching CarPlay goes on to the new car when the car is replaced (another screen asked for, or reattached) | `ReceiverCarPlay` · `SharedScreen.restart` |
+| a model asked for by id is that model or a refusal, never the device's own instead | `Device.model3D(choosing:in:)` |
+| a model that shows CarPlay is a housing for the car, never a device's own model: the phone's model choices leave it out, and the CarPlay pane offers it only where the car takes its screen | `Device.modelChoices` · `Device.carPlayModels` |
 | a simulator's CarPlay car is its TVOut screen, never the screen typed CarPlay | `TVOutCar.among` |
 | attaching a simulator's car describes it before TVOut is plugged in, starts the session after, and withdraws the description once the dashboard shows; it never kills the CarPlay app or ends a session | `TVOutCarAttachment` |
 | a phone's car is the CarPlay Simulator window titled for that phone, never another phone's | `CarPlaySimulatorCar.pick` |
@@ -299,7 +316,7 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | attaching a phone's car opens CarPlay Simulator, waits for that phone's window, and connects its CarPlay session with the car's own connect button; it never taps inside CarPlay for the user | `PhoneCarPlay` |
 | Device Hub can shadow the input surface; healing restarts backboardd and kills running apps | `InputSurface` · `DeviceHubAttachment` |
 | an injected capability reaches only apps launched after arming; `DYLD_INSERT_LIBRARIES` is shared, so arming is read-modify-write by dylib name | `Motion` · `Network` · `InjectedDylibs` |
-| injected dylibs install under per-hash paths, so dyld never serves a stale page | `InjectedDylibInstallPlan` |
+| injected dylibs install under per-hash paths, so dyld never serves a stale page | `InjectedDylibLocation` |
 | network conditioning is per simulator; `clear` reaches running apps | `Network` |
 | `unknown` and `unsupported` are answers, not errors | `InterfaceReading` · `ContentSize` |
 | a write to a running app's settings may not be seen: `whenNeeded` relaunches only for keys it doesn't watch, and relaunches when it can't say | `Relaunch` · `PreferenceEdit` |
@@ -396,6 +413,7 @@ moves, one change at a time.
 | `IntegratedPanel` on the wire | `"primary"` / `"secondary"` spelled in `DeviceFrame` and twice in `Server` | one wire name on the value |
 | `FoldableInput` | calls `log(…)` from the App layer | Domain logs nothing; the failure is its `Bool` |
 | `LabelTap` · `ThenDescribe` | hold a law and assemble JSON in the App | a Domain value answers, and the App only projects it, as `Fill` does |
+| `CaptureSource.bind(to: Simulator)` | a second copy of `bind(to: any Device)`, used only by tests; it attaches with no car screen | the one `bind(to: any Device)` |
 
 ## 7 · Open
 
@@ -407,7 +425,7 @@ moves, one change at a time.
 - **argv in the Domain.** `LogFilter.argv`, `Coordinate.argument`,
   `PreferenceSuite.containerArguments` and friends are values that build a
   subprocess's arguments. Pure and tested — but is that business or technique?
-- **An offline render's default pose.** `DeviceRenderPlan` takes a missing
+- **An offline render's default pose.** `DeviceSceneDescription` takes a missing
   `--hinge-degrees` as 180° (flat). That is a picture's pose, not the device's
   hinge, so the folded rule doesn't apply — the doc should say so.
 - **A phone held sideways.** Its accessibility frames come in the app's own

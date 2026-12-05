@@ -54,7 +54,7 @@ public final class AVAssetWriterReel: Reel, @unchecked Sendable {
 
     // MARK: - Reel
 
-    public func open(to url: URL, placement: CapturePlacement, plan: RecordingPlan) throws {
+    public func open(to url: URL, placement: CapturePlacement, settings: RecordingSettings) throws {
         lock.lock()
         defer { lock.unlock() }
 
@@ -73,7 +73,7 @@ public final class AVAssetWriterReel: Reel, @unchecked Sendable {
         do {
             writer = try AVAssetWriter(
                 outputURL: scratch,
-                fileType: plan.format == .mp4 ? .mp4 : .mov
+                fileType: settings.format == .mp4 ? .mp4 : .mov
             )
         } catch {
             throw RecordingError.writerFailed(
@@ -88,11 +88,11 @@ public final class AVAssetWriterReel: Reel, @unchecked Sendable {
                 AVVideoWidthKey: placement.width,
                 AVVideoHeightKey: placement.height,
                 AVVideoCompressionPropertiesKey: [
-                    AVVideoAverageBitRateKey: plan.bitrateBps,
-                    AVVideoExpectedSourceFrameRateKey: plan.fps,
+                    AVVideoAverageBitRateKey: settings.bitrateBps,
+                    AVVideoExpectedSourceFrameRateKey: settings.fps,
                     // A keyframe every two seconds keeps seeking usable
                     // without bloating a short clip.
-                    AVVideoMaxKeyFrameIntervalKey: plan.fps * 2,
+                    AVVideoMaxKeyFrameIntervalKey: settings.fps * 2,
                     AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
                 ] as [String: Any],
             ]
@@ -129,12 +129,12 @@ public final class AVAssetWriterReel: Reel, @unchecked Sendable {
         self.input = input
         self.adaptor = adaptor
         self.placement = placement
-        self.frameInterval = plan.frameInterval
+        self.frameInterval = settings.frameInterval
         self.scratch = scratch
         self.destination = url
         // Video has no alpha channel, so the letterbox always shows
         // *some* colour — the user's `--background`, opaque.
-        self.background = plan.background
+        self.background = settings.background
     }
 
     public func append(frame surface: IOSurface, at seconds: Double) -> Bool {

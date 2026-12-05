@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "homeview",
+  "displayName": "HomeView",
+  "matches": {"simulatorDeviceTypes": [], "deviceNames": []},
+  "asset": {"file": "device.usdz", "downloadURL": null, "sha256": null},
+  "scene": {
+    "rootNode": "BWlDYVsDFBbBvgZ",
+    "screenNode": "RFkcSjAtJLGqwDA",
+    "screenMaterial": "nPrtdumBUNNwVSO",
+    "nativeOrientation": "portrait",
+    "textureSize": {"width": 1088, "height": 1088},
+    "usesScreenOverlay": false,
+    "carScreen": {"physicalWidthMm": 125, "safeInset": 44}
+  },
+  "variantSets": []
+}

@@ -36,7 +36,7 @@ final class NativeCarReceiver: Screen, ReceivingCar, @unchecked Sendable {
     var hasPicture: Bool { lock.withLock { newest != nil } }
     var lastFailure: (any Error)? { lock.withLock { failure } }
 
-    init(phone: String, identity: AccessoryIdentity,
+    init(phone: String, identity: AccessoryIdentity, screen: CarScreen = .standard,
          network: (address: String, deviceID: String)? = nil,
          listener: (any CarListener)? = nil, decoder: any H264Decoder = VTH264Decoder(),
          cable: (any AccessoryBytes)? = nil,
@@ -57,7 +57,7 @@ final class NativeCarReceiver: Screen, ReceivingCar, @unchecked Sendable {
             selected = (address, mac)
         }
         address = selected.address
-        description = try CarDescription(width: 1280, height: 720, deviceID: selected.deviceID)
+        description = try CarDescription(screen: screen, deviceID: selected.deviceID)
         self.listener = listener ?? HostCarListener(advertisement: CarAdvertisement(
             deviceID: selected.deviceID, pairingID: pairingID, publicKey: pairingKey.publicKey.rawRepresentation))
     }

@@ -6,7 +6,7 @@
 //
 // Collaborators (imported from Resources/Web/capture/):
 //   • CaptureSettings — size + fit + background + withFrame, as one value
-//   • CaptureSize     — via `settings.plan()`; the canvas geometry
+//   • CaptureSize     — via `settings.placement()`; the canvas geometry
 //   • CaptureComposer — the bezel composite and the source→target paint
 //
 //   const gallery = new CaptureGallery({ udid, screen: def.screen, frameImg });
@@ -53,17 +53,17 @@ class CaptureGallery {
 
     const shot = await this._fetchScreenshot(settings, withBezel);
     const natural = this._composite(shot.image, withBezel, options.naturalSize);
-    const plan = settings.plan(natural.width, natural.height);
-    const dataUrl = this._paint(plan, settings, shot, withBezel, natural.scale);
+    const placement = settings.placement(natural.width, natural.height);
+    const dataUrl = this._paint(placement, settings, shot, withBezel, natural.scale);
 
     return this._push({
       dataUrl,
-      w: plan.width,
-      h: plan.height,
+      w: placement.width,
+      h: placement.height,
       withFrame: withBezel,
       sizeId: settings.size.id,
       sizeLabel: settings.size.label,
-      slug: settings.slug(plan.width, plan.height),
+      slug: settings.slug(placement.width, placement.height),
     });
   }
 
@@ -159,17 +159,17 @@ class CaptureGallery {
    * them — re-encoding a 1290 × 2796 JPEG as lossless PNG would cost
    * megabytes per thumbnail for an identical picture.
    */
-  _paint(plan, settings, shot, withBezel, scale) {
-    if (!withBezel && isIdentity(plan)
+  _paint(placement, settings, shot, withBezel, scale) {
+    if (!withBezel && isIdentity(placement)
       && settings.effectiveBackground === 'transparent') {
       return shot.dataUrl;
     }
     const composer = CaptureComposer;
     const canvas = window.document.createElement('canvas');
-    canvas.width = plan.width;
-    canvas.height = plan.height;
+    canvas.width = placement.width;
+    canvas.height = placement.height;
     const ctx = canvas.getContext('2d');
-    composer.compose(ctx, plan, settings.effectiveBackground, (c) => {
+    composer.compose(ctx, placement, settings.effectiveBackground, (c) => {
       // `compose` set the transform for a source the size of the grown
       // composite; `paintComposite` paints at the bezel's own size, so
       // the supersample factor goes on here.
@@ -280,11 +280,11 @@ class CaptureGallery {
 
 // ── helpers ──────────────────────────────────────────────────
 
-/** True when the plan draws the source unscaled, unmoved, unpadded. */
-function isIdentity(plan) {
-  return plan.drawX === 0 && plan.drawY === 0
-    && plan.drawW === plan.width && plan.drawH === plan.height
-    && plan.width === plan.sourceWidth && plan.height === plan.sourceHeight;
+/** True when the placement draws the source unscaled, unmoved, unpadded. */
+function isIdentity(placement) {
+  return placement.drawX === 0 && placement.drawY === 0
+    && placement.drawW === placement.width && placement.drawH === placement.height
+    && placement.width === placement.sourceWidth && placement.height === placement.sourceHeight;
 }
 
 function blobToDataUrl(win, blob) {

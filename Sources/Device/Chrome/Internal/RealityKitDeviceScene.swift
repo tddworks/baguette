@@ -17,7 +17,10 @@ import RealityKit
 /// RealityKit's renderer is main-actor bound; every entry point hops to
 /// the main queue, mirroring the HID input path's MainActor requirement.
 public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
-    private let plan: DeviceRenderPlan
+    private let sceneDescription: DeviceSceneDescription
+    private let settings: RenderSettings
+    /// The camera's rotation turned to stand a saved capture upright.
+    private let firstRotation: DeviceRotation
     private let scratch: URL
 
     // MainActor-confined RealityKit state. Access only via onMain.
@@ -58,7 +61,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
     private var bodyExtents = Vector3(x: 0, y: 0, z: 0)
     public private(set) var screenButtons: [ScreenButtonMark]?
     public var litPanel: IntegratedPanel? {
-        plan.model.definition.scene.fold == nil ? nil : HingeAngle(degrees: hingeDegrees).litPanel
+        sceneDescription.model.definition.scene.fold == nil ? nil : HingeAngle(degrees: hingeDegrees).litPanel
     }
     private var renderTargets: MetalRenderTargetRing!
     private var metalDevice: (any MTLDevice)!
@@ -67,20 +70,24 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
     private var downscale: MPSImageLanczosScale?
 
     public init(
-        plan: DeviceRenderPlan,
+        scene: DeviceSceneDescription,
+        camera: Device3DCamera,
+        settings: RenderSettings,
         assets: VerifiedDeviceAssets = VerifiedDeviceAssets(),
         prototypes: DeviceModelPrototypes = .shared
     ) throws {
-        self.plan = plan
+        sceneDescription = scene
+        self.settings = settings
+        firstRotation = scene.upright(camera.rotation)
         scratch = FileManager.default.temporaryDirectory
             .appending(path: "baguette-live-3d-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         do {
-            let assetURL = try assets.resolve(plan.model)
+            let assetURL = try assets.resolve(sceneDescription.model)
             let key = DeviceModelPrototypes.Key(
                 asset: assetURL,
-                variants: plan.variants.filter { $0.kind == .usd },
-                scene: plan.model.definition.scene
+                variants: sceneDescription.variants.filter { $0.kind == .usd },
+                scene: sceneDescription.model.definition.scene
             )
             let scratch = scratch
             try Self.onMain {
@@ -88,10 +95,10 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
                     try Self.loadPrototype(
                         sceneURL: Self.preparedSceneURL(
                             assetURL: assetURL,
-                            selections: plan.variants,
+                            selections: sceneDescription.variants,
                             scratch: scratch
                         ),
-                        scene: plan.model.definition.scene
+                        scene: sceneDescription.model.definition.scene
                     )
                 }
                 try self.buildStage(loaded: loaded)
@@ -146,7 +153,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
                 quad: screenQuad, pieces: screenPieces, buttons: screenButtons ?? [],
                 litPanel: litPanel, hingeDegrees: litPanel == nil ? nil : hingeDegrees,
                 sourcePixelSize: size,
-                textureTransform: plan.fit.placement(source: size, target: slot.textureSize)
+                textureTransform: sceneDescription.fit.placement(source: size, target: slot.textureSize)
             ))
     }
 
@@ -154,7 +161,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
     /// device turned back to centre the bend (`FoldPose`).
     public func update(hingeDegrees: Double) {
         Self.onMain {
-            guard let fold = self.plan.model.definition.scene.fold,
+            guard let fold = self.sceneDescription.model.definition.scene.fold,
                   let controller = self.foldController else { return }
             let pose = FoldPose.at(degrees: hingeDegrees, fold: fold)
             controller.time = pose.clipTime
@@ -193,7 +200,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
     /// the book stands the way the guest is held (`InterfaceRoll`).
     @MainActor
     private var effectiveRotation: DeviceRotation {
-        guard plan.model.definition.scene.fold != nil, let lit = litPanel else { return view.rotation }
+        guard sceneDescription.model.definition.scene.fold != nil, let lit = litPanel else { return view.rotation }
         let orientation = interfaceOrientation ?? (lit == .secondary ? .landscapeLeft : .portrait)
         let roll = InterfaceRoll.degrees(orientation, litPanel: lit)
         return DeviceRotation(x: view.rotation.x, y: view.rotation.y, z: view.rotation.z + roll)
@@ -201,7 +208,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
 
     @MainActor
     private func centring(at degrees: Double) -> Vector3 {
-        guard let fold = plan.model.definition.scene.fold, let corners = screenLocalCorners else {
+        guard let fold = sceneDescription.model.definition.scene.fold, let corners = screenLocalCorners else {
             return Vector3(x: 0, y: 0, z: 0)
         }
         return FoldPose.centring(inner: corners, hingeDegrees: degrees, fold: fold)
@@ -209,7 +216,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
 
     @MainActor
     private func projectedScreenButtons() -> [ScreenButtonMark]? {
-        guard let fold = plan.model.definition.scene.fold, !buttonAnchors.isEmpty else { return nil }
+        guard let fold = sceneDescription.model.definition.scene.fold, !buttonAnchors.isEmpty else { return nil }
         return FoldedScreenProjection.buttons(
             buttonAnchors,
             body: bodyExtents,
@@ -220,7 +227,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
             offset: centring(at: hingeDegrees),
             distance: cameraFraming.distance(at: view.zoom),
             fieldOfViewDegrees: cameraFraming.fieldOfViewDegrees,
-            aspect: Double(plan.outputSize.width) / Double(plan.outputSize.height)
+            aspect: Double(settings.outputSize.width) / Double(settings.outputSize.height)
         )
     }
 
@@ -229,7 +236,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
     /// on its mesh and the cover's portrait.
     @MainActor
     private func projectedScreenPieces() -> [ScreenPiece]? {
-        guard let fold = plan.model.definition.scene.fold,
+        guard let fold = sceneDescription.model.definition.scene.fold,
               let coverLocalCorners else { return nil }
         let lit = HingeAngle(degrees: hingeDegrees).litPanel
         return FoldedScreenProjection.pieces(
@@ -246,7 +253,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
             offset: centring(at: hingeDegrees),
             distance: cameraFraming.distance(at: view.zoom),
             fieldOfViewDegrees: cameraFraming.fieldOfViewDegrees,
-            aspect: Double(plan.outputSize.width) / Double(plan.outputSize.height)
+            aspect: Double(settings.outputSize.width) / Double(settings.outputSize.height)
         )
     }
 
@@ -264,7 +271,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
                 attitude: pose,
                 distance: self.cameraFraming.distance(at: zoom),
                 fieldOfViewDegrees: self.cameraFraming.fieldOfViewDegrees,
-                aspect: Double(self.plan.outputSize.width) / Double(self.plan.outputSize.height)
+                aspect: Double(self.settings.outputSize.width) / Double(self.settings.outputSize.height)
             )
         }
     }
@@ -280,7 +287,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
             rotation: rotation,
             distance: cameraFraming.distance(at: zoom),
             fieldOfViewDegrees: cameraFraming.fieldOfViewDegrees,
-            aspect: Double(plan.outputSize.width) / Double(plan.outputSize.height)
+            aspect: Double(settings.outputSize.width) / Double(settings.outputSize.height)
         )
     }
 
@@ -352,12 +359,12 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
 
     @MainActor
     private func buildStage(loaded: Entity) throws {
-        let definition = plan.model.definition
+        let definition = sceneDescription.model.definition
         let parts = try DeviceParts(of: loaded, scene: definition.scene)
         let subject = parts.subject
         let screen = parts.screen
         Self.applyMaterialColors(
-            plan.variants.reduce(into: [:]) { colors, selection in
+            sceneDescription.variants.reduce(into: [:]) { colors, selection in
                 colors.merge(selection.materialColors) { _, requested in requested }
             },
             under: subject
@@ -380,7 +387,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
             }
             foldController = subject.playAnimation(clip, transitionDuration: 0, startsPaused: true)
         }
-        if plan.rendersScreenGlass {
+        if sceneDescription.rendersScreenGlass {
             try Self.addCoverGlass(over: screen, subject: subject)
         }
 
@@ -405,7 +412,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
             throw DeviceModelError.sceneHasNoGeometry
         }
         subject.position -= subject.visualBounds(relativeTo: restEntity).center
-        wrapperEntity.orientation = Self.orientation(plan.rotation)
+        wrapperEntity.orientation = Self.orientation(firstRotation)
 
         // Corners in the rest frame: relative to the wrapper, so the
         // authored rest rotation is in and the requested one is not.
@@ -444,7 +451,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
             subjectWidth: Double(extents.x),
             subjectHeight: Double(extents.y),
             subjectDepth: depth,
-            viewport: plan.outputSize
+            viewport: settings.outputSize
         )
         cameraFraming = framing
         let camera = PerspectiveCamera()
@@ -457,7 +464,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
         cameraEntity = camera
 
         stage.cameraSettings.antialiasing = .multisample4X
-        stage.cameraSettings.colorBackground = .color(Self.backgroundColor(plan.background))
+        stage.cameraSettings.colorBackground = .color(Self.backgroundColor(settings.background))
         stage.lighting.resource = try EnvironmentResource(
             equirectangular: DeviceStudioLighting.equirectangularImage
         )
@@ -470,12 +477,12 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
         metalDevice = device
         commandQueue = queue
         renderTargets = try MetalRenderTargetRing(
-            width: plan.outputSize.width,
-            height: plan.outputSize.height,
+            width: settings.outputSize.width,
+            height: settings.outputSize.height,
             device: device
         )
 
-        view = Device3DCamera(rotation: plan.rotation, zoom: 1)
+        view = Device3DCamera(rotation: firstRotation, zoom: 1)
         wrapperEntity.orientation = Self.orientation(effectiveRotation)
         screenQuad = projectedScreenQuad(rotation: effectiveRotation, zoom: 1)
         screenPieces = projectedScreenPieces()
@@ -486,8 +493,8 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
         // Rendering at 2× and box-downsampling restores edge coverage
         // for every pass; skipped only when 2× would exceed sane bounds.
         let scaled = RenderDimensions(
-            width: plan.outputSize.width * 2,
-            height: plan.outputSize.height * 2
+            width: settings.outputSize.width * 2,
+            height: settings.outputSize.height * 2
         )
         if max(scaled.width, scaled.height) <= 4096 {
             let descriptor = MTLTextureDescriptor.texture2DDescriptor(
@@ -571,7 +578,7 @@ public final class RealityKitDeviceScene: DeviceScene, @unchecked Sendable {
 
         var material = UnlitMaterial(applyPostProcessToneMap: false)
         material.color = .init(tint: .white, texture: .init(try .init(from: texture)))
-        let placement = plan.fit.placement(
+        let placement = sceneDescription.fit.placement(
             source: sourceSize,
             target: slot.textureSize
         )

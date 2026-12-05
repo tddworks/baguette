@@ -24,15 +24,16 @@ extension Server {
         rejectUntrustedBrowser: @escaping @Sendable (Request) -> Response?
     ) {
         let devices = allDevices
+        let models = self.models
         for path in Self.deviceRoutes("carplay-receiver") {
             router.get(RouterPath(path)) { r, _ in
                 if let rejected = rejectUntrustedBrowser(r) { return rejected }
-                return Self.carPlayReceiver(udid: Self.udidParam(r), body: nil, devices: devices)
+                return Self.carPlayReceiver(udid: Self.udidParam(r), body: nil, devices: devices, models: models)
             }
             router.post(RouterPath(path)) { r, _ in
                 if let rejected = rejectUntrustedBrowser(r) { return rejected }
                 let buffer = try? await r.body.collect(upTo: 64 * 1024)
-                return Self.carPlayReceiver(udid: Self.udidParam(r), body: buffer.map { String(buffer: $0) } ?? "", devices: devices)
+                return Self.carPlayReceiver(udid: Self.udidParam(r), body: buffer.map { String(buffer: $0) } ?? "", devices: devices, models: models)
             }
         }
 
@@ -73,7 +74,7 @@ extension Server {
         }
     }
 
-    static func carPlayReceiver(udid: String, body: String?, devices: any Devices) -> Response {
+    static func carPlayReceiver(udid: String, body: String?, devices: any Devices, models: any DeviceModels) -> Response {
         let car: any CarPlay
         switch role(.carPlay, of: udid, in: devices) {
         case .unknownDevice: return pluginError("unknown udid: " + udid, status: .notFound)
@@ -84,10 +85,17 @@ extension Server {
             let receiver: CarPlayReceiver
             let identityDirectory: String?
         }
+        struct Housing: Encodable {
+            let id: String
+            let displayName: String
+        }
         struct State: Encodable {
             let receiver: CarPlayReceiver?
             let receivers: [CarPlayReceiver]
             let identityDirectory: String?
+            /// What the car can be shown in besides the flat head units:
+            /// a model that shows CarPlay (HomeView), where the car takes its screen.
+            let housings: [Housing]
         }
         do {
             if let body {
@@ -97,7 +105,13 @@ extension Server {
                 guard car.receivers.contains(selection.receiver) else { throw CarPlayChoiceError.unsupported }
                 try car.choose(selection.receiver, identityDirectory: selection.identityDirectory)
             }
-            let data = try JSONEncoder().encode(State(receiver: car.receiver, receivers: car.receivers, identityDirectory: car.identityDirectory))
+            let device = try devices.device(DeviceID(udid))
+            let housings = ((try? device.carPlayModels(in: models)) ?? []).map {
+                Housing(id: $0.definition.id.rawValue, displayName: $0.definition.displayName)
+            }
+            let data = try JSONEncoder().encode(State(
+                receiver: car.receiver, receivers: car.receivers, identityDirectory: car.identityDirectory,
+                housings: housings))
             return jsonResponse(String(decoding: data, as: UTF8.self))
         } catch { return pluginError(error.localizedDescription, status: .badRequest) }
     }

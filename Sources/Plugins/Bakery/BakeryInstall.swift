@@ -6,7 +6,7 @@ import Foundation
 /// resolve what to install, validate it, copy it into the plugins root,
 /// and record what happened. Sits in the App layer alongside
 /// `PluginDispatch`; wires the `Checkout` collaborator (mocked in
-/// tests) to the pure Domain (`BakeryMenu`, `InstallPlan`,
+/// tests) to the pure Domain (`BakeryMenu`, `BakeryOrder`,
 /// `PluginManifest`) and the `FileSystemBakeries` registry.
 ///
 /// Consent is **not** decided here. `add` / `install` assume the caller
@@ -83,7 +83,7 @@ struct BakeryInstall {
         let pinned = try registry.bakeries().first { $0.id == ref.bakery.cacheSubpath }?.commit
         let result = try await checkout.clone(ref.bakery, into: cacheDir(for: ref), at: pinned)
         let menu = try BakeryMenu.parsing(json: try menuData(in: result.directory))
-        let entries = try InstallPlan.resolve(ref: ref, requested: requested, menu: menu)
+        let entries = try BakeryOrder(ref: ref, requested: requested).fill(from: menu)
 
         var installed: [InstalledPlugin] = []
         for entry in entries {

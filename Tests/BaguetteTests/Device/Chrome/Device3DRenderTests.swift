@@ -34,7 +34,7 @@ struct Device3DRenderTests {
 
     private func renderer() -> MockDeviceRenderer {
         let renderer = MockDeviceRenderer()
-        given(renderer).render(plan: .any, screenImage: .any).willReturn(Data("PNG".utf8))
+        given(renderer).render(scene: .any, camera: .any, settings: .any, screenImage: .any).willReturn(Data("PNG".utf8))
         return renderer
     }
 
@@ -46,14 +46,15 @@ struct Device3DRenderTests {
 
         let render = try device(model: "iPhone Duo", hinge: hinge).render3D(
             screenImage: Data("SCREEN".utf8), sourceSize: RenderDimensions(width: 100, height: 200),
-            models: models(DeviceRenderPlanTests.installed(fold: Self.fold)), renderer: renderer,
+            models: models(DeviceSceneDescriptionTests.installed(fold: Self.fold)), renderer: renderer,
             options: Self.options)
 
         #expect(render.png == Data("PNG".utf8))
         #expect(render.hingeDegrees == 100)
         #expect(render.litPanel == .primary)
         verify(renderer).render(
-            plan: .matching { $0.hingeDegrees == 100 && $0.screenPanel == .primary },
+            scene: .matching { $0.hingeDegrees == 100 && $0.screenPanel == .primary },
+            camera: .any, settings: .any,
             screenImage: .value(Data("SCREEN".utf8))
         ).called(1)
     }
@@ -63,12 +64,12 @@ struct Device3DRenderTests {
 
         let render = try device(model: "iPhone 17").render3D(
             screenImage: Data("SCREEN".utf8), sourceSize: RenderDimensions(width: 100, height: 200),
-            models: models(DeviceRenderPlanTests.installed()), renderer: renderer,
+            models: models(DeviceSceneDescriptionTests.installed()), renderer: renderer,
             options: Self.options)
 
         #expect(render.hingeDegrees == nil)
         #expect(render.litPanel == nil)
-        verify(renderer).render(plan: .matching { $0.hingeDegrees == nil }, screenImage: .any).called(1)
+        verify(renderer).render(scene: .matching { $0.hingeDegrees == nil }, camera: .any, settings: .any, screenImage: .any).called(1)
     }
 
     @Test func `should refuse a device no 3D model is installed for`() {

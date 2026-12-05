@@ -24,6 +24,16 @@ struct PhoneCarsTests {
         #expect(state.saved?.identityDirectory == "/identity")
     }
 
+    @Test func `should take the screens its selected car takes`() {
+        let car = MockCarPlay(), preferences = MockCarPreferences()
+        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+        given(preferences).read(phone: .any).willReturn(nil)
+        given(car).takes(.value(square)).willReturn(true)
+        let cars = PhoneCars(phone: "phone", initial: .init(receiver: .native, identityDirectory: nil),
+                             preferences: preferences) { _ in car }
+        #expect(cars.takes(square))
+    }
+
     @Test func `should remember the selected car when the same iPhone is opened again`() {
         let prefs = MockCarPreferences()
         given(prefs).read(phone: .value("phone")).willReturn(.init(receiver: .native, identityDirectory: "/saved"))

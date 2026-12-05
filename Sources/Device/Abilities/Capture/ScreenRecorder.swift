@@ -31,7 +31,7 @@ public final class ScreenRecorder: @unchecked Sendable {
 
     private let screen: any Screen
     private let reel: any Reel
-    private let plan: RecordingPlan
+    private let settings: RecordingSettings
     private let output: URL
     private let clock: @Sendable () -> Double
 
@@ -56,7 +56,7 @@ public final class ScreenRecorder: @unchecked Sendable {
     public init(
         screen: any Screen,
         reel: any Reel,
-        plan: RecordingPlan,
+        settings: RecordingSettings,
         output: URL,
         clock: @escaping @Sendable () -> Double = {
             Date().timeIntervalSinceReferenceDate
@@ -64,10 +64,10 @@ public final class ScreenRecorder: @unchecked Sendable {
     ) {
         self.screen = screen
         self.reel = reel
-        self.plan = plan
+        self.settings = settings
         self.output = output
         self.clock = clock
-        self.cadence = FrameCadence(fps: plan.fps)
+        self.cadence = FrameCadence(fps: settings.fps)
     }
 
     public var isRecording: Bool {
@@ -181,7 +181,7 @@ public final class ScreenRecorder: @unchecked Sendable {
         guard recording else { lock.unlock(); return }
 
         let elapsed = clock() - startedAt
-        if let duration = plan.duration, elapsed > duration {
+        if let duration = settings.duration, elapsed > duration {
             lock.unlock()
             stop()
             return
@@ -203,9 +203,9 @@ public final class ScreenRecorder: @unchecked Sendable {
                 width: IOSurfaceGetWidth(surface),
                 height: IOSurfaceGetHeight(surface)
             )
-            let resolved = plan.placement(source: dimensions)
+            let resolved = settings.placement(source: dimensions)
             do {
-                try reel.open(to: output, placement: resolved, plan: plan)
+                try reel.open(to: output, placement: resolved, settings: settings)
             } catch {
                 // Nothing downstream can recover a writer that refused
                 // to open; end the recording so `finish()` reports it.
@@ -234,7 +234,7 @@ public final class ScreenRecorder: @unchecked Sendable {
             frameCount: frames,
             // The file runs one frame interval past its last frame —
             // that frame is on screen for its own duration too.
-            duration: frames > 0 ? lastFrameTime + plan.frameInterval : 0,
+            duration: frames > 0 ? lastFrameTime + settings.frameInterval : 0,
             width: placement?.width ?? 0,
             height: placement?.height ?? 0
         )

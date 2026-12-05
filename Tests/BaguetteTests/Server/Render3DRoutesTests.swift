@@ -11,7 +11,7 @@ struct Render3DRoutesTests {
     @Test func `should render the device's 3D model, found by its device type, at the requested size and finish`() throws {
         let (simulators, simulator, models, installed) = Self.fixture()
         let renderer = MockDeviceRenderer()
-        given(renderer).render(plan: .any, screenImage: .value(Data("SCREEN".utf8)))
+        given(renderer).render(scene: .any, camera: .any, settings: .any, screenImage: .value(Data("SCREEN".utf8)))
             .willReturn(Data("PNG".utf8))
 
         let outcome = Server.render3D(
@@ -42,11 +42,9 @@ struct Render3DRoutesTests {
             deviceName: .value("Demo")
         ).called(0)
         verify(renderer).render(
-            plan: .matching {
-                $0.model == installed
-                    && $0.outputSize == RenderDimensions(width: 800, height: 600)
-                    && $0.variants.map(\.usdValue) == ["Silver"]
-            },
+            scene: .matching { $0.model == installed && $0.variants.map(\.usdValue) == ["Silver"] },
+            camera: .any,
+            settings: .matching { $0.outputSize == RenderDimensions(width: 800, height: 600) },
             screenImage: .value(Data("SCREEN".utf8))
         ).called(1)
         _ = simulator
@@ -59,7 +57,7 @@ struct Render3DRoutesTests {
     @Test func `should grow a ratio render size against the captured screen`() throws {
         let (simulators, simulator, models, _) = Self.fixture()
         let renderer = MockDeviceRenderer()
-        given(renderer).render(plan: .any, screenImage: .any)
+        given(renderer).render(scene: .any, camera: .any, settings: .any, screenImage: .any)
             .willReturn(Data("PNG".utf8))
 
         _ = Server.render3D(
@@ -80,7 +78,7 @@ struct Render3DRoutesTests {
         )
 
         verify(renderer).render(
-            plan: .matching { $0.outputSize == RenderDimensions(width: 200, height: 200) },
+            scene: .any, camera: .any, settings: .matching { $0.outputSize == RenderDimensions(width: 200, height: 200) },
             screenImage: .any
         ).called(1)
         _ = simulator
@@ -127,40 +125,29 @@ struct Render3DRoutesTests {
         #expect(json.contains("usdValue") == false)
     }
 
-    @Test func `should plan a live 3D stream from the device's model and the requested view`() throws {
+    @Test func `should describe a device's live 3D scene on its own model in the finish asked for`() throws {
         let (simulators, _, models, installed) = Self.fixture()
-        let options = try Device3DStreamOptions.parse([
-            "rotation": ["-8,18,0"],
-            "variant": ["finish:silver"],
-            "width": ["960"],
-            "height": ["720"],
-        ])
+        let device = try #require(try SimulatorDevices(simulators).find(id: "U"))
 
-        let plan = try Server.live3DPlan(
-            udid: "U",
-            options: options,
-            devices: SimulatorDevices(simulators),
-            models: models
-        )
+        let scene = try device.sceneDescription(
+            model: nil, variants: ["finish": "silver"], fit: .cover, screenGlass: false, in: models)
 
-        #expect(plan.model == installed)
-        #expect(plan.outputSize == RenderDimensions(width: 960, height: 720))
-        #expect(plan.variants.map(\.usdValue) == ["Silver"])
+        #expect(scene.model == installed)
+        #expect(scene.variants.map(\.usdValue) == ["Silver"])
     }
 
-    @Test func `should reject a live 3D stream for an unknown udid`() throws {
-        let simulators = MockSimulators()
-        let models = MockDeviceModels()
-        given(simulators).find(udid: .value("ghost")).willReturn(nil)
+    @Test func `should describe a device's live 3D scene on the model asked for by id`() throws {
+        let (simulators, _, models, _) = Self.fixture()
+        let homeView = InstalledDeviceModel(
+            definition: try DeviceModelDefinition.parsing(json: DeviceModelDefinitionTests.macBook),
+            directoryURL: URL(fileURLWithPath: "/models/homeview"))
+        given(models).find(id: .value(DeviceModelID("homeview"))).willReturn(homeView)
+        let device = try #require(try SimulatorDevices(simulators).find(id: "U"))
 
-        #expect(throws: DeviceModelError.modelNotFound("ghost")) {
-            _ = try Server.live3DPlan(
-                udid: "ghost",
-                options: .default,
-                devices: SimulatorDevices(simulators),
-                models: models
-            )
-        }
+        let scene = try device.sceneDescription(
+            model: DeviceModelID("homeview"), variants: [:], fit: .cover, screenGlass: false, in: models)
+
+        #expect(scene.model == homeView)
     }
 
     @Test func `should stream live 3D as mjpeg or avcc and nothing else`() {
@@ -299,6 +286,7 @@ private extension Render3DRoutesTests {
         given(simulators).find(udid: .value("U")).willReturn(simulator)
         let models = MockDeviceModels()
         given(models).match(deviceType: .any, deviceName: .any).willReturn(installed)
+        given(models).all().willReturn([installed])
         return (simulators, simulator, models, installed)
     }
 

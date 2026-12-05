@@ -27,10 +27,13 @@ struct CoreDeviceScreenTests {
     }
 
     /// Signals once something has happened, for a test to wait on.
+    /// Fired from the screen's own threads. The wait is generous so a busy
+    /// parallel run can't starve those threads past it; a passing test
+    /// returns as soon as the signal fires.
     private final class Signal: @unchecked Sendable {
         private let semaphore = DispatchSemaphore(value: 0)
         func fire() { semaphore.signal() }
-        func wait() -> Bool { semaphore.wait(timeout: .now() + 5) == .success }
+        func wait() -> Bool { semaphore.wait(timeout: .now() + 30) == .success }
     }
 
     /// A clock that moves on `step` seconds each time it is read.

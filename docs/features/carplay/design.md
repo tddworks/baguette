@@ -26,7 +26,7 @@ CarPlay ◆ (Device/Abilities/CarPlay)        isAttached · attach() · reattach
 
 The wire, the CLI and the page don't know which: `--display carplay`,
 `POST …/carplay-display` and the rail's CarPlay slot work wherever a device
-registers `carPlay`. The laws `StreamDisplayPlan` keeps — fail closed, never
+registers `carPlay`. The laws `CaptureSource` keeps — fail closed, never
 stream the phone, never attach when told not to — are written once, against
 `CarPlay`.
 ## HID targets — the rule
@@ -399,7 +399,7 @@ outside call, played by `System/SimulatorCarConnection` and
 
 `CarPlay.settle()` waits for that lane. A stream never calls it — the
 dashboard comes up on its live picture — but a still (`screenshot`) and a
-gesture script (`input`) do, through `StreamDisplayPlan.screen(on:)` /
+gesture script (`input`) do, through `CaptureSource.screen(on:)` /
 `input(on:)`: one wants the dashboard drawn, the other its session up, and
 both are processes that exit, which would otherwise take the withdrawal
 with them.
@@ -773,6 +773,19 @@ Protocol details that matter:
 - Video packets authenticate their complete 128-byte headers. Configuration
   packets do not advance the picture nonce; a failed tag closes the parser.
 - Event-channel replies are HTTP responses, not incoming control commands.
+
+**The car's screen is asked for, not fixed.** The receiver describes the
+`CarScreen` it was attached with — `1280×720`, 200 mm, unless a 3D model of
+what CarPlay is shown on asks for another ([HomeView](../homeview/README.md):
+1088×1088, 125 mm). A safe inset becomes one full-screen `viewAreas` entry
+whose `safeArea` is inset on every side with `drawUIOutsideSafeArea`, so the
+wallpaper fills the rounded corners and CarPlay's controls stay inside; the
+touch descriptor's range follows the pixels. Asked for a different screen
+while attached, the car stops and a new session starts. A simulator's TVOut
+can't follow: `simctl io … screenConfig geometry` accepts only TV modes
+(640×480, 720×480, 1024×768, 1280×720, 1920×1080, 3840×2160 measured on
+iOS 27.2), so it and Apple's CarPlay Simulator refuse any screen but the
+standard one.
 
 The first receiver advertises H.264 and touch. It does not advertise audio or
 HEVC. Wireless bootstrap and audio remain separate work; the simulator's TVOut

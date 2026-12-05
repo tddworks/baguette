@@ -92,7 +92,7 @@ struct RecordCommand: AsyncParsableCommand {
             != nil else {
             throw ValidationError("--background must be #RRGGBB")
         }
-        guard RecordingPlan.frameRateRange.contains(fps) else {
+        guard RecordingSettings.frameRateRange.contains(fps) else {
             throw ValidationError("--fps must be between 1 and 120")
         }
         guard bitrate > 0 else {
@@ -111,8 +111,8 @@ struct RecordCommand: AsyncParsableCommand {
     // MARK: - Run
 
     /// The take the flags describe. `validate()` has normalised them.
-    func plan() throws -> RecordingPlan {
-        RecordingPlan(
+    func recordingSettings() throws -> RecordingSettings {
+        RecordingSettings(
             size: try CaptureSize.parse(size),
             fit: CaptureFit(rawValue: fit) ?? .contain,
             background: HexColor(background),
@@ -134,7 +134,7 @@ struct RecordCommand: AsyncParsableCommand {
 
     func run() async throws {
         let url = URL(fileURLWithPath: output)
-        let plan = try self.plan()
+        let settings = try recordingSettings()
 
         // A device that isn't running has no screen to record: refused up
         // front, rather than sitting out --duration and then blaming a
@@ -145,7 +145,7 @@ struct RecordCommand: AsyncParsableCommand {
         let recorder = ScreenRecorder(
             screen: screen,
             reel: AVAssetWriterReel(),
-            plan: plan,
+            settings: settings,
             output: url
         )
 

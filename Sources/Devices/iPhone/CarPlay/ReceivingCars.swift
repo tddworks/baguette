@@ -1,15 +1,16 @@
+import BaguetteDevice
 import Foundation
 
 /// The physical phones' native cars. Device lookups are fresh handles, but
 /// the car survives them so one viewer cannot take CarPlay from another.
 final class ReceivingCars: @unchecked Sendable {
-    typealias Make = @Sendable (String, URL?) throws -> any ReceivingCar
+    typealias Make = @Sendable (String, URL?, CarScreen) throws -> any ReceivingCar
     private let make: Make
     private let lock = NSLock()
     private var selections: [String: PhoneCars] = [:]
     private var cars: [String: ReceiverCarPlay] = [:]
-    init(make: @escaping Make = { phone, directory in
-        return try NativeCarReceiver(phone: phone, identity: HostAccessoryIdentity.read(directory: directory))
+    init(make: @escaping Make = { phone, directory, screen in
+        return try NativeCarReceiver(phone: phone, identity: HostAccessoryIdentity.read(directory: directory), screen: screen)
     }) { self.make = make }
 
     func selection(phone: String, name: String, route: CarPlayRoute) -> PhoneCars {
@@ -39,7 +40,7 @@ final class ReceivingCars: @unchecked Sendable {
             let key = phone + "\0" + (directory?.standardizedFileURL.path ?? "")
             if let car = cars[key] { return car }
             let make = self.make
-            let car = ReceiverCarPlay(make: { try make(phone, directory) })
+            let car = ReceiverCarPlay(make: { try make(phone, directory, $0) })
             cars[key] = car
             return car
         }

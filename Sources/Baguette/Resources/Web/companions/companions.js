@@ -10,6 +10,9 @@ import { Transport } from '../baguette/transport.js';
 import { Screen } from '../baguette/parts/screen.js';
 import { CarPlayFrameRegistry } from '../baguette/carplay/frame-registry.js';
 import { CarPlayFrame } from '../baguette/carplay/carplay-frame.js';
+import { CarPlayHousing } from '../baguette/carplay/carplay-housing.js';
+import { ScreenQuad } from '../baguette/gestures/screen-quad.js';
+import { BaguetteTarget } from '../device/target.js';
 
 /**
  * @param {object} page  the page's port
@@ -169,12 +172,30 @@ export function companionScreens(page, screens = {}) {
     // Both are fixed server-side, and `warmServices` now fails closed:
     // if the service cannot be created there is no client, so gestures
     // are dropped rather than aimed at a target that kills the guest.
-    ensureCarPlayInput(ports.screenArea, ports.canvas);
+    // Inside a housing (HomeView) the pane streams the device's 3D socket
+    // with that model — the server attaches the car with the housing's
+    // screen — and taps map through the screen quad it pushes.
+    const housing = CarPlayHousing.stored(page.udid);
+    if (housing) ports.screenArea.dataset.housing = housing;
+    else delete ports.screenArea.dataset.housing;
+    let quad = null;
+    ensureCarPlayInput(ports.screenArea, ports.canvas, housing ? (x, y) => {
+      if (!quad) return { x: 0, y: 0, xNorm: 0, yNorm: 0, inside: false };
+      const rect = ScreenQuad.contentRect(ports.canvas);
+      const solved = quad.locate((x - rect.left) / rect.width, (y - rect.top) / rect.height);
+      const xNorm = Math.max(0, Math.min(1, solved.u));
+      const yNorm = Math.max(0, Math.min(1, solved.v));
+      const size = carplayScreen ? carplayScreen.size : CARPLAY_DEFAULT_SIZE;
+      return { x: xNorm * size.width, y: yNorm * size.height, xNorm, yNorm, inside: solved.inside };
+    } : null);
 
     clearCompanionFault('nativeCarPlayColumn');
     carplaySession = new StreamSession({
       udid: page.udid, format, version: 'v2',
       display: 'carplay',
+      url: housing ? CarPlayHousing.streamURL({
+        origin: location.origin, base: BaguetteTarget.base, udid: page.udid, format, housing,
+      }) : undefined,
       canvas: ports.canvas,
       onSize: (w, h) => {
         clearCompanionFault('nativeCarPlayColumn');
@@ -184,7 +205,10 @@ export function companionScreens(page, screens = {}) {
           carplayScreen.transport.setScreenSize(w, h);
         }
       },
-      onText: (env) => showCompanionFault('nativeCarPlayColumn', 'external', env),
+      onText: (env) => {
+        if (env && env.type === 'screen_quad') { quad = ScreenQuad.fromCorners(env.corners); return true; }
+        return showCompanionFault('nativeCarPlayColumn', 'external', env);
+      },
       onLog: (msg) => console.log('[native:carplay]', msg),
     });
     carplaySession.start();
@@ -251,7 +275,7 @@ export function companionScreens(page, screens = {}) {
     if (carplayScreen)  { try { carplayScreen.detach(); } catch (_) {} carplayScreen = null; }
   }
 
-  function ensureCarPlayInput(screenArea, canvas) {
+  function ensureCarPlayInput(screenArea, canvas, mapClientPoint) {
     if (carplayScreen) return;
     const transport = new Transport({
       send: (payload) => carplaySession && carplaySession.send(payload),
@@ -262,7 +286,13 @@ export function companionScreens(page, screens = {}) {
       transport,
       { getOrientation: () => 'landscape-right', log: (msg) => console.log('[native:carplay]', msg) }
     );
-    carplayScreen.bindDOM({ screenArea, canvas });
+    if (mapClientPoint) {
+      carplayScreen.element = screenArea;
+      carplayScreen.canvas = canvas;
+      carplayScreen.bindInteraction({ element: screenArea, overlayHost: screenArea, mapClientPoint });
+    } else {
+      carplayScreen.bindDOM({ screenArea, canvas });
+    }
   }
 
   // Watch pane: a paired Apple Watch is a device of its own, not a

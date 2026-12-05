@@ -257,9 +257,9 @@ FarmFocus.prototype._resolvedOutputSize = function () {
   const settings = this.captureSettings();
   const source = this._captureSourceSize();
   if (!settings || !source) return null;
-  const plan = settings.plan(source.width, source.height);
-  if (!plan || !plan.width || !plan.height) return null;
-  return { width: plan.width, height: plan.height };
+  const placement = settings.placement(source.width, source.height);
+  if (!placement || !placement.width || !placement.height) return null;
+  return { width: placement.width, height: placement.height };
 };
 
 FarmFocus.prototype._toggleRecord = async function (recBtn) {

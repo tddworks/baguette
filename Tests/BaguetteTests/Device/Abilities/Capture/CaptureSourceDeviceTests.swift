@@ -4,10 +4,10 @@ import Testing
 @testable import Baguette
 @testable import BaguetteDevice
 
-/// A display plan bound to any device — a simulator's planes, or a
+/// A display source bound to any device — a simulator's planes, or a
 /// physical phone that has only its own screen.
-@Suite("StreamDisplayPlan on a device")
-struct StreamDisplayPlanDeviceTests {
+@Suite("CaptureSource on a device")
+struct CaptureSourceDeviceTests {
     @Test func `should enable CarPlay once when binding a device's screen and input together`() throws {
         let carPlay = MockDisplay()
         given(carPlay).resolve().willReturn(DisplayBinding(
@@ -21,27 +21,46 @@ struct StreamDisplayPlanDeviceTests {
         var abilities = Abilities(device: "iPhone 17 Pro")
         abilities.register(.carPlay) { carPlayRole }
 
-        let bound = try StreamDisplayPlan(kind: .carPlay, attachCarPlay: true).bind(to: device(abilities))
+        let bound = try CaptureSource(kind: .carPlay, attachCarPlay: true).bind(to: device(abilities))
 
         _ = try #require(bound.input).require(.touch)
         verify(carPlayRole).attach().called(1)
+    }
+
+    @Test func `should attach a car with the model's screen when the source names one`() throws {
+        let carPlay = MockDisplay()
+        given(carPlay).resolve().willReturn(DisplayBinding(
+            kind: .carPlay, connectedScreenId: 0, portName: "car", size: Size(width: 1088, height: 1088)))
+        given(carPlay).screen().willReturn(MockScreen())
+        given(carPlay).input().willReturn(InputMocks())
+        let carPlayRole = MockCarPlay()
+        given(carPlayRole).display.willReturn(carPlay)
+        given(carPlayRole).attach(screen: .any).willReturn()
+        var abilities = Abilities(device: "iPhone 17 Pro")
+        abilities.register(.carPlay) { carPlayRole }
+        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+
+        _ = try CaptureSource(kind: .carPlay, attachCarPlay: true, carScreen: square).bind(to: device(abilities))
+
+        verify(carPlayRole).attach(screen: .value(square)).called(1)
+        verify(carPlayRole).attach().called(0)
     }
 
     @Test func `should stream a device that shows a screen but takes no touches, with no input`() throws {
         var abilities = Abilities(device: "Test iPhone")
         abilities.register(.screen) { MockScreen() }
 
-        let bound = try StreamDisplayPlan.phoneOnly.bind(to: device(abilities))
+        let bound = try CaptureSource(kind: .phone, attachCarPlay: false).bind(to: device(abilities))
 
         #expect(bound.input == nil)
     }
 
-    @Test func `should show a device's own screen when the plan is the phone plane`() throws {
+    @Test func `should show a device's own screen when the source is the phone plane`() throws {
         let screen = MockScreen()
         var abilities = Abilities(device: "Test iPhone")
         abilities.register(.screen) { screen }
 
-        let shown = try StreamDisplayPlan.phoneOnly.screen(on: device(abilities))
+        let shown = try CaptureSource(kind: .phone, attachCarPlay: false).screen(on: device(abilities))
 
         #expect(shown as AnyObject === screen)
     }
@@ -55,13 +74,13 @@ struct StreamDisplayPlanDeviceTests {
         var abilities = Abilities(device: "iPhone Duo")
         abilities.register(.displays) { displays }
 
-        let plan = StreamDisplayPlan(kind: .phone, attachCarPlay: false, panel: .secondary)
-        let shown = try plan.screen(on: device(abilities))
+        let source = CaptureSource(kind: .phone, attachCarPlay: false, panel: .secondary)
+        let shown = try source.screen(on: device(abilities))
 
         #expect(shown as AnyObject === screen)
     }
 
-    @Test func `should enable CarPlay before showing its screen when the plan says so`() throws {
+    @Test func `should enable CarPlay before showing its screen when the source says so`() throws {
         let screen = MockScreen()
         let carPlay = MockDisplay()
         given(carPlay).resolve().willReturn(DisplayBinding(
@@ -75,7 +94,7 @@ struct StreamDisplayPlanDeviceTests {
         var abilities = Abilities(device: "iPhone 17 Pro")
         abilities.register(.carPlay) { carPlayRole }
 
-        let shown = try StreamDisplayPlan(kind: .carPlay, attachCarPlay: true).screen(on: device(abilities))
+        let shown = try CaptureSource(kind: .carPlay, attachCarPlay: true).screen(on: device(abilities))
 
         #expect(shown as AnyObject === screen)
         verify(carPlayRole).attach().called(1)
@@ -87,7 +106,7 @@ struct StreamDisplayPlanDeviceTests {
         var abilities = Abilities(device: "iPhone 17 Pro")
         abilities.register(.carPlay) { carPlayRole }
 
-        _ = try StreamDisplayPlan(kind: .carPlay, attachCarPlay: true).screen(on: device(abilities))
+        _ = try CaptureSource(kind: .carPlay, attachCarPlay: true).screen(on: device(abilities))
 
         verify(carPlayRole).settle().called(1)
     }
@@ -98,7 +117,7 @@ struct StreamDisplayPlanDeviceTests {
         var abilities = Abilities(device: "iPhone 17 Pro")
         abilities.register(.carPlay) { carPlayRole }
 
-        _ = try StreamDisplayPlan(kind: .carPlay, attachCarPlay: true).input(on: device(abilities))
+        _ = try CaptureSource(kind: .carPlay, attachCarPlay: true).input(on: device(abilities))
 
         verify(carPlayRole).settle().called(1)
     }
@@ -110,7 +129,7 @@ struct StreamDisplayPlanDeviceTests {
         var abilities = Abilities(device: "iPhone 17 Pro")
         abilities.register(.carPlay) { carPlayRole }
 
-        _ = try StreamDisplayPlan(kind: .carPlay, attachCarPlay: true).bind(to: device(abilities))
+        _ = try CaptureSource(kind: .carPlay, attachCarPlay: true).bind(to: device(abilities))
 
         verify(carPlayRole).settle().called(0)
     }
@@ -133,16 +152,16 @@ struct StreamDisplayPlanDeviceTests {
         let phone = device(Abilities(device: "Test iPhone"))
 
         #expect(throws: DeviceError.unable(ability: "carPlay", device: "Test iPhone")) {
-            try StreamDisplayPlan(kind: .carPlay, attachCarPlay: false).screen(on: phone)
+            try CaptureSource(kind: .carPlay, attachCarPlay: false).screen(on: phone)
         }
     }
 
-    @Test func `should touch a device's own screen when the plan is the phone plane`() throws {
+    @Test func `should touch a device's own screen when the source is the phone plane`() throws {
         let touch = MockTouch()
         var abilities = Abilities(device: "iPhone 17 Pro")
         abilities.register(.touch) { touch }
 
-        let touched = try StreamDisplayPlan.phoneOnly.input(on: device(abilities))
+        let touched = try CaptureSource(kind: .phone, attachCarPlay: false).input(on: device(abilities))
 
         #expect(try touched.require(.touch) as AnyObject === touch)
     }
@@ -152,7 +171,7 @@ struct StreamDisplayPlanDeviceTests {
         abilities.register(.screen) { MockScreen() }
 
         #expect(throws: DeviceError.unable(ability: "touch", device: "Test iPhone")) {
-            try StreamDisplayPlan.phoneOnly.input(on: device(abilities))
+            try CaptureSource(kind: .phone, attachCarPlay: false).input(on: device(abilities))
         }
     }
 

@@ -11,7 +11,7 @@ struct ReceiverCarPlayTests {
         given(car).attach().willReturn(())
         given(car).hasPicture.willReturn(true)
         given(car).size.willReturn(Size(width: 1280, height: 720))
-        let carPlay = ReceiverCarPlay(make: { car })
+        let carPlay = ReceiverCarPlay(make: { _ in car })
         try carPlay.attach()
         #expect(carPlay.isAttached)
         let binding = try carPlay.display.resolve()
@@ -22,14 +22,14 @@ struct ReceiverCarPlayTests {
     @Test func `should show no car's screen when the native receiver has no picture`() {
         let car = MockReceivingCar()
         given(car).attach().willThrow(Refusal.noPhone)
-        let carPlay = ReceiverCarPlay(make: { car })
+        let carPlay = ReceiverCarPlay(make: { _ in car })
         #expect(!carPlay.isAttached)
         #expect(throws: Refusal.self) { try carPlay.attach() }
         #expect(throws: (any Error).self) { try carPlay.display.resolve() }
     }
 
     @Test func `should report the missing identity when the native car cannot be created`() {
-        let carPlay = ReceiverCarPlay(make: { throw Refusal.noIdentity })
+        let carPlay = ReceiverCarPlay(make: { _ in throw Refusal.noIdentity })
         #expect(throws: Refusal.self) { try carPlay.attach() }
         #expect(!carPlay.isAttached)
     }
@@ -42,7 +42,7 @@ struct ReceiverCarPlayTests {
             reports.lock.withLock { reports.contacts = contacts; reports.touching = touching; reports.wasDown = reports.wasDown || touching }
             return true
         }
-        let carPlay = ReceiverCarPlay(make: { car })
+        let carPlay = ReceiverCarPlay(make: { _ in car })
         try carPlay.attach()
         #expect(carPlay.display.input().tap(at: Point(x: 640, y: 180), size: Size(width: 1280, height: 720), duration: 0, edge: nil))
         #expect(reports.contacts == [Contact(x: 0.5, y: 0.25)])
@@ -51,7 +51,7 @@ struct ReceiverCarPlayTests {
     }
 
     @Test func `should refuse a touch when the car has no screen`() {
-        let carPlay = ReceiverCarPlay(make: { throw Refusal.noPhone })
+        let carPlay = ReceiverCarPlay(make: { _ in throw Refusal.noPhone })
         #expect(!carPlay.display.input().tap(at: Point(x: 1, y: 1), size: Size(width: 1280, height: 720), duration: 0, edge: nil))
     }
 
@@ -59,7 +59,7 @@ struct ReceiverCarPlayTests {
         let car = MockReceivingCar()
         given(car).attach().willReturn(())
         given(car).hasPicture.willReturn(true)
-        let carPlay = ReceiverCarPlay(make: { car })
+        let carPlay = ReceiverCarPlay(make: { _ in car })
         try carPlay.attach()
         #expect(!carPlay.display.input().touch2(phase: .down, first: Point(x: 1, y: 1), second: Point(x: 2, y: 2),
                                                size: Size(width: 1280, height: 720)))
@@ -73,26 +73,110 @@ struct ReceiverCarPlayTests {
             given(car).stop().willReturn(())
         }
         given(second).size.willReturn(Size(width: 800, height: 480))
-        let carPlay = ReceiverCarPlay(make: { attempts.next() == 1 ? first : second })
+        let carPlay = ReceiverCarPlay(make: { _ in attempts.next() == 1 ? first : second })
         try carPlay.attach()
         try carPlay.reattach()
         #expect(try carPlay.display.resolve().size == Size(width: 800, height: 480))
     }
 
     @Test func `should refuse capture when the car has not attached`() {
-        let carPlay = ReceiverCarPlay(make: { throw Refusal.noPhone })
+        let carPlay = ReceiverCarPlay(make: { _ in throw Refusal.noPhone })
         let screen = carPlay.display.screen()
         #expect(throws: (any Error).self) { try screen.start { _ in } }
         screen.stop()
     }
 
-    @Test func `should offer the receiving car's screen when CarPlay is attached`() throws {
+    @Test func `should show the receiving car's screen when CarPlay is attached`() throws {
         let car = MockReceivingCar(), screen = MockScreen()
         given(car).attach().willReturn(())
         given(car).screen().willReturn(screen)
-        let carPlay = ReceiverCarPlay(make: { car })
+        given(screen).start(onFrame: .any).willReturn(())
+        let carPlay = ReceiverCarPlay(make: { _ in car })
         try carPlay.attach()
-        #expect(carPlay.display.screen() === screen)
+        try carPlay.display.screen().start { _ in }
+        verify(screen).start(onFrame: .any).called(1)
+    }
+
+    @Test func `should keep showing CarPlay to a viewer when CarPlay is reattached`() throws {
+        let first = MockReceivingCar(), second = MockReceivingCar(), attempts = Attempts()
+        let firstScreen = MockScreen(), secondScreen = MockScreen(), started = Started()
+        for (car, screen) in [(first, firstScreen), (second, secondScreen)] {
+            given(car).attach().willReturn(())
+            given(car).hasPicture.willReturn(true)
+            given(car).stop().willReturn(())
+            given(car).screen().willReturn(screen)
+            given(screen).start(onFrame: .any).willProduce { _ in started.record(screen) }
+            given(screen).stop().willReturn(())
+        }
+        let carPlay = ReceiverCarPlay(make: { _ in attempts.next() == 1 ? first : second })
+        try carPlay.attach()
+        try carPlay.display.screen().start { _ in }
+
+        try carPlay.reattach()
+
+        #expect(started.screens.last === secondScreen)
+    }
+
+    @Test func `should make the car with the screen it was asked for`() throws {
+        let car = MockReceivingCar(), asked = Asked()
+        given(car).attach().willReturn(())
+        given(car).hasPicture.willReturn(true)
+        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+        let carPlay = ReceiverCarPlay(make: { screen in asked.record(screen); return car })
+        try carPlay.attach(screen: square)
+        try carPlay.attach(screen: square)
+        #expect(asked.screens == [square])
+    }
+
+    @Test func `should make the car with the standard screen when attached without one`() throws {
+        let car = MockReceivingCar(), asked = Asked()
+        given(car).attach().willReturn(())
+        given(car).hasPicture.willReturn(true)
+        let carPlay = ReceiverCarPlay(make: { screen in asked.record(screen); return car })
+        try carPlay.attach()
+        #expect(asked.screens == [.standard])
+    }
+
+    @Test func `should show a fresh car when asked for a different screen`() throws {
+        let first = MockReceivingCar(), second = MockReceivingCar(), asked = Asked()
+        for car in [first, second] {
+            given(car).attach().willReturn(())
+            given(car).hasPicture.willReturn(true)
+            given(car).stop().willReturn(())
+        }
+        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+        let carPlay = ReceiverCarPlay(make: { screen in asked.record(screen); return asked.screens.count == 1 ? first : second })
+        try carPlay.attach()
+        try carPlay.attach(screen: square)
+        #expect(asked.screens == [.standard, square])
+        verify(first).stop().called(1)
+    }
+
+    @Test func `should keep showing CarPlay to a viewer when the car is replaced for another screen`() throws {
+        let first = MockReceivingCar(), second = MockReceivingCar(), asked = Asked()
+        let firstScreen = MockScreen(), secondScreen = MockScreen(), started = Started()
+        for (car, screen) in [(first, firstScreen), (second, secondScreen)] {
+            given(car).attach().willReturn(())
+            given(car).hasPicture.willReturn(true)
+            given(car).stop().willReturn(())
+            given(car).screen().willReturn(screen)
+            given(screen).start(onFrame: .any).willProduce { _ in started.record(screen) }
+            given(screen).stop().willReturn(())
+        }
+        let carPlay = ReceiverCarPlay(make: { screen in asked.record(screen); return asked.screens.count == 1 ? first : second })
+        try carPlay.attach()
+        try carPlay.display.screen().start { _ in }
+
+        try carPlay.attach(screen: CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44))
+
+        #expect(started.screens.last === secondScreen)
+        verify(firstScreen).stop().called(1)
+    }
+
+    @Test func `should take any screen a phone can be told about`() {
+        let carPlay = ReceiverCarPlay(make: { _ in MockReceivingCar() })
+        #expect(carPlay.takes(CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)))
+        #expect(!carPlay.takes(CarScreen(width: 1088, height: 1088, physicalWidthMm: 0)))
     }
 
     @Test func `should explain how to connect when the native car has no picture`() {
@@ -104,6 +188,20 @@ struct ReceiverCarPlayTests {
         private let lock = NSLock()
         private var count = 0
         func next() -> Int { lock.withLock { count += 1; return count } }
+    }
+
+    private final class Asked: @unchecked Sendable {
+        private let lock = NSLock()
+        private var asked: [CarScreen] = []
+        var screens: [CarScreen] { lock.withLock { asked } }
+        func record(_ screen: CarScreen) { lock.withLock { asked.append(screen) } }
+    }
+
+    private final class Started: @unchecked Sendable {
+        private let lock = NSLock()
+        private var started: [MockScreen] = []
+        var screens: [MockScreen] { lock.withLock { started } }
+        func record(_ screen: MockScreen) { lock.withLock { started.append(screen) } }
     }
 
     private enum Refusal: Error { case noPhone, noIdentity }

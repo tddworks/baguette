@@ -80,7 +80,7 @@ have worked. Asking the questions of the types it touches finds the shape:
 ```text
  NOW                                         PROPOSED
  Server.deviceStream                         Server.deviceStream
-  └─ input = device.input() (bound once)      └─ input = StreamDisplayPlan.bind(to: device)
+  └─ input = device.input() (bound once)      └─ input = CaptureSource.bind(to: device)
                                              a foldable's lit panel:
                                               └─ LitPanelInput(displays:, hinge:)
                                                   ├─ each gesture → hinge.litPanel

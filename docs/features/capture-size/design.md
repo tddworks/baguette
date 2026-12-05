@@ -8,10 +8,10 @@ description: Why capture size is one vocabulary, how the Swift and JS geometry s
 
 - Every capture surface (CLI flags, `?size=&fit=&background=` query, the 3D
   body, the page's picker) parses into one `CaptureSize` + `CaptureFit` +
-  background, and one `plan` decides the canvas and the draw rect.
+  background, and one `placement` decides the canvas and the draw rect.
 - The painters decide nothing: `CaptureCanvas` (CoreGraphics) and the page's
   `CaptureComposer` (canvas) allocate the target, fill the background and
-  draw the source where the plan says. The decisions live in `plan`, which is
+  draw the source where the placement says. The decisions live in `placement`, which is
   why the decisions are the part that's unit-tested.
 
 ## Why
@@ -44,18 +44,18 @@ Both implementations return the same placement value: the canvas
 size, plus where the source lands inside it.
 
 ```
-Swift   plan(source:fit:) → CapturePlacement
+Swift   placement(source:fit:) → CapturePlacement
                             { width, height, drawX, drawY,
                               drawWidth, drawHeight }
 
-JS      plan(sourceW, sourceH, fit)
+JS      placement(sourceW, sourceH, fit)
                           → { width, height, drawX, drawY,
                               drawW, drawH,
                               sourceWidth, sourceHeight }
 ```
 
 Same numbers, two spellings — the abbreviated `drawW` / `drawH` are
-what canvas code reads, and the JS plan additionally carries the
+what canvas code reads, and the JS placement additionally carries the
 source box it was computed from so a painter can recover the scale
 without being handed the source size a second time (that is exactly
 what `CaptureComposer.compose` does). Don't "unify" the field names
@@ -95,7 +95,7 @@ its own private swap.
 
 `CaptureSettings` bundles the four things a user picks — size, fit,
 background, and whether to composite the device bezel — into one immutable
-value with `plan()`, `toQuery()` (the `?size=&fit=&background=` the routes
+value with `placement()`, `toQuery()` (the `?size=&fit=&background=` the routes
 accept, and **nothing at all** for `native`), `slug()` for download
 filenames, and `restore` / `persist` against `localStorage`.
 
@@ -118,8 +118,8 @@ chrome around a sharp screen beats a sharp frame around a thumbnail:
 
 ```js
 const c = CaptureComposer.composite(frameImg, screen, canvas);
-const plan = size.plan(c.width, c.height, fit);
-CaptureComposer.compose(ctx, plan, background, (x) => {
+const placement = size.placement(c.width, c.height, fit);
+CaptureComposer.compose(ctx, placement, background, (x) => {
   if (c.scale !== 1) x.scale(c.scale, c.scale);
   CaptureComposer.paintComposite(x, { frameImg, screen, sourceCanvas });
 });

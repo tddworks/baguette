@@ -23,11 +23,11 @@ test('should start native, contained, white and framed', () => {
   assert.equal(s.withFrame, true);
 });
 
-// ── the derived plan ─────────────────────────────────────────
+// ── the derived placement ─────────────────────────────────────────
 
-test('should plan a capture through its size', () => {
+test('should placement a capture through its size', () => {
   const s = new (CaptureSettings)({ size: 'square', fit: 'cover' });
-  assert.deepEqual(s.plan(1000, 2000), {
+  assert.deepEqual(s.placement(1000, 2000), {
     width: 2000, height: 2000,
     drawX: 0, drawY: -1000, drawW: 2000, drawH: 4000,
     sourceWidth: 1000, sourceHeight: 2000,

@@ -70,25 +70,24 @@ public struct InjectedDylib: Equatable, Sendable {
         name: "AXPFrontmost", environmentOverride: "BAGUETTE_AXPFRONTMOST_TOOL", kind: .executable)
 }
 
-/// Pure factory: turns a (dylib-bytes, support-dir, dylib) triple into the
-/// install layout. Per-hash subdirs dodge the iOS Simulator's dyld
-/// page-hash cache rejecting replaced dylibs at the same path with
-/// `code:codesigning(3) invalid-page(2)` — every release ships a
-/// different sha12, gets a different install path.
+/// Where one build of an injected dylib lives: a folder named for a hash of
+/// its bytes, so every release lands at a different path. Per-hash folders
+/// dodge the iOS Simulator's dyld page-hash cache rejecting a replaced dylib
+/// at the same path with `code:codesigning(3) invalid-page(2)`.
 ///
-/// Dylibs from the same build share a directory and differ only by file
+/// Dylibs from the same build share a folder and differ only by file
 /// name, so both can be armed at once.
-struct InjectedDylibInstallPlan: Equatable {
-    let sha12: String
-    let buildDir: String
-    let destPath: String
+struct InjectedDylibLocation: Equatable {
+    /// The first 12 hex digits of the bytes' SHA-256 — the build's folder name.
+    let hash: String
+    let directory: String
+    let path: String
 
-    static func compute(bytes: Data, supportDir: String,
-                        dylib: InjectedDylib) -> InjectedDylibInstallPlan {
-        let sha = String(sha256Hex(bytes).prefix(12))
-        let buildDir = (supportDir as NSString).appendingPathComponent("builds/\(sha)")
-        let destPath = (buildDir as NSString).appendingPathComponent(dylib.fileName)
-        return InjectedDylibInstallPlan(sha12: sha, buildDir: buildDir, destPath: destPath)
+    static func of(bytes: Data, supportDir: String, dylib: InjectedDylib) -> InjectedDylibLocation {
+        let hash = String(sha256Hex(bytes).prefix(12))
+        let directory = (supportDir as NSString).appendingPathComponent("builds/\(hash)")
+        let path = (directory as NSString).appendingPathComponent(dylib.fileName)
+        return InjectedDylibLocation(hash: hash, directory: directory, path: path)
     }
 
     private static func sha256Hex(_ data: Data) -> String {

@@ -121,9 +121,12 @@ struct Render3DCommand: AsyncParsableCommand {
                 try write(render.png)
                 return
             }
-            // The screen as it is, booted or not: the capture says why it failed.
+            // The screen the model shows, as it is, booted or not: the
+            // device's own, or the car's for a model that shows CarPlay.
+            // The capture says why it failed.
+            let captureSource = CaptureSource.of(installed.definition)
             screenImage = try await ScreenSnapshot.capture(
-                screen: try orExit { try simulator.abilities.require(.screen) },
+                screen: try orExit { try captureSource.screen(on: simulator) },
                 quality: 0.95
             )
         } else {
@@ -138,20 +141,18 @@ struct Render3DCommand: AsyncParsableCommand {
         }
         let captureSize = try size.map(DeviceRenderArguments.captureSize) ?? .native
         let outputSize = captureSize.resolve(source: sourceSize)
-        let plan = try DeviceRenderPlan.build(
+        let scene = try DeviceSceneDescription.describing(
             model: installed,
             variants: DeviceRenderArguments.variants(variants),
-            rotation: DeviceRenderArguments.rotation(rotation),
-            outputSize: outputSize,
             fit: DeviceScreenFit(rawValue: fit) ?? .cover,
-            background: background == "transparent"
-                ? .transparent
-                : .color(background),
             screenGlass: screenGlass,
             hingeDegrees: hingeDegrees,
             screenOrientation: screenOrientation
         )
-        try write(try renderer.render(plan: plan, screenImage: screenImage))
+        let settings = try RenderSettings(
+            outputSize: outputSize, background: background == "transparent" ? .transparent : .color(background))
+        let camera = try Device3DCamera.at(DeviceRenderArguments.rotation(rotation))
+        try write(try renderer.render(scene: scene, camera: camera, settings: settings, screenImage: screenImage))
     }
 
     private func write(_ png: Data) throws {

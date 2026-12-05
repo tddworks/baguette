@@ -1,15 +1,20 @@
+import BaguetteDevice
 import Foundation
 
 struct CarDescription {
     enum Invalid: Error { case dimensions }
     static let displayID = "9D100001-BA6E-4000-8000-000000000001"
     static let touchID = "1001"
-    let width: Int
-    let height: Int
+    let screen: CarScreen
     let deviceID: String
+    var width: Int { screen.width }
+    var height: Int { screen.height }
+    init(screen: CarScreen, deviceID: String) throws {
+        guard screen.isDescribable else { throw Invalid.dimensions }
+        self.screen = screen; self.deviceID = deviceID
+    }
     init(width: Int, height: Int, deviceID: String) throws {
-        guard (1...65_535).contains(width), (1...65_535).contains(height) else { throw Invalid.dimensions }
-        self.width = width; self.height = height; self.deviceID = deviceID
+        try self.init(screen: CarScreen(width: width, height: height, physicalWidthMm: 200), deviceID: deviceID)
     }
     var info: [String: Any] {
         let resources: [[String: Any]] = [1, 2].map {
@@ -24,12 +29,32 @@ struct CarDescription {
             "modes": ["resources": resources, "appStates": [
                 ["appStateID": 2, "state": false], ["appStateID": 1, "speechMode": -1.0], ["appStateID": 3, "state": false],
             ]],
-            "displays": [["uuid": Self.displayID, "type": 110, "widthPixels": width, "heightPixels": height,
-                "widthPhysical": 200, "heightPhysical": max(1, 200 * height / width),
-                "maxFPS": 30, "features": 10, "primaryInputDevice": 3]],
+            "displays": [display],
             "hidDevices": [["uuid": Self.touchID, "name": "Baguette Touchscreen", "hidProductID": 1,
                 "hidVendorID": 2, "hidCountryCode": 0, "displayUUID": Self.displayID, "hidDescriptor": touchDescriptor]],
         ]
+    }
+    /// The car's one screen. A safe inset becomes a full-screen view area
+    /// whose safe area is inset on every side; CarPlay keeps its controls
+    /// inside it and draws its wallpaper to the edges.
+    private var display: [String: Any] {
+        let physical = screen.physicalWidthMm
+        var display: [String: Any] = [
+            "uuid": Self.displayID, "type": 110, "widthPixels": width, "heightPixels": height,
+            "widthPhysical": physical, "heightPhysical": max(1, physical * height / width),
+            "maxFPS": 30, "features": 10, "primaryInputDevice": 3,
+        ]
+        let inset = screen.safeInset
+        guard inset > 0 else { return display }
+        display["viewAreas"] = [[
+            "widthPixels": width, "heightPixels": height, "originXPixels": 0, "originYPixels": 0,
+            "safeArea": [
+                "widthPixels": width - 2 * inset, "heightPixels": height - 2 * inset,
+                "originXPixels": inset, "originYPixels": inset, "drawUIOutsideSafeArea": true,
+            ] as [String: Any],
+        ] as [String: Any]]
+        display["initialViewArea"] = 0
+        return display
     }
     var touchDescriptor: Data {
         var bytes: [UInt8] = [0x05, 0x0d, 0x09, 0x04, 0xa1, 0x01]

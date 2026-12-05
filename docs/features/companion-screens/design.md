@@ -13,7 +13,7 @@ and how its touches land is [carplay](../carplay/design.md).
   (CarPlay probe = the stream's own `Display.resolve()`; watch = one phone's
   side of `simctl list pairs -j`). `POST …/carplay-display` →
   `CarPlay.reattach()` — see [carplay](../carplay/design.md).
-- `?display=carplay` / `--display carplay` → `StreamDisplayPlan` → bind the
+- `?display=carplay` / `--display carplay` → `CaptureSource` → bind the
   best external framebuffer port.
 - Gestures on the CarPlay plane → [carplay](../carplay/design.md#hid-targets--the-rule).
 - The page's `companions/internal/screens-rail.js` owns the rail and state card, not the streams —

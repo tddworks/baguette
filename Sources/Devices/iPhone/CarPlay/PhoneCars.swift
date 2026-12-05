@@ -27,6 +27,8 @@ final class PhoneCars: CarPlay, @unchecked Sendable {
     var isAttached: Bool { lock.withLock { current?.isAttached ?? false } }
     var display: any Display { car.display }
     func attach() throws { try lock.withLock { try car.attach() } }
+    func attach(screen: CarScreen) throws { try lock.withLock { try car.attach(screen: screen) } }
+    func takes(_ screen: CarScreen) -> Bool { car.takes(screen) }
     func reattach() throws { try lock.withLock { try car.reattach() } }
     func disconnect() throws { try lock.withLock { try current?.disconnect(); current = nil } }
     func choose(_ receiver: CarPlayReceiver, identityDirectory: String?) throws {

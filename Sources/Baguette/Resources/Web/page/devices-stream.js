@@ -406,7 +406,7 @@ export function devicesStream({ reloadList }) {
   }
 
   // The pixels the current selection resolves to, shown under the two
-  // capture buttons. Reads the same `plan()` the capture surfaces do, so
+  // capture buttons. Reads the same `placement()` the capture surfaces do, so
   // it can't drift from what they produce once both are on the shared
   // vocabulary (capture-gallery.js / recorder.js land alongside this).
   function renderCaptureSizeHint() {
@@ -415,11 +415,11 @@ export function devicesStream({ reloadList }) {
     const settings = captureSettings();
     const source = captureSourceSize();
     if (!settings || !source) { el.textContent = ''; return; }
-    const plan = settings.plan(source.width, source.height);
-    if (!plan.width || !plan.height) { el.textContent = ''; return; }
+    const placement = settings.placement(source.width, source.height);
+    if (!placement.width || !placement.height) { el.textContent = ''; return; }
     el.textContent = settings.size.isNative
-      ? `${plan.width} × ${plan.height} · native`
-      : `${plan.width} × ${plan.height} · ${settings.size.label} · ${settings.fit}`;
+      ? `${placement.width} × ${placement.height} · native`
+      : `${placement.width} × ${placement.height} · ${settings.size.label} · ${settings.fit}`;
   }
 
   function renderGallery() {

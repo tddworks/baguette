@@ -9,7 +9,7 @@ import Foundation
 ///
 /// Three flavours behind one interface:
 ///
-/// - `native` — whatever the source already is; every plan is a no-op.
+/// - `native` — whatever the source already is; every placement is the identity.
 /// - `fixed` — an exact pixel size (the App Store submission sizes).
 /// - `ratio` — an aspect ratio resolved against the source. A ratio
 ///   **never downscales**: it grows the binding axis so the source still
@@ -132,7 +132,7 @@ public struct CaptureSize: Equatable, Sendable {
     }
 
     /// Canvas size plus where the source lands inside it.
-    public func plan(source: RenderDimensions, fit: CaptureFit) -> CapturePlacement {
+    public func placement(source: RenderDimensions, fit: CaptureFit) -> CapturePlacement {
         let canvas = resolve(source: source)
         guard canvas.width > 0, canvas.height > 0,
               source.width > 0, source.height > 0 else {
