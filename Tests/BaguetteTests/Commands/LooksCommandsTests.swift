@@ -215,7 +215,8 @@ struct LooksCommandsTests {
             kind: .carPlay, connectedScreenId: 0, portName: "car", size: Size(width: 4, height: 4)))
         given(display).screen().willReturn(screen)
         let carPlay = MockCarPlay()
-        given(carPlay).attach(screen: .any).willReturn(())
+        given(carPlay).screen.willReturn(CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44))
+        given(carPlay).attach().willReturn(())
         given(carPlay).settle().willReturn(())
         given(carPlay).display.willReturn(display)
         let homeView = InstalledDeviceModel(
@@ -233,7 +234,6 @@ struct LooksCommandsTests {
                                    on: routeDevices { $0.register(.carPlay) { carPlay } })
 
         #expect(ran.written == Data("RENDERED".utf8))
-        verify(carPlay).attach(screen: .value(homeView.definition.carScreen!)).called(1)
     }
 
     @Test func `should refuse a live render when no model matches the device`() async throws {

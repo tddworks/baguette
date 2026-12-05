@@ -68,6 +68,7 @@ public extension Device {
         guard let id, let model = try model3D(choosing: id, in: models) else { return try require(.screen) }
         // A still waits for the car's dashboard to be drawn; a live screen
         // texture (`screenTexture`) shows it arriving.
+        try requireCarScreen(of: model.definition)
         return try CaptureSource.of(model.definition).screen(on: self)
     }
 

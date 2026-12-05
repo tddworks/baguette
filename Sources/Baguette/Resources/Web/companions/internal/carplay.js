@@ -9,8 +9,6 @@
 // Wire:
 //   POST /devices/<udid>/carplay-display  → attach a car, answer the rail's probe
 
-import { CarPlayHousing } from '../../baguette/carplay/carplay-housing.js';
-
 /**
  * The CarPlay slot, for the device's car: `tvout` (a simulator's TVOut
  * screen) or `carplay-simulator` (Apple's CarPlay Simulator, a phone on a
@@ -181,51 +179,56 @@ export function carPlayReceiverControls({ udid, onBeforeSwitch = () => {}, onAtt
 }
 
 /**
- * What the CarPlay pane shows the car's screen in: its flat head unit, or a
- * housing the car takes (HomeView), as segments on the pane's own label —
- * the toolbar's segmented look ("CarPlay [Head unit | HomeView]"). The server
- * says which housings the car takes; a pick it no longer takes (another
- * receiver) goes back to the head unit. Hidden when there is nothing to choose.
+ * The car's screen, on the CarPlay pane's own label in the toolbar's
+ * segmented look: "CarPlay [Standard | HomeView]". The server says which
+ * screen the car has and which models' screens it takes; a click tells the car
+ * (`POST …/carplay-receiver {"screen"}`) and the pane reopens on what it has.
+ * `current` is the model whose screen the car has, or null for the standard
+ * one. Hidden when the car takes no other screen.
  */
-export function carPlayHousingChoice({ udid, onHousing }) {
+export function carPlayScreenChoice({ udid, onScreen }) {
+  const path = '/devices/' + encodeURIComponent(udid) + '/carplay-receiver';
   const choice = document.createElement('div');
-  choice.className = 'fmt-picker carplay-housing';
+  choice.className = 'fmt-picker carplay-screen';
   choice.setAttribute('role', 'group');
-  choice.setAttribute('aria-label', 'CarPlay shown in');
+  choice.setAttribute('aria-label', 'CarPlay screen');
   choice.hidden = true;
-  let current = '';
+  choice.current = null;
   const reflect = () => {
     for (const button of choice.children) {
-      const on = button.dataset.housing === current;
+      const on = (button.dataset.screen || null) === choice.current;
       button.classList.toggle('active', on);
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
   };
   choice.ready = (async () => {
     try {
-      const response = await fetch('/devices/' + encodeURIComponent(udid) + '/carplay-receiver', { cache: 'no-store' });
+      const response = await fetch(path, { cache: 'no-store' });
       const state = await response.json();
-      const housings = (response.ok && state.housings) || [];
-      for (const housing of [{ id: '', displayName: 'Head unit' }, ...housings]) {
+      const screens = (response.ok && state.screens) || [];
+      choice.current = (response.ok && state.screen) || null;
+      for (const screen of [{ id: '', displayName: 'Standard' }, ...screens]) {
         const button = document.createElement('button');
         button.type = 'button';
         button.classList.add('fmt-btn');
-        button.dataset.housing = housing.id;
-        button.textContent = housing.displayName;
-        button.addEventListener('click', () => {
-          if (housing.id === current) return;
-          current = housing.id;
+        button.dataset.screen = screen.id;
+        button.textContent = screen.displayName;
+        button.addEventListener('click', async () => {
+          const wanted = screen.id || null;
+          if (wanted === choice.current) return;
+          const answer = await fetch(path, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ screen: wanted }),
+          });
+          if (!answer.ok) return;
+          choice.current = ((await answer.json()).screen) || null;
           reflect();
-          CarPlayHousing.remember(udid, current || null);
-          onHousing(current || null);
+          onScreen(choice.current);
         });
         choice.appendChild(button);
       }
-      const picked = CarPlayHousing.pick(housings, CarPlayHousing.stored(udid));
-      if (!picked) CarPlayHousing.remember(udid, null);
-      current = picked || '';
       reflect();
-      choice.hidden = housings.length === 0;
+      choice.hidden = screens.length === 0;
     } catch (_) { choice.hidden = true; }
   })();
   return choice;

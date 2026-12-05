@@ -12,6 +12,14 @@ public enum ScreenTextureSource {
 }
 
 public extension Device {
+    /// For a model that shows CarPlay, the car must already have the model's
+    /// screen: a stream shows the car as it is and never changes its screen
+    /// (`CarPlay.choose(screen:)` does). Nothing for any other model.
+    func requireCarScreen(of model: DeviceModelDefinition) throws {
+        guard let wanted = model.carScreen else { return }
+        guard try require(.carPlay).screen == wanted else { throw CarScreenError.notChosen(wanted) }
+    }
+
     /// What feeds `model`'s screen texture on this device: both panels of a
     /// foldable model, the car — attached with the model's car screen — for a
     /// model that shows CarPlay, else the device's own screen.
@@ -23,6 +31,7 @@ public extension Device {
                 unfolded: displays.panel(.secondary).screen(), cover: displays.panel(.primary).screen(),
                 hinge: hinge, input: .input(of: name, all: LitPanelInput(displays: displays, hinge: hinge)))
         }
+        try requireCarScreen(of: model)
         let bound = try CaptureSource.of(model).bind(to: self)
         return .screen(bound.screen, input: bound.input)
     }

@@ -47,18 +47,28 @@ struct ScreenTextureTests {
             kind: .carPlay, connectedScreenId: 0, portName: "car", size: Size(width: 1088, height: 1088)))
         given(display).screen().willReturn(carScreen)
         given(display).input().willReturn(InputMocks())
+        let model = Self.model(carScreen: DeviceModelCarScreen(physicalWidthMm: 125, safeInset: 44))
         let carPlay = MockCarPlay()
-        given(carPlay).attach(screen: .any).willReturn(())
+        given(carPlay).screen.willReturn(model.carScreen!)
+        given(carPlay).attach().willReturn(())
         given(carPlay).display.willReturn(display)
         let device = Self.device { $0.register(.carPlay) { carPlay } }
-        let model = Self.model(carScreen: DeviceModelCarScreen(physicalWidthMm: 125, safeInset: 44))
 
         guard case .screen(let screen, let input) = try device.screenTexture(for: model) else {
             Issue.record("expected one screen"); return
         }
         #expect(screen as AnyObject === carScreen)
         #expect(input != nil)
-        verify(carPlay).attach(screen: .value(model.carScreen!)).called(1)
+    }
+
+    @Test func `should refuse CarPlay in a model when the car's screen is not the model's`() {
+        let model = Self.model(carScreen: DeviceModelCarScreen(physicalWidthMm: 125, safeInset: 44))
+        let carPlay = MockCarPlay()
+        given(carPlay).screen.willReturn(.standard)
+        let device = Self.device { $0.register(.carPlay) { carPlay } }
+
+        #expect(throws: CarScreenError.notChosen(model.carScreen!)) { try device.screenTexture(for: model) }
+        verify(carPlay).attach().called(0)
     }
 
     @Test func `should feed a foldable model's screen textures from both panels`() throws {

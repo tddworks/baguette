@@ -117,27 +117,36 @@ struct ReceiverCarPlayTests {
         #expect(started.screens.last === secondScreen)
     }
 
-    @Test func `should make the car with the screen it was asked for`() throws {
+    @Test func `should make the car with the screen chosen for it`() throws {
         let car = MockReceivingCar(), asked = Asked()
         given(car).attach().willReturn(())
         given(car).hasPicture.willReturn(true)
         let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
         let carPlay = ReceiverCarPlay(make: { screen in asked.record(screen); return car })
-        try carPlay.attach(screen: square)
-        try carPlay.attach(screen: square)
+        try carPlay.choose(screen: square)
+        try carPlay.attach()
         #expect(asked.screens == [square])
+        #expect(carPlay.screen == square)
     }
 
-    @Test func `should make the car with the standard screen when attached without one`() throws {
+    @Test func `should make the car with the standard screen when none is chosen`() throws {
         let car = MockReceivingCar(), asked = Asked()
         given(car).attach().willReturn(())
         given(car).hasPicture.willReturn(true)
         let carPlay = ReceiverCarPlay(make: { screen in asked.record(screen); return car })
         try carPlay.attach()
         #expect(asked.screens == [.standard])
+        #expect(carPlay.screen == .standard)
     }
 
-    @Test func `should show a fresh car when asked for a different screen`() throws {
+    @Test func `should attach no car when a screen is chosen while none is attached`() throws {
+        let asked = Asked()
+        let carPlay = ReceiverCarPlay(make: { screen in asked.record(screen); return MockReceivingCar() })
+        try carPlay.choose(screen: CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44))
+        #expect(asked.screens.isEmpty)
+    }
+
+    @Test func `should show a fresh car when another screen is chosen while attached`() throws {
         let first = MockReceivingCar(), second = MockReceivingCar(), asked = Asked()
         for car in [first, second] {
             given(car).attach().willReturn(())
@@ -147,12 +156,23 @@ struct ReceiverCarPlayTests {
         let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
         let carPlay = ReceiverCarPlay(make: { screen in asked.record(screen); return asked.screens.count == 1 ? first : second })
         try carPlay.attach()
-        try carPlay.attach(screen: square)
+        try carPlay.choose(screen: square)
         #expect(asked.screens == [.standard, square])
         verify(first).stop().called(1)
+        #expect(carPlay.isAttached)
     }
 
-    @Test func `should keep showing CarPlay to a viewer when the car is replaced for another screen`() throws {
+    @Test func `should keep the car when the screen it has is chosen again`() throws {
+        let car = MockReceivingCar(), asked = Asked()
+        given(car).attach().willReturn(())
+        given(car).hasPicture.willReturn(true)
+        let carPlay = ReceiverCarPlay(make: { screen in asked.record(screen); return car })
+        try carPlay.attach()
+        try carPlay.choose(screen: .standard)
+        #expect(asked.screens == [.standard])
+    }
+
+    @Test func `should keep showing CarPlay to a viewer when another screen is chosen for the car`() throws {
         let first = MockReceivingCar(), second = MockReceivingCar(), asked = Asked()
         let firstScreen = MockScreen(), secondScreen = MockScreen(), started = Started()
         for (car, screen) in [(first, firstScreen), (second, secondScreen)] {
@@ -167,7 +187,7 @@ struct ReceiverCarPlayTests {
         try carPlay.attach()
         try carPlay.display.screen().start { _ in }
 
-        try carPlay.attach(screen: CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44))
+        try carPlay.choose(screen: CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44))
 
         #expect(started.screens.last === secondScreen)
         verify(firstScreen).stop().called(1)

@@ -65,7 +65,7 @@ struct CaptureCommandsTests {
         given(display).resolve().willThrow(FramebufferSelectionError.noMatchingFramebuffer(.carPlay))
         let carPlayRole = MockCarPlay()
         given(carPlayRole).display.willReturn(display)
-        given(carPlayRole).attach(screen: .any).willReturn()
+        given(carPlayRole).attach().willReturn()
         given(carPlayRole).settle().willReturn()
 
         let ran = try await run(

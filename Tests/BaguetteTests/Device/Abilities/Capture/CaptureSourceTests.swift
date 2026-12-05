@@ -31,10 +31,10 @@ struct CaptureSourceTests {
 
     @Test func `should stream CarPlay and enable its panel when the display query is carplay`() {
         #expect(CaptureSource.from(query: "carplay") == CaptureSource(
-            kind: .carPlay, attachCarPlay: true, carScreen: .standard
+            kind: .carPlay, attachCarPlay: true
         ))
         #expect(CaptureSource.from(query: "CarPlay") == CaptureSource(
-            kind: .carPlay, attachCarPlay: true, carScreen: .standard
+            kind: .carPlay, attachCarPlay: true
         ))
     }
 
@@ -44,26 +44,19 @@ struct CaptureSourceTests {
         ))
     }
 
-    @Test func `should ask the car for its standard screen when CarPlay is streamed flat`() throws {
-        #expect(CaptureSource.from(query: "carplay").carScreen == .standard)
-        #expect(try CaptureSource.from(cliFlag: "carplay").carScreen == .standard)
-    }
-
     @Test func `should show the phone on a model of a device`() throws {
         let model = try DeviceModelDefinition.parsing(json: DeviceModelDefinitionTests.macBook)
         #expect(CaptureSource.of(model) == CaptureSource(kind: .phone, attachCarPlay: false))
     }
 
-    @Test func `should show CarPlay on the model's car screen when the model shows CarPlay`() throws {
+    @Test func `should show CarPlay as the car has it when the model shows CarPlay`() throws {
         let json = DeviceModelDefinitionTests.macBookJSON.replacingOccurrences(
             of: #""usesScreenOverlay": false"#,
             with: #""usesScreenOverlay": false, "carScreen": {"physicalWidthMm": 125, "safeInset": 44}"#
         )
         let model = try DeviceModelDefinition.parsing(json: Data(json.utf8))
         let source = CaptureSource.of(model)
-        #expect(source.kind == .carPlay)
-        #expect(source.attachCarPlay)
-        #expect(source.carScreen == model.carScreen)
+        #expect(source == CaptureSource(kind: .carPlay, attachCarPlay: true))
     }
 }
 
@@ -198,10 +191,10 @@ struct CaptureSourceFromCLITests {
 
     @Test func `should stream CarPlay and enable its panel when --display is carplay`() throws {
         #expect(try CaptureSource.from(cliFlag: "carplay") == CaptureSource(
-            kind: .carPlay, attachCarPlay: true, carScreen: .standard
+            kind: .carPlay, attachCarPlay: true
         ))
         #expect(try CaptureSource.from(cliFlag: "CARPLAY") == CaptureSource(
-            kind: .carPlay, attachCarPlay: true, carScreen: .standard
+            kind: .carPlay, attachCarPlay: true
         ))
     }
 

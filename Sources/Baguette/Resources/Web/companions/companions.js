@@ -10,8 +10,8 @@ import { Transport } from '../baguette/transport.js';
 import { Screen } from '../baguette/parts/screen.js';
 import { CarPlayFrameRegistry } from '../baguette/carplay/frame-registry.js';
 import { CarPlayFrame } from '../baguette/carplay/carplay-frame.js';
-import { CarPlayHousing } from '../baguette/carplay/carplay-housing.js';
-import { carPlayHousingChoice } from './internal/carplay.js';
+import { CarPlayScreen } from '../baguette/carplay/carplay-screen.js';
+import { carPlayScreenChoice } from './internal/carplay.js';
 import { ScreenQuad } from '../baguette/gestures/screen-quad.js';
 import { BaguetteTarget } from '../device/target.js';
 
@@ -52,7 +52,7 @@ export function companionScreens(page, screens = {}) {
     if (entry.id === 'external') {
       showCompanionColumn('nativeCarPlayColumn', true);
       openCompanions.add('external');
-      mountHousingChoice();
+      mountScreenChoice();
       // CarPlay follows the phone's format. It was pinned to MJPEG
       // because a mostly-static CarPlay plane was thought to starve
       // H.264 of the IDR cadence the guest never produces — but
@@ -143,31 +143,31 @@ export function companionScreens(page, screens = {}) {
     }
   }
 
-  // A housing turned by its body: a press outside the screen quad drags the
+  // The model turned by its body: a press outside the screen quad drags the
   // model round (the server re-renders and pushes a fresh quad), a
   // double-click there faces it front again. A press on the screen falls
   // through to the pane's touch gestures.
-  let housingRotation = { x: 0, y: 0, z: 0 };
-  let housingTurn = null;
-  function detachHousingTurn() {
-    if (housingTurn) { housingTurn(); housingTurn = null; }
+  let modelRotation = { x: 0, y: 0, z: 0 };
+  let modelTurn = null;
+  function detachModelTurn() {
+    if (modelTurn) { modelTurn(); modelTurn = null; }
   }
-  function attachHousingTurn(area, currentQuad, canvas) {
+  function attachModelTurn(area, currentQuad, canvas) {
     const onScreen = (event) => {
       const quad = currentQuad();
       if (!quad) return false;
       const rect = ScreenQuad.contentRect(canvas);
       return quad.locate((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height).inside;
     };
-    const send = () => carplaySession && carplaySession.send(CarPlayHousing.camera(housingRotation));
+    const send = () => carplaySession && carplaySession.send(CarPlayScreen.camera(modelRotation));
     const down = (event) => {
       if (event.button !== 0 || onScreen(event)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      const start = { x: event.clientX, y: event.clientY, rotation: housingRotation };
+      const start = { x: event.clientX, y: event.clientY, rotation: modelRotation };
       let frame = 0;
       const move = (e) => {
-        housingRotation = CarPlayHousing.turned(start.rotation, { dx: e.clientX - start.x, dy: e.clientY - start.y });
+        modelRotation = CarPlayScreen.turned(start.rotation, { dx: e.clientX - start.x, dy: e.clientY - start.y });
         if (!frame) frame = requestAnimationFrame(() => { frame = 0; send(); });
       };
       const up = () => {
@@ -181,14 +181,14 @@ export function companionScreens(page, screens = {}) {
     };
     const reset = (event) => {
       if (onScreen(event)) return;
-      housingRotation = { x: 0, y: 0, z: 0 };
+      modelRotation = { x: 0, y: 0, z: 0 };
       send();
     };
     const hover = (event) => { area.style.cursor = onScreen(event) ? '' : 'grab'; };
     area.addEventListener('mousedown', down, true);
     area.addEventListener('dblclick', reset, true);
     area.addEventListener('mousemove', hover);
-    return (housingTurn = () => {
+    return (modelTurn = () => {
       area.removeEventListener('mousedown', down, true);
       area.removeEventListener('dblclick', reset, true);
       area.removeEventListener('mousemove', hover);
@@ -196,16 +196,18 @@ export function companionScreens(page, screens = {}) {
     });
   }
 
-  // The pane's own label carries what CarPlay is shown in (head unit or a
-  // housing such as HomeView); a change restarts the pane on that socket.
-  function mountHousingChoice() {
+  // The pane's own label carries the car's screen (Standard, or a model's
+  // such as HomeView's); choosing one tells the car and restarts the pane.
+  let screenChoice = null;
+  function mountScreenChoice() {
     const label = document.querySelector('#nativeCarPlayColumn .companion-label');
     if (!label) return;
     label.replaceChildren(document.createTextNode('CarPlay'));
-    label.appendChild(carPlayHousingChoice({
+    screenChoice = carPlayScreenChoice({
       udid: page.udid,
-      onHousing: () => { if (openCompanions.has('external')) void startCarPlaySession(); },
-    }));
+      onScreen: () => { if (openCompanions.has('external')) void startCarPlaySession(); },
+    });
+    label.appendChild(screenChoice);
   }
 
   async function startCarPlaySession(format = page.socketFormat()) {
@@ -239,18 +241,20 @@ export function companionScreens(page, screens = {}) {
     // Both are fixed server-side, and `warmServices` now fails closed:
     // if the service cannot be created there is no client, so gestures
     // are dropped rather than aimed at a target that kills the guest.
-    // Inside a housing (HomeView) the pane streams the device's 3D socket
-    // with that model — the server attaches the car with the housing's
-    // screen — and taps map through the screen quad it pushes.
-    const housing = CarPlayHousing.stored(page.udid);
-    if (housing) ports.screenArea.dataset.housing = housing;
-    else delete ports.screenArea.dataset.housing;
+    // While the car has a model's screen (HomeView's), the pane streams the
+    // device's 3D socket on that model and taps map through the screen quad
+    // it pushes; with the standard screen, the flat stream. The car says which.
+    if (screenChoice) await screenChoice.ready;
+    if (generation !== carplayGeneration) return;
+    const screenModel = screenChoice ? screenChoice.current : null;
+    if (screenModel) ports.screenArea.dataset.screenModel = screenModel;
+    else delete ports.screenArea.dataset.screenModel;
     let quad = null;
-    housingRotation = { x: 0, y: 0, z: 0 };
-    detachHousingTurn();
+    modelRotation = { x: 0, y: 0, z: 0 };
+    detachModelTurn();
     // Its body turns under a drag, as the iPhone's does; its screen is CarPlay's.
-    if (housing) attachHousingTurn(ports.screenArea, () => quad, ports.canvas);
-    ensureCarPlayInput(ports.screenArea, ports.canvas, housing ? (x, y) => {
+    if (screenModel) attachModelTurn(ports.screenArea, () => quad, ports.canvas);
+    ensureCarPlayInput(ports.screenArea, ports.canvas, screenModel ? (x, y) => {
       if (!quad) return { x: 0, y: 0, xNorm: 0, yNorm: 0, inside: false };
       const rect = ScreenQuad.contentRect(ports.canvas);
       const solved = quad.locate((x - rect.left) / rect.width, (y - rect.top) / rect.height);
@@ -264,12 +268,12 @@ export function companionScreens(page, screens = {}) {
     carplaySession = new StreamSession({
       udid: page.udid, format, version: 'v2',
       display: 'carplay',
-      url: housing ? CarPlayHousing.streamURL({
-        origin: location.origin, base: BaguetteTarget.base, udid: page.udid, format, housing,
+      url: screenModel ? CarPlayScreen.streamURL({
+        origin: location.origin, base: BaguetteTarget.base, udid: page.udid, format, model: screenModel,
         background: page.live3DBackground && page.live3DBackground(),
       }) : undefined,
-      // A housing is framed close, from the front, as soon as the socket opens.
-      onOpen: housing ? () => carplaySession && carplaySession.send(CarPlayHousing.camera(housingRotation)) : undefined,
+      // The model is framed close, from the front, as soon as the socket opens.
+      onOpen: screenModel ? () => carplaySession && carplaySession.send(CarPlayScreen.camera(modelRotation)) : undefined,
       canvas: ports.canvas,
       onSize: (w, h) => {
         clearCompanionFault('nativeCarPlayColumn');
@@ -343,7 +347,7 @@ export function companionScreens(page, screens = {}) {
   }
 
   function stopCarPlaySession() {
-    detachHousingTurn();
+    detachModelTurn();
     // Closing the pane retires any start still waiting on its chrome.
     carplayGeneration += 1;
     if (carplaySession) { try { carplaySession.stop(); } catch (_) {} carplaySession = null; }

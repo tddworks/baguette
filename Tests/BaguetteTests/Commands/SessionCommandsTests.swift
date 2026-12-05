@@ -178,7 +178,7 @@ struct SessionCommandsTests {
 
     @Test func `should exit 1 when a CarPlay car can't be attached`() async throws {
         let carPlayRole = MockCarPlay()
-        given(carPlayRole).attach(screen: .any).willThrow(Refused())
+        given(carPlayRole).attach().willThrow(Refused())
 
         let ran = try await run(try InputCommand.parse(["--udid", "U", "--display", "carplay"]),
                                 on: routeDevices { $0.register(.carPlay) { carPlayRole } })

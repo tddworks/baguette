@@ -24,6 +24,50 @@ struct PhoneCarsTests {
         #expect(state.saved?.identityDirectory == "/identity")
     }
 
+    @Test func `should remember the screen chosen for the phone and tell its car`() throws {
+        let car = MockCarPlay(), preferences = MockCarPreferences(), saved = Saved()
+        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+        given(preferences).read(phone: .any).willReturn(nil)
+        given(preferences).save(.any, phone: .any).willProduce { value, _ in saved.value = value }
+        given(car).choose(screen: .any).willReturn(())
+        given(car).screen.willReturn(square)
+        let cars = PhoneCars(phone: "phone", initial: .init(receiver: .native, identityDirectory: nil),
+                             preferences: preferences) { _ in car }
+
+        try cars.choose(screen: square)
+
+        #expect(cars.screen == square)
+        #expect(saved.value?.screen == square)
+        verify(car).choose(screen: .value(square)).called(1)
+    }
+
+    @Test func `should give a new car the screen chosen for the phone before`() throws {
+        let car = MockCarPlay(), preferences = MockCarPreferences()
+        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+        given(preferences).read(phone: .any).willReturn(.init(receiver: .native, identityDirectory: nil, screen: square))
+        given(car).choose(screen: .any).willReturn(())
+        given(car).attach().willReturn(())
+        let cars = PhoneCars(phone: "phone", initial: .init(receiver: .native, identityDirectory: nil),
+                             preferences: preferences) { _ in car }
+
+        try cars.attach()
+
+        verify(car).choose(screen: .value(square)).called(1)
+    }
+
+    @Test func `should keep the chosen screen when another receiver is chosen`() throws {
+        let car = MockCarPlay(), preferences = MockCarPreferences(), saved = Saved()
+        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+        given(preferences).read(phone: .any).willReturn(.init(receiver: .native, identityDirectory: nil, screen: square))
+        given(preferences).save(.any, phone: .any).willProduce { value, _ in saved.value = value }
+        let cars = PhoneCars(phone: "phone", initial: .init(receiver: .native, identityDirectory: nil),
+                             preferences: preferences) { _ in car }
+
+        try cars.choose(.simulator, identityDirectory: nil)
+
+        #expect(saved.value?.screen == square)
+    }
+
     @Test func `should take the screens its selected car takes`() {
         let car = MockCarPlay(), preferences = MockCarPreferences()
         let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
@@ -68,5 +112,14 @@ struct PhoneCarsTests {
     private final class State: @unchecked Sendable {
         var saved: CarPlayPreference?
         var disconnected = false
+    }
+
+    private final class Saved: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stored: CarPlayPreference?
+        var value: CarPlayPreference? {
+            get { lock.withLock { stored } }
+            set { lock.withLock { stored = newValue } }
+        }
     }
 }

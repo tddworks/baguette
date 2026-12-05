@@ -7,8 +7,8 @@ final class ReceiverCarPlay: CarPlay, @unchecked Sendable {
     private let make: @Sendable (CarScreen) throws -> any ReceivingCar
     private let lock = NSRecursiveLock()
     private var receiving: (any ReceivingCar)?
-    /// The screen the car was made with, and is made with next.
-    private var screen = CarScreen.standard
+    /// The screen chosen for the car: the one it is made with.
+    private var chosen = CarScreen.standard
     /// Every viewer's one screen of whichever car is current, so a viewer
     /// watching when the car is replaced goes on to the new one.
     private lazy var shared = SharedScreen { [weak self] in self?.car?.screen() ?? MissingCarScreen() }
@@ -22,17 +22,22 @@ final class ReceiverCarPlay: CarPlay, @unchecked Sendable {
     func attach() throws {
         try lock.withLock {
             if receiving?.hasPicture == true { return }
-            let car = try receiving ?? make(screen)
+            let car = try receiving ?? make(chosen)
             try car.attach()
             receiving = car
         }
     }
-    func attach(screen: CarScreen) throws {
+    var screen: CarScreen { lock.withLock { chosen } }
+    func choose(screen: CarScreen) throws {
+        guard takes(screen) else { throw CarScreenError.fixed(screen) }
         try lock.withLock {
-            guard screen != self.screen else { return try attach() }
-            receiving?.stop()
+            guard screen != chosen else { return }
+            chosen = screen
+            // A car already attached reattaches once at the new screen, and
+            // whoever was watching goes on to it; one not attached waits.
+            guard let attached = receiving else { return }
+            attached.stop()
             receiving = nil
-            self.screen = screen
             try attach()
             try shared.restart()
         }

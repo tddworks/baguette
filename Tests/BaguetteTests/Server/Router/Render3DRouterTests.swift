@@ -36,7 +36,7 @@ struct Render3DRouterTests {
 
     /// A phone with CarPlay and no screen of its own: whatever is rendered
     /// can only have come from the car.
-    private static func carOnly(attach: @escaping @Sendable (CarScreen) throws -> Void) throws -> any Devices {
+    private static func carOnly(screen carScreen: CarScreen) throws -> any Devices {
         let surface = try #require(IOSurface(properties: [
             .width: 4, .height: 4, .bytesPerElement: 4, .bytesPerRow: 16,
             .pixelFormat: kCVPixelFormatType_32BGRA, .allocSize: 64,
@@ -49,14 +49,15 @@ struct Render3DRouterTests {
             kind: .carPlay, connectedScreenId: 0, portName: "car", size: Size(width: 4, height: 4)))
         given(display).screen().willReturn(screen)
         let carPlay = MockCarPlay()
-        given(carPlay).attach(screen: .any).willProduce(attach)
+        given(carPlay).screen.willReturn(carScreen)
+        given(carPlay).attach().willReturn(())
         given(carPlay).settle().willReturn(())
         given(carPlay).display.willReturn(display)
         return routeDevices { $0.register(.carPlay) { carPlay } }
     }
 
     @Test func `should render the car's screen on the model asked for when it shows CarPlay`() async throws {
-        let devices = try Self.carOnly { _ in }
+        let devices = try Self.carOnly(screen: try #require(Self.homeView.definition.carScreen))
         try await InProcessServer(devices: devices, models: Self.models(), deviceRenderer: Self.renderer()).test { client in
             let response = try await client.send(.post, "/devices/U/render-3d.png", body: #"{"model":"homeview"}"#)
             #expect(response.status == .ok)
@@ -64,8 +65,8 @@ struct Render3DRouterTests {
         }
     }
 
-    @Test func `should refuse a model that shows CarPlay when the car's screen is its own`() async throws {
-        let devices = try Self.carOnly { throw CarScreenError.fixed($0) }
+    @Test func `should refuse a model that shows CarPlay when the car does not have its screen`() async throws {
+        let devices = try Self.carOnly(screen: .standard)
         try await InProcessServer(devices: devices, models: Self.models(), deviceRenderer: Self.renderer()).test { client in
             let response = try await client.send(.post, "/devices/U/render-3d.png", body: #"{"model":"homeview"}"#)
             #expect(response.status == .unprocessableContent)
@@ -75,7 +76,7 @@ struct Render3DRouterTests {
 }
 
 /// A phone with no model of its own picks one: the choices never include a
-/// model that shows CarPlay, which is a housing for the car, not the phone.
+/// model that shows CarPlay, which supplies a screen for the car, not the phone.
 @Suite("Serve router: 3D model choices")
 struct Model3DChoicesRouterTests {
     @Test func `should offer a phone with no model of its own every model but those that show CarPlay`() async throws {
@@ -114,16 +115,27 @@ struct Model3DChoicesRouterTests {
     }
 }
 
-/// The CarPlay pane's housings: what the car can be shown in besides the
-/// flat head units — a model that shows CarPlay, where the car takes its screen.
-@Suite("Serve router: CarPlay housings")
-struct CarPlayHousingsRouterTests {
-    private static func devices(carTakesItsScreen: Bool) -> any Devices {
+/// The car's screen on the receiver route: which models' screens the car
+/// takes, which one it has, and choosing one.
+@Suite("Serve router: CarPlay screens")
+struct CarPlayScreensRouterTests {
+    static let homeViewScreen = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+
+    private final class Chosen: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stored: [CarScreen] = []
+        var screens: [CarScreen] { lock.withLock { stored } }
+        func record(_ screen: CarScreen) { lock.withLock { stored.append(screen) } }
+    }
+
+    private static func devices(takes: Bool, has screen: CarScreen = .standard, chosen: Chosen = Chosen()) -> any Devices {
         let carPlay = MockCarPlay()
         given(carPlay).receivers.willReturn([.native, .simulator])
         given(carPlay).receiver.willReturn(.native)
         given(carPlay).identityDirectory.willReturn(nil)
-        given(carPlay).takes(.any).willReturn(carTakesItsScreen)
+        given(carPlay).takes(.any).willReturn(takes)
+        given(carPlay).screen.willReturn(screen)
+        given(carPlay).choose(screen: .any).willProduce { chosen.record($0) }
         return routeDevices { $0.register(.carPlay) { carPlay } }
     }
 
@@ -143,18 +155,53 @@ struct CarPlayHousingsRouterTests {
         return models
     }
 
-    @Test func `should offer HomeView as a housing when the car takes its screen`() async throws {
-        try await InProcessServer(devices: Self.devices(carTakesItsScreen: true), models: Self.models()).test { client in
+    @Test func `should offer the screens of the models that show CarPlay when the car takes them`() async throws {
+        try await InProcessServer(devices: Self.devices(takes: true), models: Self.models()).test { client in
             let response = try await client.send(.get, "/devices/U/carplay-receiver")
-            let housings = response.json["housings"] as? [[String: String]]
-            #expect(housings == [["id": "homeview", "displayName": "HomeView"]])
+            #expect(response.json["screens"] as? [[String: String]] == [["id": "homeview", "displayName": "HomeView"]])
+            #expect(response.json["screen"] is NSNull)
         }
     }
 
-    @Test func `should offer no housing when the car's screen is its own`() async throws {
-        try await InProcessServer(devices: Self.devices(carTakesItsScreen: false), models: Self.models()).test { client in
+    @Test func `should offer no screen when the car's screen is its own`() async throws {
+        try await InProcessServer(devices: Self.devices(takes: false), models: Self.models()).test { client in
             let response = try await client.send(.get, "/devices/U/carplay-receiver")
-            #expect((response.json["housings"] as? [Any])?.isEmpty == true)
+            #expect((response.json["screens"] as? [Any])?.isEmpty == true)
         }
+    }
+
+    @Test func `should say which model's screen the car has`() async throws {
+        let devices = Self.devices(takes: true, has: Self.homeViewScreen)
+        try await InProcessServer(devices: devices, models: Self.models()).test { client in
+            let response = try await client.send(.get, "/devices/U/carplay-receiver")
+            #expect(response.json["screen"] as? String == "homeview")
+        }
+    }
+
+    @Test func `should tell the car the screen of the model chosen`() async throws {
+        let chosen = Chosen()
+        try await InProcessServer(devices: Self.devices(takes: true, chosen: chosen), models: Self.models()).test { client in
+            let response = try await client.send(.post, "/devices/U/carplay-receiver", body: #"{"screen":"homeview"}"#)
+            #expect(response.status == .ok)
+        }
+        #expect(chosen.screens == [Self.homeViewScreen])
+    }
+
+    @Test func `should tell the car the standard screen when none is chosen`() async throws {
+        let chosen = Chosen()
+        try await InProcessServer(devices: Self.devices(takes: true, chosen: chosen), models: Self.models()).test { client in
+            let response = try await client.send(.post, "/devices/U/carplay-receiver", body: #"{"screen":null}"#)
+            #expect(response.status == .ok)
+        }
+        #expect(chosen.screens == [.standard])
+    }
+
+    @Test func `should refuse a screen no installed model supplies`() async throws {
+        let chosen = Chosen()
+        try await InProcessServer(devices: Self.devices(takes: true, chosen: chosen), models: Self.models()).test { client in
+            let response = try await client.send(.post, "/devices/U/carplay-receiver", body: #"{"screen":"ghost"}"#)
+            #expect(response.status == .badRequest)
+        }
+        #expect(chosen.screens.isEmpty)
     }
 }

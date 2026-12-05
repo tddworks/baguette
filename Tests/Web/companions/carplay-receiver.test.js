@@ -73,7 +73,7 @@ test('should leave what CarPlay is shown in to the CarPlay pane', async () => {
   const previous={document:globalThis.document,fetch:globalThis.fetch};
   globalThis.document={createElement:tag=>new Element(tag)};
   globalThis.fetch=async()=>({ok:true,json:async()=>({receiver:'native',receivers:['native','simulator'],
-    housings:[{id:'homeview',displayName:'HomeView'}]})});
+    screens:[{id:'homeview',displayName:'HomeView'}]})});
   try {
     const view=carPlayReceiverControls({udid:'phone',onAttached:()=>true});
     await view.ready;

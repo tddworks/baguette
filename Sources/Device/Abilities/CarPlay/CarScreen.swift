@@ -3,7 +3,7 @@ import Foundation
 /// The screen a car tells the phone it has: its pixels, how wide it is, and
 /// the inset that keeps CarPlay's controls clear of rounded corners (the
 /// wallpaper still fills them). The phone draws CarPlay at exactly this size.
-public struct CarScreen: Equatable, Sendable {
+public struct CarScreen: Codable, Equatable, Sendable {
     public let width: Int
     public let height: Int
     public let physicalWidthMm: Int
@@ -32,9 +32,14 @@ public enum CarScreenError: Error, Equatable, LocalizedError {
     /// The car's screen is its own — a simulator's TVOut, Apple's CarPlay
     /// Simulator window — so it cannot tell the phone it is another shape.
     case fixed(CarScreen)
+    /// CarPlay asked for on a model whose car screen the car does not have:
+    /// a stream shows the car as it is, so the screen has to be chosen first.
+    case notChosen(CarScreen)
 
     public var errorDescription: String? {
         switch self {
+        case .notChosen(let screen):
+            "CarPlay has another screen — choose the \(screen.width)×\(screen.height) screen for the car first"
         case .fixed(let screen):
             "This car's screen is its own and cannot be \(screen.width)×\(screen.height); choose Baguette's own CarPlay receiver on a physical iPhone"
         }

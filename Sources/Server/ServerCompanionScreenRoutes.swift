@@ -81,37 +81,48 @@ extension Server {
         case .refused(let error): return refusal(error)
         case .role(let value): car = value
         }
-        struct Selection: Decodable {
-            let receiver: CarPlayReceiver
-            let identityDirectory: String?
-        }
-        struct Housing: Encodable {
-            let id: String
-            let displayName: String
-        }
-        struct State: Encodable {
-            let receiver: CarPlayReceiver?
-            let receivers: [CarPlayReceiver]
-            let identityDirectory: String?
-            /// What the car can be shown in besides the flat head units:
-            /// a model that shows CarPlay (HomeView), where the car takes its screen.
-            let housings: [Housing]
-        }
+        // The body may choose the receiver, the car's screen, or both. A
+        // screen is named by the model that supplies it (`null`: standard).
+        let device: any Device
+        do { device = try devices.device(DeviceID(udid)) }
+        catch { return pluginError("unknown udid: " + udid, status: .notFound) }
+        let supplied = (try? device.carPlayModels(in: models)) ?? []
         do {
             if let body {
-                let selection: Selection
-                do { selection = try JSONDecoder().decode(Selection.self, from: Data(body.utf8)) }
-                catch { return pluginError("Choose a valid CarPlay receiver", status: .badRequest) }
-                guard car.receivers.contains(selection.receiver) else { throw CarPlayChoiceError.unsupported }
-                try car.choose(selection.receiver, identityDirectory: selection.identityDirectory)
+                guard let fields = (try? JSONSerialization.jsonObject(with: Data(body.utf8))) as? [String: Any] else {
+                    return pluginError("Choose a valid CarPlay receiver", status: .badRequest)
+                }
+                if let raw = fields["receiver"] {
+                    guard let name = raw as? String, let receiver = CarPlayReceiver(rawValue: name) else {
+                        return pluginError("Choose a valid CarPlay receiver", status: .badRequest)
+                    }
+                    guard car.receivers.contains(receiver) else { throw CarPlayChoiceError.unsupported }
+                    try car.choose(receiver, identityDirectory: fields["identityDirectory"] as? String)
+                }
+                if let raw = fields["screen"] {
+                    let screen: CarScreen
+                    if raw is NSNull {
+                        screen = .standard
+                    } else if let id = raw as? String,
+                              let model = supplied.first(where: { $0.definition.id.rawValue == id }),
+                              let carScreen = model.definition.carScreen {
+                        screen = carScreen
+                    } else {
+                        return pluginError("No installed model supplies that CarPlay screen", status: .badRequest)
+                    }
+                    try car.choose(screen: screen)
+                }
             }
-            let device = try devices.device(DeviceID(udid))
-            let housings = ((try? device.carPlayModels(in: models)) ?? []).map {
-                Housing(id: $0.definition.id.rawValue, displayName: $0.definition.displayName)
-            }
-            let data = try JSONEncoder().encode(State(
-                receiver: car.receiver, receivers: car.receivers, identityDirectory: car.identityDirectory,
-                housings: housings))
+            // Which model's screen the car has, if any; nil is the standard one.
+            let current = supplied.first { $0.definition.carScreen == car.screen }
+            let state: [String: Any] = [
+                "receiver": car.receiver?.rawValue ?? NSNull(),
+                "receivers": car.receivers.map(\.rawValue),
+                "identityDirectory": car.identityDirectory ?? NSNull(),
+                "screen": current.map { $0.definition.id.rawValue } ?? NSNull(),
+                "screens": supplied.map { ["id": $0.definition.id.rawValue, "displayName": $0.definition.displayName] },
+            ]
+            let data = try JSONSerialization.data(withJSONObject: state, options: [.sortedKeys])
             return jsonResponse(String(decoding: data, as: UTF8.self))
         } catch { return pluginError(error.localizedDescription, status: .badRequest) }
     }

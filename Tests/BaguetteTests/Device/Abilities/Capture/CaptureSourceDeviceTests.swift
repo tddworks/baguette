@@ -27,25 +27,6 @@ struct CaptureSourceDeviceTests {
         verify(carPlayRole).attach().called(1)
     }
 
-    @Test func `should attach a car with the model's screen when the source names one`() throws {
-        let carPlay = MockDisplay()
-        given(carPlay).resolve().willReturn(DisplayBinding(
-            kind: .carPlay, connectedScreenId: 0, portName: "car", size: Size(width: 1088, height: 1088)))
-        given(carPlay).screen().willReturn(MockScreen())
-        given(carPlay).input().willReturn(InputMocks())
-        let carPlayRole = MockCarPlay()
-        given(carPlayRole).display.willReturn(carPlay)
-        given(carPlayRole).attach(screen: .any).willReturn()
-        var abilities = Abilities(device: "iPhone 17 Pro")
-        abilities.register(.carPlay) { carPlayRole }
-        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
-
-        _ = try CaptureSource(kind: .carPlay, attachCarPlay: true, carScreen: square).bind(to: device(abilities))
-
-        verify(carPlayRole).attach(screen: .value(square)).called(1)
-        verify(carPlayRole).attach().called(0)
-    }
-
     @Test func `should stream a device that shows a screen but takes no touches, with no input`() throws {
         var abilities = Abilities(device: "Test iPhone")
         abilities.register(.screen) { MockScreen() }

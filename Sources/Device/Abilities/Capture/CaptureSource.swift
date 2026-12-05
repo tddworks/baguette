@@ -27,25 +27,17 @@ public struct CaptureSource: Equatable, Sendable {
     /// The phone plane pinned to one of a foldable's panels, or `nil`
     /// to follow the hinge. Only meaningful for `.phone`.
     public let panel: IntegratedPanel?
-    /// The screen the car is attached with: the standard one for CarPlay
-    /// shown flat, a model's for CarPlay shown in it (HomeView) — whichever
-    /// was asked for last is the car's — or `nil` for whatever it has.
-    /// Only meaningful for `.carPlay`.
-    public let carScreen: CarScreen?
-
-    public init(kind: DisplayKind, attachCarPlay: Bool, panel: IntegratedPanel? = nil, carScreen: CarScreen? = nil) {
+    public init(kind: DisplayKind, attachCarPlay: Bool, panel: IntegratedPanel? = nil) {
         self.kind = kind
         self.attachCarPlay = attachCarPlay
         self.panel = kind == .phone ? panel : nil
-        self.carScreen = kind == .carPlay ? carScreen : nil
     }
 
     /// The plane a 3D model shows, whatever the query says: the device's own
-    /// screen, or — for a model of what CarPlay is shown on — CarPlay, on a
-    /// car attached with the model's screen.
+    /// screen, or — for a model that shows CarPlay — CarPlay, the car as it
+    /// is (a source never changes the car's screen).
     public static func of(_ model: DeviceModelDefinition) -> CaptureSource {
-        guard let carScreen = model.carScreen else { return CaptureSource(kind: .phone, attachCarPlay: false) }
-        return CaptureSource(kind: .carPlay, attachCarPlay: true, carScreen: carScreen)
+        CaptureSource(kind: model.carScreen == nil ? .phone : .carPlay, attachCarPlay: model.carScreen != nil)
     }
 
     /// Strict CLI parsing. Unlike the WS query — where an unknown token
@@ -60,7 +52,7 @@ public struct CaptureSource: Equatable, Sendable {
     public static func from(cliFlag: String?, requireExistingDisplay: Bool = false) throws -> CaptureSource {
         switch DisplayKind.parse(cliFlag: cliFlag) {
         case .carPlay:
-            return CaptureSource(kind: .carPlay, attachCarPlay: !requireExistingDisplay, carScreen: .standard)
+            return CaptureSource(kind: .carPlay, attachCarPlay: !requireExistingDisplay)
         case .phone:
             return CaptureSource(kind: .phone, attachCarPlay: false)
         case .none:
@@ -87,7 +79,7 @@ public struct CaptureSource: Equatable, Sendable {
         }
         switch DisplayKind.parse(query: query) {
         case .carPlay:
-            return CaptureSource(kind: .carPlay, attachCarPlay: !requireExistingDisplay, carScreen: .standard)
+            return CaptureSource(kind: .carPlay, attachCarPlay: !requireExistingDisplay)
         case .phone, .none:
             return CaptureSource(kind: .phone, attachCarPlay: false, panel: pinned)
         }
@@ -145,7 +137,7 @@ public extension CaptureSource {
     private func plane(on device: any Device, settled: Bool = false) throws -> (any Display)? {
         if attachCarPlay {
             let carPlay = try device.require(.carPlay)
-            if let carScreen { try carPlay.attach(screen: carScreen) } else { try carPlay.attach() }
+            try carPlay.attach()
             if settled { carPlay.settle() }
         }
         switch kind {
