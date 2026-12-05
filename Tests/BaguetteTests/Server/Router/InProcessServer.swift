@@ -25,7 +25,7 @@ struct InProcessServer {
         macFrames: MacFrames = MacFrames(folder: URL(fileURLWithPath: "/nonexistent")) { _ in nil },
         screenShares: (any ScreenShares)? = nil,
         pointerShapes: (any PointerShapes)? = nil,
-        models: any DeviceModels = MockDeviceModels(),
+        models: any DeviceModels = DeviceModelCatalog.empty,
         deviceRenderer: any DeviceRenderer = MockDeviceRenderer(),
         plugins: any Plugins = MockPlugins(),
         allowedHosts: [String] = [],
