@@ -27,6 +27,24 @@ lock-screen cover sheet from a top-left origin or Notification Center from a
 top-right origin). Both follow your actual drag speed — no canned playback on
 release.
 
+## Two fingers on the page
+
+The page streams two fingers (`touch2-*`) from whatever the browser reports:
+
+| You do | Fingers on the device | Browsers |
+|--------|-----------------------|----------|
+| Option + drag | Cursor and its mirror through the screen centre — a pinch, or a rotate when you circle the centre | All |
+| Option + Shift + drag | A parallel pair at the centre, moving with the cursor — a pan | All |
+| Trackpad pinch | A pair spreading or closing round the cursor | All |
+| Trackpad two-finger scroll | A parallel pair moving with the fingers — a pan | All |
+| Trackpad twist | A pair turning with your fingers — a rotate | Safari only |
+
+Only Safari tells a page a trackpad's twist: its `gesturechange` event carries
+`rotation` and `scale`. Chrome and other browsers report a trackpad as
+`wheel` events alone — scroll deltas, and a pinch as `wheel` with Ctrl —
+and drop the twist, so the page can't turn a pair there. In Chrome, rotate with
+Option + drag in a circle round the screen centre.
+
 ## Several fingers
 
 Three-finger swipes, four-finger spreads: the gestures an app reads by how many
@@ -108,6 +126,9 @@ fresh on `touch1-down`, reused through `touch1-up`.
 - **Pinch needs two fingers.** Single-finger streaming (`touch1-*`) routes
   correctly but `UIPinchGestureRecognizer` treats it as an interactive pan;
   prefer `touch2-*` for a pinch, `fingers` for three or more.
+- **A trackpad twist rotates in Safari only.** Chrome never reports the twist,
+  so it reads as a two-finger pan; use Option + drag in a circle — see
+  [Two fingers on the page](#two-fingers-on-the-page).
 - **The phone by default.** To touch a CarPlay / external display, pass
   `baguette input --display carplay` — see [carplay](../carplay/README.md).
 - **Xcode 27:** once Device Hub attaches, taps can report ok and never land
