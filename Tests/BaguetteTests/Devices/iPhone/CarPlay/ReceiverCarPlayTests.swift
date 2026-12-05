@@ -193,6 +193,81 @@ struct ReceiverCarPlayTests {
         verify(firstScreen).stop().called(1)
     }
 
+    @Test func `should move a viewer to the car attached after CarPlay was disconnected`() throws {
+        let first = MockReceivingCar(), second = MockReceivingCar(), attempts = Attempts()
+        let firstScreen = MockScreen(), secondScreen = MockScreen(), started = Started()
+        for (car, screen) in [(first, firstScreen), (second, secondScreen)] {
+            given(car).attach().willReturn(())
+            given(car).hasPicture.willReturn(true)
+            given(car).stop().willReturn(())
+            given(car).screen().willReturn(screen)
+            given(screen).start(onFrame: .any).willProduce { _ in started.record(screen) }
+            given(screen).stop().willReturn(())
+        }
+        let carPlay = ReceiverCarPlay(make: { _ in attempts.next() == 1 ? first : second })
+        try carPlay.attach()
+        try carPlay.display.screen().start { _ in }
+
+        carPlay.disconnect()
+        try carPlay.attach()
+
+        #expect(started.screens.last === secondScreen)
+    }
+
+    @Test func `should attach again when a screen whose switch failed is chosen once more`() throws {
+        let first = MockReceivingCar(), second = MockReceivingCar(), attempts = Attempts(), tries = Attempts()
+        given(first).attach().willReturn(())
+        given(first).hasPicture.willReturn(true)
+        given(first).stop().willReturn(())
+        given(second).attach().willProduce { if tries.next() == 1 { throw Refusal.noPhone } }
+        given(second).hasPicture.willReturn(true)
+        given(second).stop().willReturn(())
+        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+        let carPlay = ReceiverCarPlay(make: { _ in attempts.next() == 1 ? first : second })
+        try carPlay.attach()
+
+        #expect(throws: Refusal.self) { try carPlay.choose(screen: square) }
+        try carPlay.choose(screen: square)
+
+        #expect(carPlay.isAttached)
+        verify(second).attach().called(2)
+    }
+
+    @Test func `should finish a screen switch while a viewer starts watching at the same moment`() throws {
+        let first = MockReceivingCar(), second = MockReceivingCar(), attempts = Attempts()
+        let screen = MockScreen(), viewerStarted = DispatchSemaphore(value: 0), switched = DispatchSemaphore(value: 0)
+        given(screen).start(onFrame: .any).willReturn(())
+        given(screen).stop().willReturn(())
+        for car in [first, second] {
+            given(car).hasPicture.willReturn(true)
+            given(car).stop().willReturn(())
+            given(car).screen().willReturn(screen)
+        }
+        given(first).attach().willReturn(())
+        let carPlay = ReceiverCarPlay(make: { _ in attempts.next() == 1 ? first : second })
+        try carPlay.attach()
+        // A viewer holding its screen starts while the new car attaches: it
+        // takes the shared screen's lock, then asks for the car.
+        let view = carPlay.display.screen()
+        // Threads of their own, not the shared GCD pool: under a busy parallel
+        // run a queued block can wait past any timeout before it even starts.
+        given(second).attach().willProduce {
+            Thread {
+                try? view.start { _ in }
+                viewerStarted.signal()
+            }.start()
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+
+        Thread {
+            try? carPlay.choose(screen: CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44))
+            switched.signal()
+        }.start()
+
+        #expect(switched.wait(timeout: .now() + 30) == .success)
+        #expect(viewerStarted.wait(timeout: .now() + 30) == .success)
+    }
+
     @Test func `should take any screen a phone can be told about`() {
         let carPlay = ReceiverCarPlay(make: { _ in MockReceivingCar() })
         #expect(carPlay.takes(CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)))
