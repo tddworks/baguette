@@ -268,6 +268,57 @@ struct ReceiverCarPlayTests {
         #expect(viewerStarted.wait(timeout: .now() + 30) == .success)
     }
 
+    @Test func `should move viewers to the new car when the same screen is chosen again after moving them failed`() throws {
+        let first = MockReceivingCar(), second = MockReceivingCar(), attempts = Attempts(), starts = Attempts()
+        let firstScreen = MockScreen(), secondScreen = MockScreen(), started = Started()
+        given(firstScreen).start(onFrame: .any).willProduce { _ in started.record(firstScreen) }
+        given(firstScreen).stop().willReturn(())
+        given(secondScreen).start(onFrame: .any).willProduce { _ in
+            if starts.next() == 1 { throw Refusal.noPhone }
+            started.record(secondScreen)
+        }
+        given(secondScreen).stop().willReturn(())
+        for (car, screen) in [(first, firstScreen), (second, secondScreen)] {
+            given(car).attach().willReturn(())
+            given(car).hasPicture.willReturn(true)
+            given(car).stop().willReturn(())
+            given(car).screen().willReturn(screen)
+        }
+        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+        let carPlay = ReceiverCarPlay(make: { _ in attempts.next() == 1 ? first : second })
+        try carPlay.attach()
+        try carPlay.display.screen().start { _ in }
+
+        #expect(throws: Refusal.self) { try carPlay.choose(screen: square) }
+        try carPlay.choose(screen: square)
+
+        #expect(started.screens.last === secondScreen)
+    }
+
+    @Test func `should make a car for another screen chosen while viewers are still behind`() throws {
+        let cars = (0..<3).map { _ in MockReceivingCar() }, attempts = Attempts(), starts = Attempts(), asked = Asked()
+        let screens = (0..<3).map { _ in MockScreen() }
+        given(screens[0]).start(onFrame: .any).willReturn(())
+        given(screens[1]).start(onFrame: .any).willProduce { _ in if starts.next() == 1 { throw Refusal.noPhone } }
+        given(screens[2]).start(onFrame: .any).willReturn(())
+        for (car, screen) in zip(cars, screens) {
+            given(car).attach().willReturn(())
+            given(car).hasPicture.willReturn(true)
+            given(car).stop().willReturn(())
+            given(car).screen().willReturn(screen)
+            given(screen).stop().willReturn(())
+        }
+        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+        let carPlay = ReceiverCarPlay(make: { screen in asked.record(screen); return cars[attempts.next() - 1] })
+        try carPlay.attach()
+        try carPlay.display.screen().start { _ in }
+        #expect(throws: Refusal.self) { try carPlay.choose(screen: square) }
+
+        try carPlay.choose(screen: .standard)
+
+        #expect(asked.screens == [.standard, square, .standard])
+    }
+
     @Test func `should take any screen a phone can be told about`() {
         let carPlay = ReceiverCarPlay(make: { _ in MockReceivingCar() })
         #expect(carPlay.takes(CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)))

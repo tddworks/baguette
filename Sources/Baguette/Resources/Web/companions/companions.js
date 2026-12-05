@@ -160,6 +160,9 @@ export function companionScreens(page, screens = {}) {
       return quad.locate((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height).inside;
     };
     const send = () => carplaySession && carplaySession.send(CarPlayScreen.camera(modelRotation));
+    // The drag in progress, if any: ended on mouseup and when the control goes,
+    // so a restart mid-drag leaves no listener moving the next session's model.
+    let endDrag = null;
     const down = (event) => {
       if (event.button !== 0 || onScreen(event)) return;
       event.preventDefault();
@@ -173,8 +176,11 @@ export function companionScreens(page, screens = {}) {
       const up = () => {
         document.removeEventListener('mousemove', move);
         document.removeEventListener('mouseup', up);
+        if (frame) { cancelAnimationFrame(frame); frame = 0; }
         area.style.cursor = '';
+        endDrag = null;
       };
+      endDrag = up;
       area.style.cursor = 'grabbing';
       document.addEventListener('mousemove', move);
       document.addEventListener('mouseup', up);
@@ -189,6 +195,7 @@ export function companionScreens(page, screens = {}) {
     area.addEventListener('dblclick', reset, true);
     area.addEventListener('mousemove', hover);
     return (modelTurn = () => {
+      if (endDrag) endDrag();
       area.removeEventListener('mousedown', down, true);
       area.removeEventListener('dblclick', reset, true);
       area.removeEventListener('mousemove', hover);

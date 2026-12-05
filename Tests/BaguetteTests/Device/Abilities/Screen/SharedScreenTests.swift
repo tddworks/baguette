@@ -33,6 +33,9 @@ struct SharedScreenTests {
         func show(_ surface: IOSurface) {
             lock.withLock { onFrame }?(surface)
         }
+
+        /// The frame callback the device's screen was last started with.
+        var handler: (@Sendable (IOSurface) -> Void)? { lock.withLock { onFrame } }
     }
 
     struct StartFailed: Error {}
@@ -72,6 +75,34 @@ struct SharedScreenTests {
         #expect(first.stops == 1)
         #expect(second.starts == 1)
         #expect(viewer.shown.last === afresh)
+    }
+
+    @Test func `should show no picture from the screen it started afresh from`() throws {
+        let first = LiveScreen(), second = LiveScreen(), attempts = Attempts()
+        let shared = SharedScreen { attempts.next() == 1 ? first.screen : second.screen }
+        let viewer = Viewer()
+        try shared.view().start(onFrame: viewer.onFrame)
+        let retired = first.handler
+
+        try shared.restart()
+        retired?(Self.picture())
+
+        #expect(viewer.shown.isEmpty)
+    }
+
+    @Test func `should start afresh from a screen that shows a picture the moment it starts`() throws {
+        let first = LiveScreen(), attempts = Attempts(), finished = DispatchSemaphore(value: 0)
+        let eager = MockScreen()
+        given(eager).start(onFrame: .any).willProduce { onFrame in onFrame(Self.picture()) }
+        given(eager).stop().willReturn(())
+        let shared = SharedScreen { attempts.next() == 1 ? first.screen : eager }
+        let viewer = Viewer()
+        try shared.view().start(onFrame: viewer.onFrame)
+
+        Thread { try? shared.restart(); finished.signal() }.start()
+
+        #expect(finished.wait(timeout: .now() + 30) == .success)
+        #expect(viewer.shown.count == 1)
     }
 
     @Test func `should start nothing afresh when no one is watching`() throws {

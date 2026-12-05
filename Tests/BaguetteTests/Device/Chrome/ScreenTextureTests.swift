@@ -1,3 +1,5 @@
+import IOSurface
+import CoreVideo
 import Foundation
 import Mockable
 import Testing
@@ -42,6 +44,7 @@ struct ScreenTextureTests {
 
     @Test func `should feed the screen texture from the car on a model that shows CarPlay`() throws {
         let carScreen = MockScreen()
+        given(carScreen).start(onFrame: .any).willReturn(())
         let display = MockDisplay()
         given(display).resolve().willReturn(DisplayBinding(
             kind: .carPlay, connectedScreenId: 0, portName: "car", size: Size(width: 1088, height: 1088)))
@@ -57,7 +60,8 @@ struct ScreenTextureTests {
         guard case .screen(let screen, let input) = try device.screenTexture(for: model) else {
             Issue.record("expected one screen"); return
         }
-        #expect(screen as AnyObject === carScreen)
+        try screen.start { _ in }
+        verify(carScreen).start(onFrame: .any).called(1)
         #expect(input != nil)
     }
 
@@ -106,5 +110,54 @@ struct ScreenTextureTests {
             coverTextureSize: RenderDimensions(width: 100, height: 200), openPoseDegrees: 150))
 
         #expect(throws: DeviceError.self) { try device.screenTexture(for: model) }
+    }
+
+    @Test func `should show no picture from the car once its screen is no longer the model's`() throws {
+        let model = Self.model(carScreen: DeviceModelCarScreen(physicalWidthMm: 125, safeInset: 44))
+        let car = CarState(screen: model.carScreen!)
+        let source = MockScreen(), delivered = Delivered()
+        given(source).start(onFrame: .any).willProduce { onFrame in delivered.feed = onFrame }
+        let display = MockDisplay()
+        given(display).resolve().willReturn(DisplayBinding(
+            kind: .carPlay, connectedScreenId: 0, portName: "car", size: Size(width: 1088, height: 1088)))
+        given(display).screen().willReturn(source)
+        given(display).input().willReturn(InputMocks())
+        let carPlay = MockCarPlay()
+        given(carPlay).screen.willProduce { car.screen }
+        given(carPlay).attach().willReturn(())
+        given(carPlay).display.willReturn(display)
+        let device = Self.device { $0.register(.carPlay) { carPlay } }
+        guard case .screen(let screen, _) = try device.screenTexture(for: model) else {
+            Issue.record("expected one screen"); return
+        }
+        try screen.start { _ in delivered.count += 1 }
+
+        delivered.feed?(Self.picture())
+        car.screen = .standard
+        delivered.feed?(Self.picture())
+
+        #expect(delivered.count == 1)
+    }
+
+    private final class CarState: @unchecked Sendable {
+        private let lock = NSLock()
+        private var current: CarScreen
+        init(screen: CarScreen) { current = screen }
+        var screen: CarScreen {
+            get { lock.withLock { current } }
+            set { lock.withLock { current = newValue } }
+        }
+    }
+
+    private final class Delivered: @unchecked Sendable {
+        var feed: (@Sendable (IOSurface) -> Void)?
+        var count = 0
+    }
+
+    private static func picture() -> IOSurface {
+        IOSurface(properties: [
+            .width: 4, .height: 4, .bytesPerElement: 4, .bytesPerRow: 16,
+            .pixelFormat: kCVPixelFormatType_32BGRA, .allocSize: 64,
+        ])!
     }
 }

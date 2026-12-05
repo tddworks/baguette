@@ -50,10 +50,22 @@ GET  /devices/:udid/stream.3d.mjpeg?model=homeview&rotation=0,0,0
 POST /devices/:udid/render-3d.png   {"model":"homeview"}
 ```
 
+`render-3d.png` answers with an HTTP status:
+
 | Status | Meaning |
 |--------|---------|
 | `404` | Unknown udid, or no `homeview` model installed |
 | `422` | The device has no CarPlay, its car doesn't have HomeView's screen, or its car's screen is its own (a simulator, Apple's CarPlay Simulator) |
+
+The 3D socket upgrades first, so it refuses the same cases with a message,
+then closes:
+
+```json
+{"ok":false,"error":"CarPlay has another screen — choose the 1088×1088 screen for the car first"}
+```
+
+A HomeView socket already open shows nothing new while another viewer has
+switched the car to the standard screen, never the wrong picture.
 
 ## Gotchas
 

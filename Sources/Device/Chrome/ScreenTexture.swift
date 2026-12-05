@@ -1,4 +1,5 @@
 import Foundation
+import IOSurface
 
 /// What feeds a 3D model's screen texture — the live picture on its screen
 /// mesh — and where touches on it land.
@@ -33,6 +34,32 @@ public extension Device {
         }
         try requireCarScreen(of: model)
         let bound = try CaptureSource.of(model).bind(to: self)
-        return .screen(bound.screen, input: bound.input)
+        guard let wanted = model.carScreen else { return .screen(bound.screen, input: bound.input) }
+        // Another viewer may switch the car's screen while this one watches;
+        // the model then shows nothing rather than the wrong picture.
+        return .screen(ModelCarPlayScreen(source: bound.screen, carPlay: try require(.carPlay), wanted: wanted),
+                       input: bound.input)
     }
+}
+
+/// CarPlay as a model that shows it sees it: the car's picture, passed on
+/// only while the car still has the model's screen.
+final class ModelCarPlayScreen: Screen, @unchecked Sendable {
+    private let source: any Screen
+    private let carPlay: any CarPlay
+    private let wanted: CarScreen
+
+    init(source: any Screen, carPlay: any CarPlay, wanted: CarScreen) {
+        self.source = source
+        self.carPlay = carPlay
+        self.wanted = wanted
+    }
+
+    func start(onFrame: @escaping @Sendable (IOSurface) -> Void) throws {
+        try source.start { [carPlay, wanted] surface in
+            if carPlay.screen == wanted { onFrame(surface) }
+        }
+    }
+
+    func stop() { source.stop() }
 }

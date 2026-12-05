@@ -82,3 +82,25 @@ test('should hide the choice when the car takes no other screen', async () => {
     assert.equal(choice.hidden,true);
   } finally { restore(); }
 });
+
+test('should take no other pick while the car is still taking the last one', async () => {
+  const previous={document:globalThis.document,fetch:globalThis.fetch};
+  globalThis.document={createElement:tag=>new Element(tag)};
+  const posted=[]; let answer;
+  globalThis.fetch=(url,options={})=>{
+    if (options.method!=='POST') return Promise.resolve({ok:true,json:async()=>offered});
+    posted.push(JSON.parse(options.body));
+    return new Promise((resolve)=>{ answer=()=>resolve({ok:true,json:async()=>({...offered, screen:'homeview'})}); });
+  };
+  try {
+    const choice=carPlayScreenChoice({udid:'phone',onScreen:()=>{}});
+    await choice.ready;
+    const pending=choice.children[1].listeners.click();
+    assert.equal(choice.children.every(b=>b.disabled),true);
+    await choice.children[0].listeners.click();
+    assert.equal(posted.length,1);
+    answer(); await pending;
+    assert.equal(choice.children.every(b=>!b.disabled),true);
+    assert.deepEqual(active(choice),['HomeView']);
+  } finally { Object.assign(globalThis, previous); }
+});

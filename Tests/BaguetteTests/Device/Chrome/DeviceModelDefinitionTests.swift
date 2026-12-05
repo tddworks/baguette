@@ -172,6 +172,14 @@ extension DeviceModelDefinitionTests {
         #expect(try DeviceModelDefinition.parsing(json: Self.macBook).carScreen == nil)
     }
 
+    @Test func `should refuse a model that both folds and shows CarPlay`() {
+        let folding = Self.macBookJSON.replacingOccurrences(
+            of: #""usesScreenOverlay": false"#,
+            with: #""usesScreenOverlay": false, "carScreen": {"physicalWidthMm": 125, "safeInset": 44}, "fold": {"clip": "fold", "shutTime": 5, "coverMaterial": "Cover", "coverTextureSize": {"width": 100, "height": 200}, "openPoseDegrees": 130}"#
+        )
+        #expect(throws: DeviceModelError.invalidCarScreen) { try DeviceModelDefinition.parsing(json: Data(folding.utf8)) }
+    }
+
     @Test func `should refuse a car screen that cannot be described to a phone`() {
         for carScreen in [#"{"physicalWidthMm": 0, "safeInset": 0}"#, #"{"physicalWidthMm": 125, "safeInset": 982}"#,
                           #"{"physicalWidthMm": 125, "safeInset": -1}"#] {

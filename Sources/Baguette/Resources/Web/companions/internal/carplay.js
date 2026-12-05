@@ -215,15 +215,22 @@ export function carPlayScreenChoice({ udid, onScreen }) {
         button.textContent = screen.displayName;
         button.addEventListener('click', async () => {
           const wanted = screen.id || null;
-          if (wanted === choice.current) return;
-          const answer = await fetch(path, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ screen: wanted }),
-          });
-          if (!answer.ok) return;
-          choice.current = ((await answer.json()).screen) || null;
-          reflect();
-          onScreen(choice.current);
+          if (button.disabled || wanted === choice.current) return;
+          // One pick at a time: until the car has taken this one, no other
+          // can be made, so an earlier answer never overrides a later click.
+          for (const each of choice.children) each.disabled = true;
+          try {
+            const answer = await fetch(path, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ screen: wanted }),
+            });
+            if (!answer.ok) return;
+            choice.current = ((await answer.json()).screen) || null;
+            reflect();
+            onScreen(choice.current);
+          } finally {
+            for (const each of choice.children) each.disabled = false;
+          }
         });
         choice.appendChild(button);
       }

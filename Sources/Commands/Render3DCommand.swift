@@ -124,6 +124,8 @@ struct Render3DCommand: AsyncParsableCommand {
             // The screen the model shows, as it is, booted or not: the
             // device's own, or the car's for a model that shows CarPlay.
             // The capture says why it failed.
+            // CarPlay in a model needs the car to have that model's screen.
+            _ = try orExit { try simulator.requireCarScreen(of: installed.definition) }
             let captureSource = CaptureSource.of(installed.definition)
             screenImage = try await ScreenSnapshot.capture(
                 screen: try orExit { try captureSource.screen(on: simulator) },

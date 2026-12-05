@@ -124,11 +124,15 @@ A definition is rejected when:
 ### A model that shows CarPlay
 
 `scene.carScreen` — `{"physicalWidthMm": 125, "safeInset": 44}` — makes a
-model show the device's CarPlay instead of its own screen, on a car
-attached with a screen of `textureSize` pixels, that width, and that inset
-on every side ([HomeView](../homeview/README.md)). Such a model matches no
-device on its own; it is picked by id. A width of zero or an inset that
-leaves no screen is rejected.
+model show the device's CarPlay instead of its own screen, and supplies a
+car screen of `textureSize` pixels, that width, and that inset on every side
+([HomeView](../homeview/README.md)). CarPlay shows on it only while the car
+has that screen.
+
+Such a model is picked by id, never matched: leave `simulatorDeviceTypes`,
+`deviceNames` and `deviceModels` empty, or automatic matching could pick it
+as a device's own model. A width of zero, an inset that leaves no screen, or
+a `carScreen` beside a `fold` (a model shows one plane) is rejected.
 
 ## Foldables and Apple's own models
 

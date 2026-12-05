@@ -79,4 +79,37 @@ struct Device3DRenderTests {
                 models: models(nil), renderer: renderer(), options: Self.options)
         }
     }
+
+    @Test func `should refuse to render CarPlay in a model when the car's screen changed before the picture came`() {
+        let square = CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44)
+        let homeView = InstalledDeviceModel(
+            definition: DeviceModelDefinition(
+                schemaVersion: 1, id: "homeview", displayName: "HomeView", matches: DeviceModelMatches(),
+                asset: DeviceModelAsset(file: "device.usdz", downloadURL: nil, sha256: nil),
+                scene: DeviceModelScene(
+                    rootNode: "Root", screenNode: "Screen", screenMaterial: "Screen", nativeOrientation: .portrait,
+                    textureSize: RenderDimensions(width: 1088, height: 1088), usesScreenOverlay: false,
+                    carScreen: DeviceModelCarScreen(physicalWidthMm: 125, safeInset: 44)),
+                variantSets: []),
+            directoryURL: URL(fileURLWithPath: "/models/homeview"))
+        let models = MockDeviceModels()
+        given(models).find(id: .any).willReturn(homeView)
+        let carPlay = MockCarPlay()
+        given(carPlay).screen.willReturn(.standard)
+        let phone = MockDevice()
+        var abilities = Abilities(device: "iPhone")
+        abilities.register(.carPlay) { carPlay }
+        given(phone).abilities.willReturn(abilities)
+        given(phone).name.willReturn("iPhone")
+        given(phone).state.willReturn(.ready)
+        let renderer = renderer()
+        var options = Self.options
+        options.model = DeviceModelID("homeview")
+
+        #expect(throws: CarScreenError.notChosen(square)) {
+            try phone.render3D(screenImage: Data("SCREEN".utf8), sourceSize: RenderDimensions(width: 1088, height: 1088),
+                               models: models, renderer: renderer, options: options)
+        }
+        verify(renderer).render(scene: .any, camera: .any, settings: .any, screenImage: .any).called(0)
+    }
 }

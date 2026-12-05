@@ -22,6 +22,9 @@ final class ReceiverCarPlay: CarPlay, @unchecked Sendable {
     /// A car was stopped to be replaced (another screen, a reattach) and its
     /// successor is not attached yet: choosing that screen again retries it.
     private var replacing = false
+    /// A new car was made but the viewers have not moved to it yet (moving
+    /// them failed): the next attach, or choosing the same screen, moves them.
+    private var viewersBehind = false
 
     /// Attaches a car unless one is. Whenever a new car is made, everyone
     /// already watching moves to it — after the receiver's lock is let go,
@@ -29,15 +32,19 @@ final class ReceiverCarPlay: CarPlay, @unchecked Sendable {
     /// the car (one lock order: never the shared screen's under this one).
     func attach() throws {
         let viewers: SharedScreen? = try lock.withLock {
-            if receiving?.hasPicture == true { return nil }
-            let fresh = receiving == nil
-            let car = try receiving ?? make(chosen)
-            try car.attach()
-            receiving = car
-            replacing = false
-            return fresh ? shared : nil
+            if receiving?.hasPicture != true {
+                let fresh = receiving == nil
+                let car = try receiving ?? make(chosen)
+                try car.attach()
+                receiving = car
+                replacing = false
+                if fresh { viewersBehind = true }
+            }
+            return viewersBehind ? shared : nil
         }
-        try viewers?.restart()
+        guard let viewers else { return }
+        try viewers.restart()
+        lock.withLock { viewersBehind = false }
     }
     var screen: CarScreen { lock.withLock { chosen } }
     func choose(screen: CarScreen) throws {
@@ -45,11 +52,14 @@ final class ReceiverCarPlay: CarPlay, @unchecked Sendable {
         let replace: Bool = lock.withLock {
             // The same screen is a no-op — unless switching to it failed
             // part-way, when it is tried again.
-            guard screen != chosen || replacing else { return false }
+            let same = screen == chosen
+            guard !same || replacing || viewersBehind else { return false }
             chosen = screen
             // A car already attached is replaced at the new screen; one not
             // attached takes it when it is.
             guard let attached = receiving else { return replacing }
+            // The car already has this screen; only its viewers are behind.
+            if same && !replacing { return true }
             attached.stop()
             receiving = nil
             replacing = true

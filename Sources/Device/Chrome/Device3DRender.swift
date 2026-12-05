@@ -33,6 +33,9 @@ public extension Device {
         guard let model = try model3D(choosing: options.model, in: models) else {
             throw DeviceModelError.noModelForDevice(kind.model)
         }
+        // The car may have changed screens while its picture was captured:
+        // CarPlay goes on a model only while the car has that model's screen.
+        try requireCarScreen(of: model.definition)
         let hinge = model.definition.scene.fold == nil ? nil : try? require(.hinge)
         let degrees = hinge?.angle()?.degrees
         let lit = hinge?.litPanel

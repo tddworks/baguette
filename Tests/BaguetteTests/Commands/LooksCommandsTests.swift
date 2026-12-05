@@ -236,6 +236,27 @@ struct LooksCommandsTests {
         #expect(ran.written == Data("RENDERED".utf8))
     }
 
+    @Test func `should refuse to render CarPlay in a model when the car doesn't have its screen`() async throws {
+        let carPlay = MockCarPlay()
+        given(carPlay).screen.willReturn(.standard)
+        let homeView = InstalledDeviceModel(
+            definition: DeviceModelDefinition(
+                schemaVersion: 1, id: "homeview", displayName: "HomeView", matches: DeviceModelMatches(),
+                asset: DeviceModelAsset(file: "device.usdz", downloadURL: nil, sha256: nil),
+                scene: DeviceModelScene(
+                    rootNode: "Root", screenNode: "Screen", screenMaterial: "Screen", nativeOrientation: .portrait,
+                    textureSize: RenderDimensions(width: 1088, height: 1088), usesScreenOverlay: false,
+                    carScreen: DeviceModelCarScreen(physicalWidthMm: 125, safeInset: 44)),
+                variantSets: []),
+            directoryURL: URL(fileURLWithPath: "/models/homeview"))
+
+        await #expect(throws: CarScreenError.notChosen(CarScreen(width: 1088, height: 1088, physicalWidthMm: 125, safeInset: 44))) {
+            try await render(["--udid", "U", "--device", "homeview"], models: models(homeView),
+                             on: routeDevices { $0.register(.carPlay) { carPlay } })
+        }
+        verify(carPlay).attach().called(0)
+    }
+
     @Test func `should refuse a live render when no model matches the device`() async throws {
         await #expect(throws: DeviceModelError.noModelForDevice("iPhone 17")) {
             try await render(["--udid", "U"], models: models(nil), on: try capturing())

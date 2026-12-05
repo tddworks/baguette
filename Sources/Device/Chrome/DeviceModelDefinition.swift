@@ -343,7 +343,8 @@ public struct DeviceModelDefinition: Equatable, Sendable, Codable {
         guard scene.textureSize.width > 0, scene.textureSize.height > 0 else {
             throw DeviceModelError.invalidTextureSize
         }
-        if let carScreen, !carScreen.isDescribable {
+        // A model shows one plane: a foldable's panels or CarPlay, never both.
+        if let carScreen, !carScreen.isDescribable || scene.fold != nil {
             throw DeviceModelError.invalidCarScreen
         }
         guard asset.file?.isEmpty == false || asset.downloadURL?.isEmpty == false
