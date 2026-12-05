@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Picture Lab — how good is your Mac's picture on your iPhone?</title>
+<link rel="canonical" href="https://baguette.tddworks.com/remote/lab/">
+<meta property="og:title" content="Picture Lab — how good is your Mac's picture on your iPhone?">
+<meta property="og:image" content="https://baguette.tddworks.com/remote/static/logo.png">
+<link rel="icon" href="../static/logo.png">
+<meta name="description" content="Open this page on your Mac, watch it from your iPhone. Smoothness, delay, sharpness, HDR and colour — each test tells you what you should see.">
+<style>
+  :root {
+    --bg: #0B0C0E; --panel: #141518; --panel2: #1B1D21; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.14);
+    --text: #F4F5F7; --dim: rgba(235,235,245,.62); --faint: rgba(235,235,245,.38);
+    --accent: #5ED3BF; --accent-ink: #04241E; --warn: #FFC45E; --bad: #FF7A7A;
+    --r: 22px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: var(--bg); color: var(--text); font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { overflow-x: hidden; }
+  a { color: var(--accent); text-decoration: none; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  /* ── top bar ───────────────────────────────────────── */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 14px 28px;
+         background: rgba(11,12,14,.72); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+         border-bottom: .5px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; }
+  .brand i { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(150deg, #7FE6D3, #2D9C88); display: grid; place-items: center; font-style: normal; color: var(--accent-ink); font-size: 15px; }
+  .brand span { color: var(--faint); font-weight: 500; }
+  .top .sp { flex: 1; }
+  .top .btn { height: 34px; padding: 0 14px; border-radius: 17px; font-size: 14px; font-weight: 600; display: grid; place-items: center; }
+  .btn.ghost { color: var(--text); background: rgba(255,255,255,.07); }
+  .btn.solid { color: var(--accent-ink); background: var(--accent); }
+
+  /* ── hero ──────────────────────────────────────────── */
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+  .hero { padding: 72px 0 28px; display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; }
+  .kicker { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 56px; line-height: 1.04; letter-spacing: -.035em; margin-top: 14px; font-weight: 800; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, #8DF0DE, #5ED3BF 45%, #7AB8FF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { color: var(--dim); font-size: 18px; line-height: 1.55; margin-top: 18px; max-width: 560px; }
+  .cta { display: flex; gap: 12px; margin-top: 28px; align-items: center; }
+  .cta .big { height: 50px; padding: 0 24px; border-radius: 25px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 10px; border: 0; cursor: pointer; }
+  .cta .big kbd { font: 600 12px ui-monospace, Menlo, monospace; background: rgba(4,36,30,.14); padding: 3px 7px; border-radius: 6px; }
+  .cta .how { color: var(--dim); font-size: 14px; }
+
+  /* the three steps, as a device diagram */
+  .steps { background: var(--panel); border: .5px solid var(--line); border-radius: 28px; padding: 22px; }
+  .steps .row { display: flex; gap: 14px; align-items: center; padding: 12px 6px; }
+  .steps .row + .row { border-top: .5px solid var(--line); }
+  .steps .n { width: 30px; height: 30px; border-radius: 15px; background: rgba(94,211,191,.14); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
+  .steps b { font-size: 15px; display: block; } .steps small { color: var(--dim); font-size: 13px; line-height: 1.45; }
+  .steps kbd { font: 600 11px ui-monospace, Menlo, monospace; background: rgba(255,255,255,.08); border: .5px solid var(--line2); padding: 1px 6px; border-radius: 5px; color: var(--text); }
+
+  /* ── what this Mac's display is ───────────────────── */
+  .facts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 28px 0 8px; }
+  .fact { background: var(--panel); border: .5px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .fact small { color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+  .fact b { display: block; font-size: 22px; margin-top: 6px; letter-spacing: -.02em; }
+  .fact .ok { color: var(--accent); } .fact .no { color: var(--warn); }
+  .fact p { color: var(--dim); font-size: 12px; margin-top: 3px; }
+
+  /* ── test cards ───────────────────────────────────── */
+  h2 { font-size: 30px; letter-spacing: -.02em; margin: 56px 0 6px; }
+  .sub { color: var(--dim); font-size: 15px; margin-bottom: 20px; }
+  .group { color: var(--faint); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin: 26px 0 12px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: var(--panel); border: .5px solid var(--line); border-radius: var(--r); overflow: hidden; cursor: pointer; transition: transform .18s, border-color .18s, background .18s; text-align: left; color: inherit; font: inherit; padding: 0; }
+  .card:hover { transform: translateY(-2px); border-color: rgba(94,211,191,.45); background: var(--panel2); }
+  .card .pv { height: 148px; position: relative; overflow: hidden; background: #000; }
+  .card .body { padding: 14px 16px 16px; }
+  .card .t { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+  .card .t kbd { margin-left: auto; font: 600 11px ui-monospace, Menlo, monospace; color: var(--faint); border: .5px solid var(--line2); padding: 1px 6px; border-radius: 5px; }
+  .card p { color: var(--dim); font-size: 13px; line-height: 1.45; margin-top: 5px; }
+  .tag { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; letter-spacing: .03em; }
+  .tag.hdr { background: linear-gradient(90deg, #FFE7A3, #FFB36B); color: #3a2300; }
+  .tag.p3 { background: rgba(122,184,255,.18); color: #9CC8FF; }
+
+  /* card previews, drawn in CSS */
+  .pv.smooth::before { content: ""; position: absolute; top: 0; bottom: 0; width: 46px; background: var(--accent); animation: slide 1.6s linear infinite; }
+  @keyframes slide { from { left: -46px } to { left: 100% } }
+  .pv.smooth .ladder { position: absolute; left: 14px; right: 14px; bottom: 14px; display: grid; grid-template-columns: repeat(30, 1fr); gap: 2px; }
+  .pv.smooth .ladder i { height: 10px; border-radius: 2px; background: rgba(255,255,255,.12); }
+  .pv.smooth .ladder i:nth-child(-n+17) { background: rgba(94,211,191,.9); } .pv.smooth .ladder i:nth-child(9) { background: var(--bad); }
+  .pv.motion { background: #fff; }
+  .pv.motion .tx { position: absolute; inset: 0; padding: 10px; columns: 3; column-gap: 10px; font-size: 6px; line-height: 1.5; color: #444; animation: up 6s linear infinite; }
+  @keyframes up { to { transform: translateY(-50%) } }
+  .pv.motion b { position: absolute; width: 60px; height: 42px; border-radius: 9px; opacity: .85; animation: fly 3s ease-in-out infinite alternate; }
+  @keyframes fly { to { transform: translate(120px, 40px) rotate(8deg) } }
+  .pv.latency { display: grid; place-items: center; background: radial-gradient(60% 80% at 50% 50%, #12302B, #000); }
+  .pv.latency div { font: 700 42px ui-monospace, Menlo, monospace; color: #fff; letter-spacing: -.02em; }
+  .pv.latency div span { color: var(--accent); }
+  .pv.text { background: #fff; color: #111; padding: 12px 14px; }
+  .pv.text p { margin: 0; font-size: 9px; line-height: 1.35; color: #111; }
+  .pv.text .grid1 { position: absolute; right: 12px; top: 12px; width: 70px; height: 70px; background-image: repeating-linear-gradient(90deg, #000 0 1px, #fff 1px 2px); }
+  .pv.text .grid2 { position: absolute; right: 90px; top: 12px; width: 40px; height: 40px; background: conic-gradient(#000 25%, #fff 0 50%, #000 0 75%, #fff 0) 0 0 / 2px 2px; }
+  .pv.hdr { background: linear-gradient(90deg, #000, #fff); }
+  .pv.hdr .patch { position: absolute; top: 22px; width: 15%; height: 70px; border-radius: 6px; }
+  .pv.p3 { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .pv.p3 div { position: relative; }
+  .pv.p3 div::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 50%; }
+  .pv.blacks { display: grid; grid-template-rows: 1fr 1fr; }
+  .pv.blacks .r { display: grid; grid-template-columns: repeat(12, 1fr); }
+  .pv.bands { display: grid; grid-template-rows: repeat(4, 1fr); }
+  .pv.chroma { background: repeating-linear-gradient(90deg, #E8002D 0 2px, #0033CC 2px 4px); }
+  .pv.chroma span { position: absolute; left: 14px; bottom: 14px; font-size: 11px; font-weight: 700; color: #FF2E2E; background: #0026B8; padding: 4px 8px; border-radius: 4px; }
+  .pv.checker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 10px; background: #1a1a1a; }
+  .pv.checker i { border-radius: 3px; }
+
+  /* ── about / footer ───────────────────────────────── */
+  .about { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+  .about div { background: var(--panel); border: .5px solid var(--line); border-radius: 18px; padding: 18px; }
+  .about b { font-size: 15px; } .about p { color: var(--dim); font-size: 13px; line-height: 1.55; margin-top: 6px; }
+  footer { color: var(--faint); font-size: 13px; padding: 48px 0 64px; display: flex; gap: 18px; }
+
+  /* ── the test, full screen ────────────────────────── */
+  .stage { position: fixed; inset: 0; z-index: 50; background: #000; display: none; }
+  .stage.on { display: block; }
+  .stage .scene { position: absolute; inset: 0; overflow: hidden; }
+  .hud { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 6px; padding: 6px;
+         border-radius: 999px; background: rgba(20,21,24,.78); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: .5px solid var(--line2);
+         box-shadow: 0 10px 30px rgba(0,0,0,.4); transition: opacity .4s, transform .4s; color: var(--text); }
+  .hud.away { opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
+  .hud button { all: unset; cursor: pointer; height: 36px; min-width: 36px; padding: 0 12px; border-radius: 18px; display: grid; place-items: center; font-size: 14px; font-weight: 600; color: var(--text); }
+  .hud button:hover { background: rgba(255,255,255,.1); }
+  .hud .title { padding: 0 12px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .hud .title small { color: var(--faint); font-weight: 600; margin-left: 6px; }
+  .hud .sep { width: 1px; height: 20px; background: var(--line2); }
+  .guide { position: absolute; top: 22px; right: 22px; z-index: 5; width: 330px; padding: 16px 18px; border-radius: 20px; background: rgba(20,21,24,.82);
+           backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: .5px solid var(--line2); color: var(--text); transition: opacity .4s; }
+  .guide.away { opacity: 0; pointer-events: none; }
+  .guide h3 { font-size: 15px; } .guide h3 small { color: var(--faint); font-weight: 600; font-size: 12px; margin-left: 6px; }
+  .guide ul { list-style: none; padding: 0; margin-top: 10px; }
+  .guide li { font-size: 13px; line-height: 1.45; color: var(--dim); padding: 7px 0 7px 26px; position: relative; border-top: .5px solid var(--line); }
+  .guide li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 14px; height: 14px; border-radius: 7px; border: 1.5px solid var(--accent); }
+  .guide li b { color: var(--text); }
+  .guide .bad { margin-top: 10px; font-size: 12px; color: var(--warn); line-height: 1.45; }
+  .scenelabel { position: absolute; font: 600 12px -apple-system, system-ui; color: rgba(255,255,255,.7); }
+  .scenelabel.dark { color: rgba(0,0,0,.6); }
+
+  /* scene: smoothness */
+  .s-smooth { background: #0E0F11; }
+  .s-smooth .bar { position: absolute; top: 0; bottom: 0; width: 140px; background: var(--accent); will-change: transform; }
+  .s-smooth .ladder { position: absolute; left: 48px; right: 48px; bottom: 110px; display: grid; gap: 3px; }
+  .s-smooth .ladder i { height: 22px; border-radius: 4px; background: rgba(255,255,255,.08); }
+  .s-smooth .ladder i.on { background: var(--accent); }
+  .s-smooth .count { position: absolute; left: 48px; top: 40px; font: 800 96px ui-monospace, Menlo, monospace; letter-spacing: -.04em; color: #fff; }
+  .s-smooth .count small { display: block; font: 600 15px -apple-system, system-ui; color: var(--faint); letter-spacing: 0; margin-top: 4px; }
+  .s-smooth .ball { position: absolute; width: 64px; height: 64px; border-radius: 32px; background: #fff; top: 50%; will-change: transform; }
+  /* scene: latency */
+  .s-latency { display: grid; place-items: center; background: radial-gradient(60% 70% at 50% 45%, #10332D, #000 75%); }
+  .s-latency .clock { font: 800 min(18vw, 260px) ui-monospace, Menlo, monospace; letter-spacing: -.05em; color: #fff; text-align: center; line-height: 1; }
+  .s-latency .clock span { color: var(--accent); }
+  .s-latency .flash { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); width: 120px; height: 120px; border-radius: 60px; background: #fff; opacity: 0; }
+  .s-latency .note { position: absolute; left: 0; right: 0; bottom: 92px; text-align: center; color: var(--dim); font-size: 16px; }
+  /* scene: text */
+  .s-text { background: #fff; color: #111; display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; padding: 60px; }
+  .s-text h4 { font-size: 13px; color: #888; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin: 18px 0 6px; }
+  .s-text .sizes p { margin: 3px 0; color: #111; }
+  .s-text .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-content: start; }
+  .s-text .tiles figure div { aspect-ratio: 1; border: 1px solid #ddd; }
+  .s-text .tiles small { display: block; font-size: 11px; color: #777; margin-top: 4px; }
+  /* scene: hdr */
+  .s-hdr { background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+  .s-hdr video { width: min(92vw, 1500px); border-radius: 10px; background: #111; }
+  .s-hdr .ref { display: flex; gap: 14px; align-items: center; color: var(--dim); font-size: 14px; }
+  .s-hdr .ref i { width: 60px; height: 34px; border-radius: 6px; background: #fff; display: inline-block; }
+  .s-hdr .ref .edr { background: color(rec2100-pq 0.75 0.75 0.75); }
+  /* scene: p3 */
+  .s-p3 { background: color(display-p3 0 0.72 0.64); display: grid; grid-template-rows: 1fr 1fr; }
+  .s-p3 .pairs { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .s-p3 .pair { display: grid; grid-template-rows: 1fr 1fr; }
+  .s-p3 .shapes { position: relative; }
+  .s-p3 .shapes > * { position: absolute; top: 50%; transform: translateY(-50%); }
+  /* scene: blacks / whites */
+  .s-steps { background: #808080; display: grid; grid-template-rows: 1fr 1fr; gap: 0; }
+  .s-steps .r { display: grid; }
+  .s-steps .r div { display: grid; place-items: end center; padding-bottom: 10px; font: 600 11px ui-monospace, Menlo, monospace; }
+  /* scene: bands */
+  .s-bands { display: grid; grid-template-rows: repeat(5, 1fr); }
+  .s-bands div { position: relative; }
+  /* scene: chroma */
+  .s-chroma { background: #fff; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; }
+  .s-chroma > div { position: relative; display: grid; place-items: center; }
+  .s-chroma .big { font-size: 22px; font-weight: 700; padding: 10px 16px; border-radius: 8px; }
+  .s-chroma .small { font-size: 11px; font-weight: 600; padding: 6px 10px; border-radius: 6px; }
+  /* scene: checker */
+  .s-checker { background: #2a2a2a; display: grid; grid-template-columns: 2fr 1fr; gap: 40px; padding: 60px 60px 110px; }
+  .s-checker .chart { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; align-content: center; }
+  .s-checker .chart i { aspect-ratio: 1; border-radius: 6px; position: relative; }
+  .s-checker .chart i span { position: absolute; left: 6px; bottom: 5px; font: 600 10px ui-monospace, Menlo, monospace; color: rgba(255,255,255,.8); mix-blend-mode: difference; }
+  .s-checker .skin { display: grid; grid-template-rows: repeat(8, 1fr); gap: 8px; }
+  .s-checker .skin i { border-radius: 8px; }
+
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .cards, .about { grid-template-columns: 1fr 1fr; } .facts { grid-template-columns: 1fr 1fr; } h1 { font-size: 42px; } }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand"><i>◉</i>Picture Lab <span>· Baguette Remote</span></div>
+  <div class="sp"></div>
+  <a class="btn ghost" href="../">Baguette Remote</a>
+  <button class="btn solid" style="border:0;cursor:pointer" onclick="openTest(0)">Start the tests</button>
+</div>
+
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <div class="kicker">Open on your Mac · watch from your iPhone</div>
+      <h1>How good is your Mac's picture <em>on your iPhone?</em></h1>
+      <p class="lead">Ten tests for what a remote picture can lose on the way: smoothness, delay, sharp text, HDR, wide colour, shadows and gradients. Each one tells you exactly what you should see, so you can judge it in seconds, with Baguette Remote or any other app.</p>
+      <div class="cta">
+        <button class="big" onclick="openTest(0)">Start the tests <kbd>Space</kbd></button>
+        <span class="how">← → to move between tests, from your iPhone's keys</span>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="row"><div class="n">1</div><div><b>Open this page in Safari on your Mac</b><small>Full screen is best. Safari shows HDR and wide colour; other browsers may not.</small></div></div>
+      <div class="row"><div class="n">2</div><div><b>Watch it from your iPhone</b><small>In Baguette Remote, High Performance. Keep your hands off: the same motion every time.</small></div></div>
+      <div class="row"><div class="n">3</div><div><b>Step through with <kbd>←</kbd> <kbd>→</kbd></b><small>From the keys over your iPhone's keyboard. Compare with the Mac's own screen beside it.</small></div></div>
+    </div>
+  </section>
+
+  <div class="facts">
+    <div class="fact"><small>This screen</small><b id="f-hz">… Hz</b><p>measured, as Safari draws</p></div>
+    <div class="fact"><small>Resolution</small><b id="f-res">…</b><p id="f-scale">…</p></div>
+    <div class="fact"><small>HDR</small><b id="f-hdr">…</b><p id="f-hdr-p">…</p></div>
+    <div class="fact"><small>Wide colour</small><b id="f-p3">…</b><p id="f-p3-p">…</p></div>
+    <div class="fact"><small>Browser</small><b id="f-br">…</b><p id="f-br-p">…</p></div>
+  </div>
+
+  <h2>The tests</h2>
+  <p class="sub">Pick one, or start from the first and step through. Each opens full screen with a short checklist, which fades once you start watching.</p>
+  <div id="cards"></div>
+
+  <h2>Reading what you see</h2>
+  <div class="about">
+    <div><b>Judge by eye, side by side</b><p>Hold your iPhone next to the Mac. A screen recording of the iPhone may be SDR or compressed itself: what you see on the glass is what counts.</p></div>
+    <div><b>Why things go missing</b><p>The picture is video. Fast motion costs bandwidth, colour is kept at half resolution (4:2:0), and HDR or wide colour only survive if both ends carry them.</p></div>
+    <div><b>Fair comparisons</b><p>Same Mac, same network, same test, hands off. Motion tests repeat exactly, so two apps, or two settings, can be compared frame for frame.</p></div>
+  </div>
+
+  <footer><span>Picture Lab · made for <a href="../">Baguette Remote</a></span><span>Works with any remote app</span></footer>
+</div>
+
+<!-- the test, full screen -->
+<div class="stage" id="stage">
+  <div class="scene" id="scene"></div>
+  <div class="guide" id="guide"></div>
+  <div class="hud" id="hud">
+    <button onclick="closeTest()" title="Back (Esc)">✕</button><div class="sep"></div>
+    <button onclick="step(-1)" title="Previous (←)">‹</button>
+    <div class="title" id="hud-title"></div>
+    <button onclick="step(1)" title="Next (→)">›</button><div class="sep"></div>
+    <button onclick="togglePause()" id="hud-pause" title="Pause motion (Space)">Pause</button>
+    <button onclick="toggleGuide()" title="Checklist (G)">Checklist</button>
+    <button onclick="toggleFull()" title="Full screen (F)">Full screen</button>
+  </div>
+</div>
+
+<script>
+/* ── the tests ─────────────────────────────────────────── */
+const SRGB_CHECKER = ['#735244','#c29682','#627a9d','#576c43','#8580b1','#67bdaa','#d67e2c','#505ba6','#c15a63','#5e3c6c','#9dbc40','#e0a32e',
+                      '#383d96','#469449','#af363c','#e7c71f','#bb5695','#0885a1','#f3f3f2','#c8c8c8','#a0a0a0','#7a7a79','#555555','#343434'];
+const TESTS = [
+  { id: 'smooth', group: 'Motion', name: 'Smoothness', key: '1', pv: 'smooth',
+    desc: 'A bar sweeping at your screen\'s rate and a frame ladder. Dropped frames show as gaps.',
+    see: ['<b>The bar glides</b>, never jumps or stutters', '<b>The ladder fills in order</b>, one cell per frame, with no cells skipped', '<b>The ball bounces evenly</b> at the same speed on the way up and down'],
+    bad: 'Gaps in the ladder are frames that never reached your iPhone. Judder that comes and goes points to the network.' },
+  { id: 'motion', group: 'Motion', name: 'Motion stress', key: '2', pv: 'motion',
+    desc: 'Scrolling text and flying colour blocks, the encoder at its hardest.',
+    see: ['<b>The text stays readable</b> while it scrolls', '<b>The blocks keep sharp edges</b>, without trails or blocky smears', '<b>The counter keeps counting</b> without pauses'],
+    bad: 'Smearing that clears when motion stops means the picture is short of bandwidth. Try a lighter picture setting.' },
+  { id: 'latency', group: 'Motion', name: 'Delay', key: '3', pv: 'latency',
+    desc: 'A millisecond clock. Photograph your iPhone beside the Mac: the difference is the delay.',
+    see: ['<b>Take one photo</b> with both the Mac and your iPhone in it', '<b>Subtract</b> the iPhone\'s number from the Mac\'s: that\'s the delay', '<b>Under 100 ms</b> feels instant; under 50 ms is excellent'],
+    bad: 'The circle flashes once a second; if it lags, so does every click. Wi-Fi adds more delay than a cable.' },
+  { id: 'text', group: 'Detail', name: 'Text and fine detail', key: '4', pv: 'text',
+    desc: 'Small type from 9 to 18 px, 1-pixel lines and checkerboards.',
+    see: ['<b>9 px text is readable</b>, not a grey blur', '<b>The 1-pixel stripes</b> stay stripes, not a flat grey', '<b>The checkerboard</b> stays even, with no moiré waves'],
+    bad: 'Blur everywhere means the picture is scaled. Waves in the patterns mean it is scaled by an odd amount.' },
+  { id: 'steps', group: 'Detail', name: 'Shadows and highlights', key: '5', pv: 'blacks',
+    desc: 'The darkest and brightest 25 shades, each its own box.',
+    see: ['<b>Every box is a different shade</b>, in both rows', '<b>Box 0 is black</b>, and 16 is clearly lighter than it'],
+    bad: 'The first dark boxes merging means crushed shadows. Washed-out greys with 16 looking black mean a video-range mismatch.' },
+  { id: 'bands', group: 'Detail', name: 'Gradients', key: '6', pv: 'bands',
+    desc: 'Smooth ramps, in grey and colour, with the darkest stretched out.',
+    see: ['<b>Every ramp is smooth</b>, with no visible steps', '<b>The dark ramp</b> (top) is smooth too, where banding starts first'],
+    bad: 'Steps or rings are banding: too little bandwidth or an 8-bit picture.' },
+  { id: 'hdr', group: 'Colour', name: 'HDR highlights', key: '7', pv: 'hdr', tag: 'hdr',
+    desc: 'Patches from 100 to 2000 nits, brighter than white, on an HDR display.',
+    see: ['<b>The 400 to 2000 patches glow</b> brighter than the white box', '<b>Each patch is a step brighter</b> than the last', '<b>The ramp keeps rising</b> to the right instead of flattening'],
+    bad: 'All patches matching the white box means HDR was lost. Your Mac needs an HDR display, and the app must carry HDR.' },
+  { id: 'p3', group: 'Colour', name: 'Wide colour (P3)', key: '8', pv: 'p3', tag: 'p3',
+    desc: 'Display P3 against sRGB, and shapes only wide colour can show.',
+    see: ['<b>In each pair, the top half is more vivid</b> (P3) than the bottom (sRGB)', '<b>You can see a circle, a square and a triangle</b> on the teal below'],
+    bad: 'Identical halves and no shapes mean colour was squeezed to sRGB on the way.' },
+  { id: 'chroma', group: 'Colour', name: 'Colour edges', key: '9', pv: 'chroma',
+    desc: 'Coloured text and 1-pixel colour stripes, where half-resolution colour shows.',
+    see: ['<b>Red text on blue</b> keeps clean edges', '<b>Small coloured text</b> is as sharp as black text', '<b>The red and blue stripes</b> stay stripes'],
+    bad: 'Bleeding edges and muddy purple stripes are 4:2:0 colour. Every video picture has some; less is better.' },
+  { id: 'checker', group: 'Colour', name: 'Everyday colours', key: '0', pv: 'checker',
+    desc: 'A 24-patch colour chart and a range of skin tones.',
+    see: ['<b>Hold your iPhone beside the Mac</b>: the patches should match', '<b>Skin tones</b> look natural, not orange or grey'],
+    bad: 'A hue shift across the chart points to a colour-space mismatch.' },
+];
+
+/* ── cards ─────────────────────────────────────────────── */
+function preview(t) {
+  switch (t.pv) {
+    case 'smooth': return `<div class="pv smooth"><div class="ladder">${'<i></i>'.repeat(30)}</div></div>`;
+    case 'motion': return `<div class="pv motion"><div class="tx">${'Mac screen sharing keeps every frame moving while text scrolls past. '.repeat(40)}</div><b style="left:20px;top:20px;background:#e74c3c"></b><b style="left:120px;top:60px;background:#3498db;animation-delay:-1s"></b><b style="left:60px;top:80px;background:#f1c40f;animation-delay:-2s"></b></div>`;
+    case 'latency': return `<div class="pv latency"><div>12:04<span>.381</span></div></div>`;
+    case 'text': return `<div class="pv text"><p style="font-size:14px;font-weight:700">The quick brown fox</p><p>jumps over the lazy dog, 0123456789.</p><p style="font-size:7px">Small type stays sharp when nothing is scaled.</p><div class="grid1"></div><div class="grid2"></div></div>`;
+    case 'hdr': return `<div class="pv hdr">${[200,400,600,1000,2000].map((n,i)=>`<div class="patch" style="left:${6+i*18}%;background:color(rec2100-pq ${(.5+i*.1).toFixed(2)} ${(.5+i*.1).toFixed(2)} ${(.5+i*.1).toFixed(2)})"></div>`).join('')}</div>`;
+    case 'p3': return `<div class="pv p3">${[['1 0 0','#ff0000'],['0 1 0','#00ff00'],['0 0.85 0.75','#00d9bf']].map(([p,s])=>`<div style="background:color(display-p3 ${p})"><span style="position:absolute;left:0;right:0;bottom:0;height:50%;background:${s}"></span></div>`).join('')}</div>`;
+    case 'blacks': return `<div class="pv blacks"><div class="r">${Array.from({length:12},(_,i)=>`<i style="background:rgb(${i*2},${i*2},${i*2})"></i>`).join('')}</div><div class="r">${Array.from({length:12},(_,i)=>`<i style="background:rgb(${233+i*2},${233+i*2},${233+i*2})"></i>`).join('')}</div></div>`;
+    case 'bands': return `<div class="pv bands"><i style="background:linear-gradient(90deg,#000,#222)"></i><i style="background:linear-gradient(90deg,#000,#fff)"></i><i style="background:linear-gradient(90deg,#001b3d,#5ED3BF)"></i><i style="background:linear-gradient(90deg,#3a0010,#ffb36b)"></i></div>`;
+    case 'chroma': return `<div class="pv chroma"><span>Red on blue</span></div>`;
+    case 'checker': return `<div class="pv checker">${SRGB_CHECKER.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`;
+  }
+}
+const groups = [...new Set(TESTS.map(t => t.group))];
+document.getElementById('cards').innerHTML = groups.map(g => `<div class="group">${g}</div><div class="cards" style="grid-template-columns:repeat(${TESTS.filter(t => t.group === g).length === 4 ? 4 : 3},1fr)">${
+  TESTS.map((t, i) => t.group !== g ? '' : `<button class="card" onclick="openTest(${i})">${preview(t)}<div class="body"><div class="t">${t.name}${t.tag ? `<span class="tag ${t.tag}">${t.tag.toUpperCase()}</span>` : ''}<kbd>${t.key}</kbd></div><p>${t.desc}</p></div></button>`).join('')
+}</div>`).join('');
+
+/* ── what this display is ─────────────────────────────── */
+const hdr = matchMedia('(dynamic-range: high)').matches, p3 = matchMedia('(color-gamut: p3)').matches;
+document.getElementById('f-res').textContent = `${screen.width} × ${screen.height}`;
+document.getElementById('f-scale').textContent = `points · ${devicePixelRatio}× pixels`;
+setFact('f-hdr', hdr, 'Yes', 'No', hdr ? 'brighter-than-white works here' : 'the HDR test will look flat');
+setFact('f-p3', p3, 'Display P3', 'sRGB', p3 ? 'the P3 test can show' : 'the P3 test can\'t show here');
+const safari = /Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent);
+document.getElementById('f-br').textContent = safari ? 'Safari' : (/Chrome/.test(navigator.userAgent) ? 'Chrome' : 'Other');
+document.getElementById('f-br-p').textContent = safari ? 'best for HDR and colour' : 'Safari shows HDR best';
+function setFact(id, ok, yes, no, note) { const b = document.getElementById(id); b.textContent = ok ? yes : no; b.className = ok ? 'ok' : 'no'; document.getElementById(id + '-p').textContent = note; }
+(function measureHz() {
+  let n = 0, t0 = 0;
+  function f(t) { if (!t0) t0 = t; n++; if (t - t0 < 1000) requestAnimationFrame(f); else document.getElementById('f-hz').textContent = Math.round(n * 1000 / (t - t0)) + ' Hz'; }
+  requestAnimationFrame(f);
+})();
+
+/* ── the stage ─────────────────────────────────────────── */
+let current = -1, paused = false, frame = 0, raf = 0, idle = 0;
+const stage = document.getElementById('stage'), scene = document.getElementById('scene'), guide = document.getElementById('guide'), hud = document.getElementById('hud');
+
+function openTest(i) {
+  current = (i + TESTS.length) % TESTS.length;
+  const t = TESTS[current];
+  history.replaceState(null, '', '#' + t.id);
+  stage.classList.add('on'); document.body.style.overflow = 'hidden';
+  scene.className = 'scene s-' + t.id;
+  scene.innerHTML = build(t);
+  document.getElementById('hud-title').innerHTML = `${t.name}<small>${current + 1} / ${TESTS.length}</small>`;
+  guide.innerHTML = `<h3>${t.name}<small>what you should see</small></h3><ul>${t.see.map(s => `<li>${s}</li>`).join('')}</ul><div class="bad">${t.bad}</div>`;
+  guide.classList.remove('away'); wake();
+  if (t.id === 'hdr') { const v = scene.querySelector('video'); v && v.play().catch(() => {}); }
+  frame = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+}
+function closeTest() { history.replaceState(null, '', location.pathname); stage.classList.remove('on'); document.body.style.overflow = ''; cancelAnimationFrame(raf); current = -1; if (document.fullscreenElement) document.exitFullscreen(); }
+function step(d) { openTest(current + d); }
+function togglePause() { paused = !paused; document.getElementById('hud-pause').textContent = paused ? 'Play' : 'Pause'; }
+function toggleGuide() { guide.classList.toggle('away'); }
+function toggleFull() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+// The controls step aside while you watch, and come back with the mouse or a key.
+function wake() { hud.classList.remove('away'); clearTimeout(idle); idle = setTimeout(() => { hud.classList.add('away'); guide.classList.add('away'); }, 4000); }
+addEventListener('mousemove', () => current >= 0 && wake());
+addEventListener('keydown', e => {
+  if (current < 0) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); openTest(0); } else { const i = TESTS.findIndex(t => t.key === e.key); if (i >= 0) openTest(i); } return; }
+  wake();
+  if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
+  else if (e.key === 'Escape') closeTest(); else if (e.key === ' ') { e.preventDefault(); togglePause(); }
+  else if (e.key === 'g' || e.key === 'G') toggleGuide(); else if (e.key === 'f' || e.key === 'F') toggleFull();
+  else { const i = TESTS.findIndex(t => t.key === e.key); if (i >= 0) openTest(i); }
+});
+
+function build(t) {
+  switch (t.id) {
+    case 'smooth': return `<div class="bar" id="bar"></div><div class="ball" id="ball" style="left:72%"></div>
+      <div class="count"><span id="cnt">0</span><small>frames · <span id="hz">…</span></small></div>
+      <div class="ladder" id="ladder" style="grid-template-columns:repeat(60,1fr)">${'<i></i>'.repeat(60)}</div>`;
+    case 'motion': return `<div id="col" style="position:absolute;left:0;right:0;top:0;padding:24px 48px;columns:3;column-gap:40px;font:17px/1.55 -apple-system,system-ui;color:#222;background:#fff;min-height:200%">${
+        'Mac screen sharing over Wi-Fi keeps every frame moving. Scrolling text and colour blocks make the encoder work as hard as a real page does. '.repeat(160)}</div>
+      ${['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#1abc9c'].map((c,i)=>`<div class="fly" style="position:absolute;width:260px;height:180px;border-radius:22px;background:${c};opacity:.88;will-change:transform"></div>`).join('')}
+      <div class="mono" id="cnt" style="position:absolute;right:28px;top:22px;font-size:40px;font-weight:800;background:#000;color:var(--accent);padding:6px 16px;border-radius:12px">0</div>`;
+    case 'latency': return `<div class="flash" id="flash"></div><div class="clock mono" id="clock">00:00<span>.000</span></div><div class="note">Photograph your iPhone and the Mac together · the difference is the delay</div>`;
+    case 'text': return `<div class="sizes">${[18,16,14,13,12,11,10,9].map(s=>`<p style="font-size:${s}px">${s} px · The quick brown fox jumps over the lazy dog. 0123456789 — Ilil1|</p>`).join('')}
+        <h4>Light on dark</h4><div style="background:#111;color:#eee;padding:12px 14px;border-radius:8px">${[13,11,9].map(s=>`<p style="font-size:${s}px;margin:2px 0;color:#eee">${s} px · Thin light text is the first to soften.</p>`).join('')}</div></div>
+      <div><h4>Patterns</h4><div class="tiles">${[
+        ['repeating-linear-gradient(90deg,#000 0 1px,#fff 1px 2px)','1 px vertical'],
+        ['repeating-linear-gradient(0deg,#000 0 1px,#fff 1px 2px)','1 px horizontal'],
+        ['conic-gradient(#000 25%,#fff 0 50%,#000 0 75%,#fff 0) 0 0/2px 2px','1 px checkerboard'],
+        ['repeating-linear-gradient(90deg,#000 0 2px,#fff 2px 4px)','2 px vertical'],
+        ['repeating-radial-gradient(circle at 50% 50%,#000 0 1px,#fff 1px 3px)','rings'],
+        ['repeating-linear-gradient(45deg,#000 0 1px,#fff 1px 3px)','diagonal']
+      ].map(([bg,n])=>`<figure style="margin:0"><div style="background:${bg}"></div><small>${n}</small></figure>`).join('')}</div></div>`;
+    case 'hdr': return `<video src="../static/hdr-patches.mp4" muted loop playsinline autoplay></video>
+      <div class="ref"><i></i> white (SDR) <i class="edr"></i> brighter than white (CSS, ${hdr ? 'should glow' : 'needs an HDR display'})</div>`;
+    case 'p3': return `<div class="pairs">${[['1 0 0','#ff0000','red'],['0 1 0','#00ff00','green'],['0 0 1','#0000ff','blue'],['1 0.85 0','#ffd900','yellow']].map(([p,s,n])=>
+        `<div class="pair"><div style="background:color(display-p3 ${p});display:grid;place-items:end start;padding:10px"><span class="scenelabel" style="position:static">P3 ${n}</span></div><div style="background:${s};display:grid;place-items:end start;padding:10px"><span class="scenelabel" style="position:static">sRGB ${n}</span></div></div>`).join('')}</div>
+      <div class="shapes"><div style="left:18%;width:180px;height:180px;border-radius:90px;background:rgb(0,184,163)"></div>
+        <div style="left:44%;width:170px;height:170px;background:rgb(0,184,163)"></div>
+        <div style="left:70%;width:0;height:0;border-left:100px solid transparent;border-right:100px solid transparent;border-bottom:180px solid rgb(0,184,163)"></div>
+        <span class="scenelabel" style="left:24px;bottom:96px;top:auto;transform:none">sRGB shapes on Display P3 teal</span></div>`;
+    case 'steps': return `<div class="r" style="grid-template-columns:repeat(25,1fr)">${Array.from({length:25},(_,i)=>`<div style="background:rgb(${i},${i},${i});color:#666">${i}</div>`).join('')}</div>
+      <div class="r" style="grid-template-columns:repeat(25,1fr)">${Array.from({length:25},(_,i)=>`<div style="background:rgb(${231+i},${231+i},${231+i});color:#999">${231+i}</div>`).join('')}</div>`;
+    case 'bands': return [['#000','#262626','dark: 0 → 38'],['#000','#fff','grey: 0 → 255'],['#00111f','#5ED3BF','teal'],['#2a0012','#ffb36b','sunset'],['#0b0030','#7ab8ff','sky']]
+        .map(([a,b,n])=>`<div style="background:linear-gradient(90deg,${a},${b})"><span class="scenelabel" style="left:16px;top:12px">${n}</span></div>`).join('');
+    case 'chroma': return [['#FF2E2E','#0026B8'],['#00C853','#D500F9'],['#0026B8','#FFD600']].map(([f,b])=>
+        `<div style="background:${b}"><span class="big" style="color:${f}">Coloured text</span></div>`).join('') +
+      [['#E8002D','#0033CC'],['#00B050','#FF00AA'],['#0055FF','#FF7A00']].map(([a,b])=>
+        `<div style="background:repeating-linear-gradient(90deg,${a} 0 1px,${b} 1px 2px)"><span class="small" style="background:#fff;color:${a}">small coloured text · 11 px</span></div>`).join('');
+    case 'checker': return `<div class="chart">${SRGB_CHECKER.map(c=>`<i style="background:${c}"><span>${c}</span></i>`).join('')}</div>
+      <div class="skin">${['#f6e0d0','#efc9ae','#e1ac88','#c98d64','#a96f4a','#8a5537','#6b3e26','#4a2a1a'].map(c=>`<i style="background:${c}"></i>`).join('')}</div>`;
+  }
+}
+
+// A link straight to a test: picture-lab.html#hdr
+function fromHash() { const i = TESTS.findIndex(t => '#' + t.id === location.hash); if (i >= 0) openTest(i); }
+addEventListener('hashchange', fromHash);
+setTimeout(fromHash, 0);
+
+/* ── motion, frame by frame ───────────────────────────── */
+let last = 0, frames = [], ladderAt = 0;
+function tick(now) {
+  raf = requestAnimationFrame(tick);
+  const t = TESTS[current]; if (!t) return;
+  if (t.id === 'latency') {     // the clock runs even when paused: it is a clock
+    const d = new Date(), ms = String(d.getMilliseconds()).padStart(3, '0');
+    document.getElementById('clock').innerHTML = `${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}<span>.${ms}</span>`;
+    document.getElementById('flash').style.opacity = d.getMilliseconds() < 100 ? 1 : 0;
+    return;
+  }
+  if (paused) return;
+  frame++;
+  if (t.id === 'smooth') {
+    const w = innerWidth + 140, speed = w / 120;                  // two seconds a sweep at 60 Hz
+    document.getElementById('bar').style.transform = `translateX(${(frame * speed) % w - 140}px)`;
+    const y = Math.abs(Math.sin(frame / 40)) * (innerHeight * .32);
+    document.getElementById('ball').style.transform = `translateY(${-y}px)`;
+    document.getElementById('cnt').textContent = frame;
+    const cells = document.getElementById('ladder').children, i = frame % 60;
+    if (i === 0) for (const c of cells) c.classList.remove('on');
+    cells[i].classList.add('on');
+    frames.push(now); while (frames.length && now - frames[0] > 1000) frames.shift();
+    document.getElementById('hz').textContent = frames.length + ' Hz';
+  } else if (t.id === 'motion') {
+    document.getElementById('col').style.transform = `translateY(${-(frame * 6) % (innerHeight * 1.2)}px)`;
+    scene.querySelectorAll('.fly').forEach((b, i) => {
+      b.style.transform = `translate(${innerWidth/2 + Math.sin(frame/40 + i) * innerWidth*.4 - 130}px, ${innerHeight/2 + Math.cos(frame/33 + i*1.3) * innerHeight*.4 - 90}px)`;
+    });
+    document.getElementById('cnt').textContent = frame;
+  }
+}
+</script>
+</body>
+</html>
