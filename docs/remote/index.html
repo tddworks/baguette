@@ -372,6 +372,12 @@
               color: var(--on-accent); background: var(--accent); }
   .step2 h4 { margin-top: 16px; font-size: 19px; letter-spacing: -.01em; }
   .step2 p { margin-top: 8px; font-size: 15px; color: rgba(255,255,255,.62); }
+  .macapp { margin-top: 18px; padding: 26px; border-radius: 24px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    display: grid; grid-template-columns: 96px 1fr auto; gap: 22px; align-items: center; }
+  .macapp img { width: 96px; height: 96px; }
+  .macapp h4 { font-size: 19px; letter-spacing: -.01em; }
+  .macapp p { margin-top: 8px; font-size: 15px; color: rgba(255,255,255,.62); }
+  .macapp .fine { margin-top: 10px; font-size: 13px; color: rgba(255,255,255,.45); }
 
   .quiet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 44px; }
   .quiet div { padding: 22px 24px; border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
@@ -394,6 +400,7 @@
     .hero .show .device.turned { transform: rotate(90deg) scale(.6); }
     .feature .frame { width: 100%; }
     .steps, .quiet { grid-template-columns: 1fr; }
+    .macapp { grid-template-columns: 1fr; text-align: center; justify-items: center; }
     section.block { padding: 72px 0; }
   }
 
@@ -654,6 +661,13 @@
     <div class="step2"><div class="n">2</div><h4>Open the app and sign in</h4><p>It finds Macs on your Wi-Fi; away from home, type the Mac’s address or Tailscale name. Your password stays in this iPhone’s Keychain.</p></div>
     <div class="step2"><div class="n">3</div><h4>For simulators and phones</h4><p>Run <code style="font:600 13px ui-monospace,Menlo,monospace;color:var(--accent)">baguette serve --share-mac --host 0.0.0.0</code> on the Mac and they appear in the Devices tab.</p></div>
   </div>
+  <div class="macapp" id="mac-app">
+    <img src="static/mac-app.png" alt="Baguette Remote for Mac">
+    <div><h4>Optional: Baguette Remote for Mac</h4>
+      <p>A small menu-bar app that tells your phone which app is in front. The keys under the picture then fit it — a new tab in a browser, ⌃C in a terminal — and the app stack switches between your open apps.</p>
+      <div class="fine">macOS 26 or later · signed and notarized by Apple · no account, no permissions</div></div>
+    <a class="btn" href="static/downloads/BaguetteRemote.dmg" download>Download for Mac</a>
+  </div>
 </div></section>
 
 <section class="block" id="private"><div class="wrap">
@@ -671,6 +685,7 @@
   <h2>Try the public beta.</h2>
   <p>Free while in beta, for iPhone and iPad on iOS 26 or later.</p>
   <a class="btn" href="https://testflight.apple.com/join/1KUrwc3S">Join the beta on TestFlight</a>
+  <a class="btn ghost" href="#mac-app">Baguette Remote for Mac</a>
 </div></section>
 
 <footer><div class="wrap"><a href="compare/" style="color:rgba(255,255,255,.7);text-decoration:underline">How it compares with other remote desktop apps</a> · <a href="lab/" style="color:rgba(255,255,255,.7);text-decoration:underline">Picture Lab: test your Mac's picture</a> · <a href="privacy/" style="color:rgba(255,255,255,.7);text-decoration:underline">Privacy Policy</a><br><br>© 2026 Baguette Remote. An independent app, not affiliated with Apple, Anthropic, OpenAI, Google or Tailscale. Mac, macOS, iPhone, iPad and TestFlight are trademarks of Apple Inc. Claude is a trademark of Anthropic, PBC. Codex is a trademark of OpenAI. Android is a trademark of Google LLC. Tailscale is a trademark of Tailscale Inc.</div></footer>
