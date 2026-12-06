@@ -372,12 +372,216 @@
               color: var(--on-accent); background: var(--accent); }
   .step2 h4 { margin-top: 16px; font-size: 19px; letter-spacing: -.01em; }
   .step2 p { margin-top: 8px; font-size: 15px; color: rgba(255,255,255,.62); }
-  .macapp { margin-top: 18px; padding: 26px; border-radius: 24px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
-    display: grid; grid-template-columns: 96px 1fr auto; gap: 22px; align-items: center; }
-  .macapp img { width: 96px; height: 96px; }
-  .macapp h4 { font-size: 19px; letter-spacing: -.01em; }
-  .macapp p { margin-top: 8px; font-size: 15px; color: rgba(255,255,255,.62); }
-  .macapp .fine { margin-top: 10px; font-size: 13px; color: rgba(255,255,255,.45); }
+@keyframes tap1 { 0%,30%,100% { transform: scale(0); opacity: 0 } 8% { transform: scale(1); opacity: 1 } 20% { transform: scale(.85); opacity: .9 } }
+  .tap .f { left: 18px; top: 17px; animation: tap1 1.6s infinite; }
+  .tap2 .f:nth-child(1) { left: 14px; top: 17px; animation: tap1 1.6s infinite; } .tap2 .f:nth-child(2) { left: 31px; top: 15px; animation: tap1 1.6s infinite; }
+  .tap3 .f:nth-child(1) { left: 8px; top: 18px; animation: tap1 1.6s infinite; } .tap3 .f:nth-child(2) { left: 24px; top: 14px; animation: tap1 1.6s infinite; } .tap3 .f:nth-child(3) { left: 40px; top: 18px; animation: tap1 1.6s infinite; }
+  .ptrflash { animation: flash 1.6s infinite; } @keyframes flash { 0%,6%,40%,100% { opacity: .55 } 10%,30% { opacity: 1; transform: scale(.85) } }
+  @keyframes slide1 { 0%,10% { transform: translate(0,0) } 60%,100% { transform: translate(26px,-8px) } }
+  .slide .f { left: 10px; top: 24px; animation: slide1 2s ease-in-out infinite; } .slide .ptr { left: 26px; top: 14px; animation: slide1 2s ease-in-out infinite; }
+  @keyframes holdring { 0% { transform: scale(1.8); opacity: 0 } 25% { transform: scale(1); opacity: 1 } 45%,100% { transform: scale(1); opacity: 0 } }
+  @keyframes holddrag { 0%,35% { transform: translate(0,0) } 80%,100% { transform: translate(24px,-6px) } }
+  .hold .f, .hold .ring { animation: holddrag 2.4s ease-in-out infinite; } .hold .f { left: 10px; top: 22px; } .hold .ring { left: 5.5px; top: 17.5px; animation: holdring 2.4s infinite; }
+  .hold .doc { position: absolute; left: 30px; top: 9px; width: 10px; height: 13px; border-radius: 2px; background: rgba(255,255,255,.75); animation: holddrag 2.4s ease-in-out infinite; }
+  @keyframes scr { 0%,10% { transform: translateY(8px) } 70%,100% { transform: translateY(-8px) } }
+  @keyframes lines { 0%,10% { transform: translateY(0) } 70%,100% { transform: translateY(-14px) } }
+  .scroll .f { top: 18px; animation: scr 1.8s ease-in-out infinite; } .scroll .f:nth-child(1) { left: 8px } .scroll .f:nth-child(2) { left: 22px }
+  .scroll .lines { position: absolute; right: 7px; top: 6px; width: 22px; height: 60px; animation: lines 1.8s ease-in-out infinite;
+                   background: repeating-linear-gradient(rgba(255,255,255,.5) 0 2px, transparent 2px 7px); }
+  @keyframes up3 { 0%,10% { transform: translateY(10px); opacity: 0 } 25% { opacity: 1 } 70% { transform: translateY(-8px); opacity: 1 } 100% { transform: translateY(-8px); opacity: 0 } }
+  .swup .f { top: 20px; animation: up3 1.8s ease-in-out infinite; } .swup .f:nth-child(1) { left: 14px } .swup .f:nth-child(2) { left: 27px } .swup .f:nth-child(3) { left: 40px }
+  .swup .spaces { position: absolute; left: 6px; right: 6px; top: 5px; display: flex; gap: 3px; } .swup .spaces i { flex: 1; height: 9px; border-radius: 2px; background: rgba(255,255,255,.3); }
+  .swup .spaces i:nth-child(2) { background: rgba(94,211,191,.6); }
+  @keyframes side3 { 0%,10% { transform: translateX(14px); opacity: 0 } 25% { opacity: 1 } 70% { transform: translateX(-12px); opacity: 1 } 100% { transform: translateX(-12px); opacity: 0 } }
+  .swside .f { left: 34px; animation: side3 1.8s ease-in-out infinite; } .swside .f:nth-child(1) { top: 7px } .swside .f:nth-child(2) { top: 17px } .swside .f:nth-child(3) { top: 27px }
+  @keyframes pinchA { 0%,10% { transform: translate(0,0) } 60%,100% { transform: translate(-9px,6px) } }
+  @keyframes pinchB { 0%,10% { transform: translate(0,0) } 60%,100% { transform: translate(9px,-6px) } }
+  .pinch .f:nth-child(1) { left: 22px; top: 18px; animation: pinchA 1.8s ease-in-out infinite alternate; } .pinch .f:nth-child(2) { left: 32px; top: 14px; animation: pinchB 1.8s ease-in-out infinite alternate; }
+  .ballmini { position: absolute; left: 24px; top: 14px; width: 18px; height: 18px; border-radius: 6px; background: rgba(28,28,31,.9); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); display: grid; place-items: center; }
+  .ballmini::after { content: ""; width: 9px; height: 9px; border-radius: 5px; background: rgba(255,255,255,.6); }
+  .edge .f { left: 2px; top: 17px; animation: edgein 1.8s ease-in-out infinite; } @keyframes edgein { 0%,10% { transform: translateX(-6px); opacity: 0 } 30% { opacity: 1 } 70%,100% { transform: translateX(24px); opacity: 1 } }
+  .gfoot { color: var(--label2); font-size: 13px; line-height: 18px; padding: 12px 16px 0; }
+
+  /* first time watching: one card, over the picture only until it's dismissed */
+  .coach { position: absolute !important; left: 16px; right: 16px; bottom: 96px; z-index: 9 !important; border-radius: 30px; padding: 18px; }
+  .coach .demo { height: 112px; border-radius: 20px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); position: relative; overflow: hidden; margin-bottom: 14px; }
+  .coach .demo .f { width: 26px; height: 26px; border-radius: 13px; left: 50px; top: 70px; animation: coachf 3s ease-in-out infinite; }
+  .coach .demo .ptr { width: 16px; height: 23px; left: 150px; top: 40px; animation: coachp 3s ease-in-out infinite; }
+  @keyframes coachf { 0%,10% { transform: translate(0,0) } 55%,100% { transform: translate(120px,-30px) } }
+  @keyframes coachp { 0%,10% { transform: translate(0,0) } 55%,100% { transform: translate(80px,-20px) } }
+  .coach b { font-size: 20px; display: block; letter-spacing: -.3px; } .coach p { color: var(--label2); font-size: 15px; line-height: 20px; margin: 4px 0 14px; }
+  .coach .btns { display: flex; gap: 10px; } .coach .btns div { flex: 1; height: 48px; border-radius: 24px; display: grid; place-items: center; font-weight: 600; font-size: 16px; }
+  .coach .btns .pri { background: rgba(255,255,255,.94); color: #0b0b0b; }
+  .dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; } .dots i { width: 7px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.3); } .dots i.on { background: #fff; width: 18px; }
+
+  .tries { display: flex; align-items: center; gap: 16px; margin: -4px 0 16px; font-size: 15px; color: var(--label2); }
+  .tries .lead { font-weight: 600; color: var(--label3); text-transform: uppercase; font-size: 11px; letter-spacing: .06em; }
+  .try { display: flex; align-items: center; gap: 5px; font-weight: 500; }
+  .try i { width: 18px; height: 18px; border-radius: 9px; border: 1.5px dashed rgba(255,255,255,.35); font-style: normal; display: grid; place-items: center; font-size: 9px; }
+  .try.done { color: var(--accent); font-weight: 700; } .try.done i { background: var(--accent); border: 0; color: var(--on-accent); font-size: 11px; font-weight: 800; box-shadow: 0 0 8px var(--accent); }
+  .coach .demo .lines2 { position: absolute; right: 40px; top: 14px; width: 120px; height: 260px; animation: lines2 2.4s ease-in-out infinite;
+                         background: repeating-linear-gradient(rgba(255,255,255,.35) 0 4px, transparent 4px 18px); -webkit-mask: linear-gradient(90deg,#000 70%,transparent); }
+  @keyframes lines2 { 0%,15% { transform: translateY(0) } 70%,100% { transform: translateY(-80px) } }
+  .coach .demo .f2 { position: absolute; width: 26px; height: 26px; border-radius: 13px; background: var(--accent); box-shadow: 0 0 14px var(--accent); top: 70px; animation: f2 2.4s ease-in-out infinite; }
+  @keyframes f2 { 0%,15% { transform: translateY(0) } 70%,100% { transform: translateY(-50px) } }
+  .coach .demo .mini-ball { position: absolute; right: 26px; top: 50px; width: 42px; height: 42px; border-radius: 13px; background: rgba(28,28,31,.85); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); display: grid; place-items: center; }
+  .coach .demo .mini-ball::after { content: ""; width: 20px; height: 20px; border-radius: 10px; background: rgba(255,255,255,.6); }
+  .coach .demo .mini-tray { position: absolute; left: 18px; right: 82px; top: 34px; display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+  .coach .demo .mini-tray i { height: 52px; border-radius: 13px; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); display: grid; place-items: center; font-style: normal; font-size: 18px; }
+  .ball.spot { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 4px rgba(94,211,191,.55), 0 0 0 14px rgba(94,211,191,.16); animation: spot 1.6s ease-in-out infinite; }
+  @keyframes spot { 50% { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 6px rgba(94,211,191,.7), 0 0 0 20px rgba(94,211,191,.08); } }
+  .coach.top { bottom: auto; top: 150px; }
+  /* the live first-time flow */
+  .livepic { cursor: none; }
+  .livepic .files { transition: transform .15s ease-out; }
+  .livepic .files div { padding: 0 6px; border-radius: 5px; }
+  .livepic .files div.sel { background: #2f6fde; color: #fff; }
+  .ctx { position: absolute; width: 150px; border-radius: 10px; background: rgba(40,40,44,.96); box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: 6px; font-size: 13px; color: #eee; line-height: 26px; z-index: 4; display: none; }
+  .ctx div { padding: 0 8px; border-radius: 5px; } .ctx div:nth-child(2) { background: #2f6fde; }
+  .ripple { position: absolute; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 2px solid var(--accent); z-index: 4; pointer-events: none; animation: rip .4s ease-out forwards; }
+  @keyframes rip { from { transform: scale(.4); opacity: 1 } to { transform: scale(1.5); opacity: 0 } }
+  .try { transition: color .25s; } .try i { transition: background .25s, border-color .25s; }
+  .try.done i { animation: pop .3s ease-out; } @keyframes pop { 50% { transform: scale(1.35) } }
+  .coach { transition: top .35s cubic-bezier(.2,.8,.2,1), bottom .35s, opacity .25s; }
+  .coach.gone { opacity: 0; pointer-events: none; }
+  .again { margin-top: 12px; height: 36px; padding: 0 16px; border-radius: 18px; background: #2a2c2f; color: #fff; border: 0; font: 600 13px -apple-system, sans-serif; cursor: pointer; }
+  .livetray { display: none; }
+  .notes { max-width: 1280px; margin: 34px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .notes div { background: #1c1d1f; border-radius: 18px; padding: 16px 18px; font-size: 14px; line-height: 1.6; color: rgba(255,255,255,.72); }
+  .notes b { color: #fff; display: block; margin-bottom: 6px; font-size: 15px; } .notes code { font: 600 12.5px ui-monospace, Menlo, monospace; color: var(--accent); }
+
+  /* typing v3: no box — only what an input method is composing waits on the phone */
+  .composing { position: absolute !important; left: 8px; right: 8px; z-index: 9 !important; border-radius: 22px; padding: 10px 14px;
+               display: flex; align-items: center; gap: 10px; }
+  .composing .m { font-size: 19px; font-weight: 600; color: #dffbf5; border-bottom: 2px solid var(--accent); padding-bottom: 1px; letter-spacing: .02em; }
+  .composing small { margin-left: auto; color: var(--label2); font-size: 12px; white-space: nowrap; }
+  .kb .cand { height: 42px; display: flex; align-items: center; gap: 18px; padding: 0 14px; font-size: 19px; color: #fff; margin-bottom: 6px; white-space: nowrap; overflow: hidden; }
+  .kb .cand b { color: var(--accent); font-weight: 600; } .kb .cand span { color: #ddd; }
+  .k.act { color: var(--accent); }
+  .k.sep { min-width: 1px; width: 1px; padding: 0; background: var(--sep); height: 22px; align-self: center; border-radius: 0; }
+  .note { position: absolute !important; left: 50%; translate: -50% 0; z-index: 10 !important; padding: 8px 14px; border-radius: 16px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .pic .win .code .just { color: #fff; background: rgba(94,211,191,.22); border-radius: 3px; }
+  table.cmp { max-width: 1280px; margin: 10px auto 0; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  table.cmp th, table.cmp td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--sep); vertical-align: top; }
+  table.cmp th { color: var(--label2); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  table.cmp td:first-child { color: #fff; font-weight: 600; white-space: nowrap; }
+  table.cmp td { color: rgba(255,255,255,.72); }
+
+  /* the ball: tap to type, hold for the rest */
+  /* the ball is round, and its own face says what a tap does — no badge stuck on its corner */
+  .ball { border-radius: 50%; }
+  .ball.key::after { width: 36px; height: 36px; border-radius: 18px; background: rgba(255,255,255,.82); box-shadow: 0 0 0 6px rgba(255,255,255,.10); }
+  .ball svg.face { position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; z-index: 1; fill: none; stroke: #1c1c1f; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .ball.glow { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 3px var(--accent), 0 0 22px var(--accent); }
+  .ball.pressed { transform: scale(1.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), 0 0 0 10px rgba(255,255,255,.10), 0 12px 24px rgba(0,0,0,.45); }
+  .lesson { position: absolute !important; left: 22px; right: 22px; z-index: 9 !important; border-radius: 28px; padding: 18px; }
+  .lesson h4 { font-size: 19px; letter-spacing: -.01em; margin-bottom: 6px; }
+  .lesson p { color: var(--label2); font-size: 14px; line-height: 1.45; }
+  .lesson .row { display: flex; gap: 10px; margin-top: 14px; align-items: center; font-size: 14px; }
+  .lesson .dot { width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid var(--edge); flex: none; }
+  .lesson .dot.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .picrow { display: grid; grid-template-columns: repeat(4,1fr); gap: 2px; height: 34px; border-radius: 17px; padding: 2px; background: rgba(0,0,0,.28); margin: 0 0 12px; }
+  .picrow div { display: grid; place-items: center; font-size: 13px; font-weight: 600; border-radius: 15px; color: rgba(255,255,255,.7); }
+  .picrow div.on { background: rgba(255,255,255,.2); color: #fff; }
+
+  /* keys with fingers: a held key applies to the next gesture; keys float on the picture */
+  .map { background: #e9e4d8; }
+  .map .menubar { background: rgba(30,30,34,.85); }
+  .map .land { position: absolute; inset: 54px 0 0 0; overflow: hidden;
+               background:
+                 linear-gradient(115deg, transparent 46%, #fff 46%, #fff 47.4%, transparent 47.4%),
+                 linear-gradient(28deg, transparent 58%, #fff 58%, #fff 59.2%, transparent 59.2%),
+                 linear-gradient(170deg, transparent 30%, #f6d98a 30%, #f6d98a 31.6%, transparent 31.6%),
+                 radial-gradient(60% 26% at 22% 30%, #bfe3b4 0 60%, transparent 61%),
+                 radial-gradient(40% 18% at 78% 72%, #bfe3b4 0 60%, transparent 61%),
+                 radial-gradient(70% 22% at 70% 12%, #a8d4f2 0 60%, transparent 61%),
+                 #ece7db; }
+  .fkey { position: absolute !important; z-index: 8 !important; min-width: 50px; height: 46px; padding: 0 12px; border-radius: 15px; display: grid; place-items: center;
+          font: 600 17px ui-monospace, Menlo, monospace; color: #fff; background: rgba(28,28,31,.72); backdrop-filter: blur(14px);
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 10px 22px rgba(0,0,0,.4); }
+  .fkey.held { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px rgba(94,211,191,.28), 0 10px 22px rgba(0,0,0,.4); }
+  .fkey.locked::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 6px; height: 3px; border-radius: 2px; background: var(--on-accent); }
+  .fkey.ghost { background: rgba(94,211,191,.18); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); border: 0; }
+  .tip { position: absolute !important; z-index: 10 !important; width: 58px; height: 58px; border-radius: 29px; background: rgba(28,28,31,.30);
+         box-shadow: 0 0 0 2.5px rgba(255,255,255,.95), 0 6px 16px rgba(0,0,0,.4); }
+  .pic.map ~ .note { background: rgba(28,28,31,.80); }
+  .pic.map ~ .keysbar.glass { background: rgba(28,28,31,.62); }
+  .pic.map ~ .move { color: #1c1c1f; text-shadow: 0 0 6px rgba(255,255,255,.9); }
+  .tip.small { width: 46px; height: 46px; border-radius: 23px; }
+  .move { position: absolute !important; z-index: 10 !important; color: #fff; font-size: 26px; font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  .path { position: absolute !important; z-index: 9 !important; border-top: 2.5px dashed var(--accent); transform-origin: left center; }
+  .k.gone { opacity: .25; }
+
+  /* ---- the page (the phones above are the app's own mockup styles) ---- */
+  html { scroll-behavior: smooth; }
+  body { padding: 0; background: #070d0c; font-family: -apple-system, "SF Pro Display", "SF Pro Text", system-ui, sans-serif; line-height: 1.5; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+  .top { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+         background: rgba(7,13,12,.72); border-bottom: 1px solid rgba(255,255,255,.07); }
+  .top .wrap { display: flex; align-items: center; height: 64px; gap: 28px; }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+  .brand img { width: 32px; height: 32px; border-radius: 8px; }
+  .top nav { margin-left: auto; display: flex; gap: 26px; font-size: 14.5px; color: rgba(255,255,255,.62); }
+  .top nav a:hover { color: #fff; }
+  .btn { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: 23px; font-weight: 650; font-size: 15.5px;
+         background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 26px rgba(94,211,191,.28); transition: transform .15s, box-shadow .15s; }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 12px 32px rgba(94,211,191,.38); }
+  .btn.small { height: 36px; padding: 0 16px; font-size: 14px; }
+  .btn.ghost { background: rgba(255,255,255,.08); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+
+  .hero { position: relative; overflow: hidden; max-width: none; margin: 0; }
+  .hero::before { content: ""; position: absolute; inset: -20% -10% auto -10%; height: 130%; z-index: 0;
+                  background: radial-gradient(60% 55% at 74% 34%, rgba(94,211,191,.34), transparent 70%),
+                              radial-gradient(45% 40% at 12% 8%, rgba(46,140,122,.30), transparent 70%); }
+  .hero .wrap { position: relative; z-index: 1; display: flex; align-items: center; gap: 56px; padding-top: 84px; padding-bottom: 96px; }
+  .hero .say { flex: 1; min-width: 0; }
+  .tag { display: inline-block; font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .09em; text-transform: uppercase;
+         color: var(--accent); padding: 7px 12px; border-radius: 999px; background: rgba(94,211,191,.10); box-shadow: inset 0 0 0 1px rgba(94,211,191,.28); }
+  .hero h1 { margin-top: 22px; font-size: clamp(44px, 6.4vw, 78px); line-height: 1.02; letter-spacing: -.035em; font-weight: 750; }
+  .hero h1 span { color: var(--accent); }
+  .hero p.lead { margin-top: 22px; font-size: 19.5px; color: rgba(255,255,255,.68); max-width: 520px; }
+  .hero .go { margin-top: 30px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .facts { margin-top: 44px; display: flex; gap: 34px; flex-wrap: wrap; padding-top: 26px; border-top: 1px solid rgba(255,255,255,.09); }
+  .facts div { max-width: 170px; }
+  .facts b { display: block; font-size: 15.5px; }
+  .facts span { display: block; margin-top: 3px; font-size: 13.5px; color: rgba(255,255,255,.52); }
+  .hero .show { flex: none; width: 386px; height: 800px; display: grid; place-items: center; }
+  .hero .show .device { transform: scale(1.24); transform-origin: center; }
+  /* the take turns: the frame turns with the phone, its screen already drawn the new way round */
+  .show .device, .frame .device { transition: transform .45s cubic-bezier(.4,0,.2,1); }
+  .hero .show .device.turned { transform: rotate(90deg) scale(.97); }
+  .phone .tip { transition: none; pointer-events: none; }
+  .phone video.take { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+
+  section.block { padding: 96px 0; border-top: 1px solid rgba(255,255,255,.06); }
+  .kicker { font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  h2 { margin-top: 12px; font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -.028em; font-weight: 720; max-width: 760px; }
+  .sub { margin-top: 14px; font-size: 18px; color: rgba(255,255,255,.62); max-width: 640px; }
+
+  .feature { display: flex; align-items: center; gap: 72px; margin-top: 84px; }
+  .feature:nth-of-type(even) { flex-direction: row-reverse; }
+  .feature .words { flex: 1; min-width: 0; }
+  .feature .num { font: 600 13px ui-monospace, "SF Mono", Menlo, monospace; color: var(--accent); letter-spacing: .1em; }
+  .feature h3 { margin-top: 10px; font-size: 30px; line-height: 1.15; letter-spacing: -.022em; font-weight: 700; }
+  .feature p { margin-top: 14px; font-size: 17.5px; color: rgba(255,255,255,.66); max-width: 470px; }
+  .feature ul { margin: 18px 0 0; padding: 0; list-style: none; }
+  .feature li { position: relative; padding-left: 20px; margin-top: 9px; font-size: 15.5px; color: rgba(255,255,255,.72); }
+  .feature li::before { content: ""; position: absolute; left: 0; top: 10px; width: 8px; height: 2px; border-radius: 1px; background: var(--accent); }
+  .feature kbd { font: 600 13px ui-monospace, "SF Mono", Menlo, monospace; padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+  .feature .frame { flex: none; width: 380px; display: grid; place-items: center; padding: 34px 0; border-radius: 34px;
+                    background: radial-gradient(90% 70% at 50% 30%, rgba(94,211,191,.16), rgba(255,255,255,.03) 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+
+  .steps { margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .step2 { padding: 26px; border-radius: 24px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .step2 .n { width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; font: 700 14px ui-monospace, "SF Mono", Menlo, monospace;
+              color: var(--on-accent); background: var(--accent); }
+  .step2 h4 { margin-top: 16px; font-size: 19px; letter-spacing: -.01em; }
+  .step2 p { margin-top: 8px; font-size: 15px; color: rgba(255,255,255,.62); }
+  /* Baguette Remote for Mac: its feature's download line */
+  .feature .fine { margin-top: 12px; font-size: 13px; color: rgba(255,255,255,.45); }
+  .feature .getmac { margin-top: 26px; display: flex; gap: 14px; align-items: center; }
+  .feature .getmac img { width: 56px; height: 56px; }
 
   .quiet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 44px; }
   .quiet div { padding: 22px 24px; border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
@@ -400,7 +604,6 @@
     .hero .show .device.turned { transform: rotate(90deg) scale(.6); }
     .feature .frame { width: 100%; }
     .steps, .quiet { grid-template-columns: 1fr; }
-    .macapp { grid-template-columns: 1fr; text-align: center; justify-items: center; }
     section.block { padding: 72px 0; }
   }
 
@@ -661,12 +864,15 @@
     <div class="step2"><div class="n">2</div><h4>Open the app and sign in</h4><p>It finds Macs on your Wi-Fi; away from home, type the Mac’s address or Tailscale name. Your password stays in this iPhone’s Keychain.</p></div>
     <div class="step2"><div class="n">3</div><h4>For simulators and phones</h4><p>Run <code style="font:600 13px ui-monospace,Menlo,monospace;color:var(--accent)">baguette serve --share-mac --host 0.0.0.0</code> on the Mac and they appear in the Devices tab.</p></div>
   </div>
-  <div class="macapp" id="mac-app">
-    <img src="static/mac-app.png" alt="Baguette Remote for Mac">
-    <div><h4>Optional: Baguette Remote for Mac</h4>
-      <p>A small menu-bar app that tells your phone which app is in front. The keys under the picture then fit it — a new tab in a browser, ⌃C in a terminal — and the app stack switches between your open apps.</p>
-      <div class="fine">macOS 26 or later · signed and notarized by Apple · no account, no permissions</div></div>
-    <a class="btn" href="static/downloads/BaguetteRemote.dmg" download>Download for Mac</a>
+  <div class="feature" id="mac-app">
+    <div class="words"><div class="num">07</div><h3>Keys that fit the app in front</h3>
+      <p>Add Baguette Remote for Mac — a small free app in its menu bar — and the keys under the picture are the app’s own. Tap the apps to switch between them.</p>
+      <ul><li>A terminal: <kbd>esc</kbd> <kbd>⌃C</kbd> history and the last command</li><li>A browser: Back, Forward, Reload, New Tab</li><li>The Mac’s open apps one tap away: tap the stack, tap an app</li></ul>
+      <div class="getmac"><img src="static/mac-app.png" alt=""><a class="btn" href="static/downloads/BaguetteRemote.dmg" download>Download for Mac</a></div>
+      <div class="fine">Optional · macOS 26 or later · signed and notarized by Apple · no account, no permissions</div></div>
+    <div class="frame"><div class="device"><div class="phone">
+      <video class="take" src="static/appkeys.mp4" poster="static/appkeys.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone with Baguette Remote for Mac: Terminal in front with its keys; the apps stack tapped, Safari picked and its keys appear — Back, Forward, Reload, New Tab; then Terminal again" data-touches='[{"k":"tap","t":0.58,"at":[46,795]},{"k":"tap","t":1.59,"at":[123,795]},{"k":"tap","t":5.44,"at":[196,795]},{"k":"tap","t":6.35,"at":[46,795]},{"k":"tap","t":7.31,"at":[123,795]}]'></video>
+    </div></div></div>
   </div>
 </div></section>
 
