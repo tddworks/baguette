@@ -597,6 +597,8 @@
   .join img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
   .join h2 { margin: 26px auto 0; }
   .join p { margin: 14px auto 28px; color: rgba(255,255,255,.62); font-size: 18px; max-width: 520px; }
+  .join .go { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  @media (max-width: 600px) { .join .go { flex-direction: column; align-items: center; } .join .go .btn { width: 100%; max-width: 320px; justify-content: center; } }
   footer { padding: 34px 0 48px; border-top: 1px solid rgba(255,255,255,.06); color: rgba(255,255,255,.42); font-size: 12.5px; text-align: center; }
 
   @media (max-width: 900px) {
@@ -893,8 +895,7 @@
   <img src="static/logo.png" alt="">
   <h2>Try the public beta.</h2>
   <p>Free while in beta, for iPhone and iPad on iOS 26 or later.</p>
-  <a class="btn" href="https://testflight.apple.com/join/1KUrwc3S">Join the beta on TestFlight</a>
-  <a class="btn ghost" href="#mac-app">Baguette Remote for Mac</a>
+  <div class="go"><a class="btn" href="https://testflight.apple.com/join/1KUrwc3S">Join the beta on TestFlight</a><a class="btn ghost" href="#mac-app">Baguette Remote for Mac</a></div>
 </div></section>
 
 <footer><div class="wrap"><a href="compare/" style="color:rgba(255,255,255,.7);text-decoration:underline">How it compares with other remote desktop apps</a> · <a href="lab/" style="color:rgba(255,255,255,.7);text-decoration:underline">Picture Lab: test your Mac's picture</a> · <a href="privacy/" style="color:rgba(255,255,255,.7);text-decoration:underline">Privacy Policy</a><br><br>© 2026 Baguette Remote. An independent app, not affiliated with Apple, Anthropic, OpenAI, Google or Tailscale. Mac, macOS, iPhone, iPad and TestFlight are trademarks of Apple Inc. Claude is a trademark of Anthropic, PBC. Codex is a trademark of OpenAI. Android is a trademark of Google LLC. Tailscale is a trademark of Tailscale Inc.</div></footer>
