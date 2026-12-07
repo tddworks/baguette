@@ -14,7 +14,8 @@
 <style>
   :root {
     --text: #FFFFFF; --label2: rgba(235,235,245,.62); --label3: rgba(235,235,245,.32);
-    --accent: #5ED3BF; --on-accent: #04241E; --sep: rgba(255,255,255,.14);
+    --accent: #E6C9A0; --on-accent: #1A140C;
+    --metal: linear-gradient(100deg, #8A7862 0%, #E9CFA8 20%, #FFF5E4 36%, #D8CFC4 52%, #9C9790 70%, #E8E1D6 86%, #B5AA9B 100%); --sep: rgba(255,255,255,.14);
     --glass: rgba(255,255,255,.12); --glass-hi: rgba(255,255,255,.20); --edge: rgba(255,255,255,.24);
     --board: #141516;
   }
@@ -40,14 +41,13 @@
            background: #000; display: flex; flex-direction: column; }
   .ambient { position: absolute; inset: -60px; z-index: 0;
              background:
-               radial-gradient(80% 38% at 50% 0%, rgba(126,230,212,.95), transparent 72%),
-               radial-gradient(60% 40% at 0% 42%, rgba(46,140,122,.55), transparent 70%),
-               radial-gradient(70% 45% at 90% 78%, rgba(28,96,82,.5), transparent 70%),
-               linear-gradient(180deg, #2f7a6c 0%, #17423a 36%, #0d211d 70%, #08120f 100%);
+               radial-gradient(70% 30% at 50% 0%, rgba(244,227,201,.22), transparent 72%),
+               radial-gradient(45% 25% at 85% 100%, rgba(230,201,160,.07), transparent 70%),
+               #020202;
              animation: drift 16s ease-in-out infinite alternate; }
   .ambient.mac { background:
                radial-gradient(80% 45% at 30% 10%, rgba(120,170,255,.75), transparent 70%),
-               radial-gradient(60% 40% at 90% 40%, rgba(94,211,191,.45), transparent 70%),
+               radial-gradient(60% 40% at 90% 40%, rgba(230,201,160,.45), transparent 70%),
                linear-gradient(180deg, #1d2c46 0%, #121925 50%, #07090d 100%); }
   @keyframes drift { to { transform: translate(16px,-12px) scale(1.05); } }
   .phone > *:not(.ambient):not(.layer):not(.sheet) { position: relative; z-index: 1; }
@@ -99,7 +99,7 @@
   .actions4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .act4 { border-radius: 22px; padding: 14px 4px 10px; text-align: center; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.9); }
   .act4 .sym { font-size: 24px; height: 30px; display: grid; place-items: center; margin-bottom: 4px; }
-  .act4.lit { background: rgba(94,211,191,.22); color: var(--accent); }
+  .act4.lit { background: rgba(230,201,160,.22); color: var(--accent); }
 
   /* typing: the words box, the keys over the keyboard, the system keyboard */
   .compose { position: absolute !important; left: 8px; right: 8px; z-index: 9 !important; border-radius: 30px; padding: 12px; }
@@ -112,14 +112,14 @@
           font-size: 17px; line-height: 23px; position: relative; }
   .area .cur { display: inline-block; width: 2px; height: 20px; background: var(--accent); vertical-align: -4px; animation: blink 1s steps(1) infinite; }
   .area .ph { color: var(--label3); }
-  .area .mark { background: rgba(94,211,191,.25); border-bottom: 2px solid var(--accent); }
+  .area .mark { background: rgba(230,201,160,.25); border-bottom: 2px solid var(--accent); }
   .send { position: absolute; right: 8px; bottom: 8px; width: 40px; height: 40px; border-radius: 20px; background: var(--accent); color: var(--on-accent);
-          display: grid; place-items: center; font-size: 20px; font-weight: 700; box-shadow: 0 6px 16px rgba(94,211,191,.35); }
+          display: grid; place-items: center; font-size: 20px; font-weight: 700; box-shadow: 0 6px 16px rgba(230,201,160,.35); }
   .how { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding: 0 4px; color: var(--label2); font-size: 12px; }
   .how b { color: #fff; font-weight: 600; }
   .trail { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
   .trail span { font: 600 13px ui-monospace, Menlo, monospace; padding: 4px 7px; border-radius: 8px; background: rgba(255,255,255,.12); }
-  .trail span.fresh { background: rgba(94,211,191,.3); color: #dffbf5; }
+  .trail span.fresh { background: rgba(230,201,160,.3); color: #dffbf5; }
   .trail .fade1 { opacity: .35 } .trail .fade2 { opacity: .6 }
   .keysbar { position: absolute !important; left: 0; right: 0; z-index: 9 !important; display: flex; gap: 6px; padding: 7px 8px; overflow: hidden; }
   .k { min-width: 40px; height: 36px; padding: 0 9px; border-radius: 12px; display: grid; place-items: center; font: 600 14px ui-monospace, Menlo, monospace; color: rgba(255,255,255,.9); flex: none; }
@@ -185,7 +185,7 @@
   @keyframes up3 { 0%,10% { transform: translateY(10px); opacity: 0 } 25% { opacity: 1 } 70% { transform: translateY(-8px); opacity: 1 } 100% { transform: translateY(-8px); opacity: 0 } }
   .swup .f { top: 20px; animation: up3 1.8s ease-in-out infinite; } .swup .f:nth-child(1) { left: 14px } .swup .f:nth-child(2) { left: 27px } .swup .f:nth-child(3) { left: 40px }
   .swup .spaces { position: absolute; left: 6px; right: 6px; top: 5px; display: flex; gap: 3px; } .swup .spaces i { flex: 1; height: 9px; border-radius: 2px; background: rgba(255,255,255,.3); }
-  .swup .spaces i:nth-child(2) { background: rgba(94,211,191,.6); }
+  .swup .spaces i:nth-child(2) { background: rgba(230,201,160,.6); }
   @keyframes side3 { 0%,10% { transform: translateX(14px); opacity: 0 } 25% { opacity: 1 } 70% { transform: translateX(-12px); opacity: 1 } 100% { transform: translateX(-12px); opacity: 0 } }
   .swside .f { left: 34px; animation: side3 1.8s ease-in-out infinite; } .swside .f:nth-child(1) { top: 7px } .swside .f:nth-child(2) { top: 17px } .swside .f:nth-child(3) { top: 27px }
   @keyframes pinchA { 0%,10% { transform: translate(0,0) } 60%,100% { transform: translate(-9px,6px) } }
@@ -222,8 +222,8 @@
   .coach .demo .mini-ball::after { content: ""; width: 20px; height: 20px; border-radius: 10px; background: rgba(255,255,255,.6); }
   .coach .demo .mini-tray { position: absolute; left: 18px; right: 82px; top: 34px; display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
   .coach .demo .mini-tray i { height: 52px; border-radius: 13px; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); display: grid; place-items: center; font-style: normal; font-size: 18px; }
-  .ball.spot { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 4px rgba(94,211,191,.55), 0 0 0 14px rgba(94,211,191,.16); animation: spot 1.6s ease-in-out infinite; }
-  @keyframes spot { 50% { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 6px rgba(94,211,191,.7), 0 0 0 20px rgba(94,211,191,.08); } }
+  .ball.spot { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 4px rgba(230,201,160,.55), 0 0 0 14px rgba(230,201,160,.16); animation: spot 1.6s ease-in-out infinite; }
+  @keyframes spot { 50% { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 6px rgba(230,201,160,.7), 0 0 0 20px rgba(230,201,160,.08); } }
   .coach.top { bottom: auto; top: 150px; }
   /* the live first-time flow */
   .livepic { cursor: none; }
@@ -254,7 +254,7 @@
   .k.act { color: var(--accent); }
   .k.sep { min-width: 1px; width: 1px; padding: 0; background: var(--sep); height: 22px; align-self: center; border-radius: 0; }
   .note { position: absolute !important; left: 50%; translate: -50% 0; z-index: 10 !important; padding: 8px 14px; border-radius: 16px; font-size: 13px; font-weight: 600; white-space: nowrap; }
-  .pic .win .code .just { color: #fff; background: rgba(94,211,191,.22); border-radius: 3px; }
+  .pic .win .code .just { color: #fff; background: rgba(230,201,160,.22); border-radius: 3px; }
   table.cmp { max-width: 1280px; margin: 10px auto 0; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
   table.cmp th, table.cmp td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--sep); vertical-align: top; }
   table.cmp th { color: var(--label2); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
@@ -293,9 +293,9 @@
   .fkey { position: absolute !important; z-index: 8 !important; min-width: 50px; height: 46px; padding: 0 12px; border-radius: 15px; display: grid; place-items: center;
           font: 600 17px ui-monospace, Menlo, monospace; color: #fff; background: rgba(28,28,31,.72); backdrop-filter: blur(14px);
           box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 10px 22px rgba(0,0,0,.4); }
-  .fkey.held { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px rgba(94,211,191,.28), 0 10px 22px rgba(0,0,0,.4); }
+  .fkey.held { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px rgba(230,201,160,.28), 0 10px 22px rgba(0,0,0,.4); }
   .fkey.locked::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 6px; height: 3px; border-radius: 2px; background: var(--on-accent); }
-  .fkey.ghost { background: rgba(94,211,191,.18); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); border: 0; }
+  .fkey.ghost { background: rgba(230,201,160,.18); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); border: 0; }
   .tip { position: absolute !important; z-index: 10 !important; width: 58px; height: 58px; border-radius: 29px; background: rgba(28,28,31,.30);
          box-shadow: 0 0 0 2.5px rgba(255,255,255,.95), 0 6px 16px rgba(0,0,0,.4); }
   .pic.map ~ .note { background: rgba(28,28,31,.80); }
@@ -308,32 +308,34 @@
 
   /* ---- the page (the phones above are the app's own mockup styles) ---- */
   html { scroll-behavior: smooth; }
-  body { padding: 0; background: #070d0c; font-family: -apple-system, "SF Pro Display", "SF Pro Text", system-ui, sans-serif; line-height: 1.5; }
+  body { padding: 0; background: #050505; font-family: -apple-system, "SF Pro Display", "SF Pro Text", system-ui, sans-serif; line-height: 1.5; }
   a { color: inherit; text-decoration: none; }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
   .top { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
-         background: rgba(7,13,12,.72); border-bottom: 1px solid rgba(255,255,255,.07); }
+         background: rgba(6,6,6,.72); border-bottom: 1px solid rgba(255,255,255,.07); }
   .top .wrap { display: flex; align-items: center; height: 64px; gap: 28px; }
   .brand { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
   .brand img { width: 32px; height: 32px; border-radius: 8px; }
   .top nav { margin-left: auto; display: flex; gap: 26px; font-size: 14.5px; color: rgba(255,255,255,.62); }
   .top nav a:hover { color: #fff; }
   .btn { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: 23px; font-weight: 650; font-size: 15.5px;
-         background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 26px rgba(94,211,191,.28); transition: transform .15s, box-shadow .15s; }
-  .btn:hover { transform: translateY(-1px); box-shadow: 0 12px 32px rgba(94,211,191,.38); }
+         background: var(--metal); background-size: 220% 100%; animation: sheen 7s ease-in-out infinite; color: var(--on-accent);
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 .5px rgba(255,255,255,.35), 0 8px 26px rgba(0,0,0,.45); transition: transform .15s, box-shadow .15s; }
+  @keyframes sheen { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+  .btn:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 12px 32px rgba(230,201,160,.22); }
   .btn.small { height: 36px; padding: 0 16px; font-size: 14px; }
-  .btn.ghost { background: rgba(255,255,255,.08); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+  .btn.ghost { background: rgba(255,255,255,.08); animation: none; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
 
   .hero { position: relative; overflow: hidden; max-width: none; margin: 0; }
   .hero::before { content: ""; position: absolute; inset: -20% -10% auto -10%; height: 130%; z-index: 0;
-                  background: radial-gradient(60% 55% at 74% 34%, rgba(94,211,191,.34), transparent 70%),
-                              radial-gradient(45% 40% at 12% 8%, rgba(46,140,122,.30), transparent 70%); }
+                  background: radial-gradient(60% 55% at 74% 34%, rgba(230,201,160,.16), transparent 70%),
+                              radial-gradient(55% 40% at 30% 0%, rgba(244,227,201,.12), transparent 70%); }
   .hero .wrap { position: relative; z-index: 1; display: flex; align-items: center; gap: 56px; padding-top: 84px; padding-bottom: 96px; }
   .hero .say { flex: 1; min-width: 0; }
   .tag { display: inline-block; font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .09em; text-transform: uppercase;
-         color: var(--accent); padding: 7px 12px; border-radius: 999px; background: rgba(94,211,191,.10); box-shadow: inset 0 0 0 1px rgba(94,211,191,.28); }
+         color: var(--accent); padding: 7px 12px; border-radius: 999px; background: rgba(230,201,160,.10); box-shadow: inset 0 0 0 1px rgba(230,201,160,.28); }
   .hero h1 { margin-top: 22px; font-size: clamp(44px, 6.4vw, 78px); line-height: 1.02; letter-spacing: -.035em; font-weight: 750; }
-  .hero h1 span { color: var(--accent); }
+  .hero h1 span { background: var(--metal); background-size: 160% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 9s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(244,227,201,.18)); }
   .hero p.lead { margin-top: 22px; font-size: 19.5px; color: rgba(255,255,255,.68); max-width: 520px; }
   .hero .go { margin-top: 30px; display: flex; gap: 12px; flex-wrap: wrap; }
   .facts { margin-top: 44px; display: flex; gap: 34px; flex-wrap: wrap; padding-top: 26px; border-top: 1px solid rgba(255,255,255,.09); }
@@ -364,7 +366,7 @@
   .feature li::before { content: ""; position: absolute; left: 0; top: 10px; width: 8px; height: 2px; border-radius: 1px; background: var(--accent); }
   .feature kbd { font: 600 13px ui-monospace, "SF Mono", Menlo, monospace; padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
   .feature .frame { flex: none; width: 380px; display: grid; place-items: center; padding: 34px 0; border-radius: 34px;
-                    background: radial-gradient(90% 70% at 50% 30%, rgba(94,211,191,.16), rgba(255,255,255,.03) 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+                    background: radial-gradient(90% 70% at 50% 30%, rgba(230,201,160,.16), rgba(255,255,255,.03) 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
 
   .steps { margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
   .step2 { padding: 26px; border-radius: 24px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
@@ -391,7 +393,7 @@
   @keyframes up3 { 0%,10% { transform: translateY(10px); opacity: 0 } 25% { opacity: 1 } 70% { transform: translateY(-8px); opacity: 1 } 100% { transform: translateY(-8px); opacity: 0 } }
   .swup .f { top: 20px; animation: up3 1.8s ease-in-out infinite; } .swup .f:nth-child(1) { left: 14px } .swup .f:nth-child(2) { left: 27px } .swup .f:nth-child(3) { left: 40px }
   .swup .spaces { position: absolute; left: 6px; right: 6px; top: 5px; display: flex; gap: 3px; } .swup .spaces i { flex: 1; height: 9px; border-radius: 2px; background: rgba(255,255,255,.3); }
-  .swup .spaces i:nth-child(2) { background: rgba(94,211,191,.6); }
+  .swup .spaces i:nth-child(2) { background: rgba(230,201,160,.6); }
   @keyframes side3 { 0%,10% { transform: translateX(14px); opacity: 0 } 25% { opacity: 1 } 70% { transform: translateX(-12px); opacity: 1 } 100% { transform: translateX(-12px); opacity: 0 } }
   .swside .f { left: 34px; animation: side3 1.8s ease-in-out infinite; } .swside .f:nth-child(1) { top: 7px } .swside .f:nth-child(2) { top: 17px } .swside .f:nth-child(3) { top: 27px }
   @keyframes pinchA { 0%,10% { transform: translate(0,0) } 60%,100% { transform: translate(-9px,6px) } }
@@ -428,8 +430,8 @@
   .coach .demo .mini-ball::after { content: ""; width: 20px; height: 20px; border-radius: 10px; background: rgba(255,255,255,.6); }
   .coach .demo .mini-tray { position: absolute; left: 18px; right: 82px; top: 34px; display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
   .coach .demo .mini-tray i { height: 52px; border-radius: 13px; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); display: grid; place-items: center; font-style: normal; font-size: 18px; }
-  .ball.spot { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 4px rgba(94,211,191,.55), 0 0 0 14px rgba(94,211,191,.16); animation: spot 1.6s ease-in-out infinite; }
-  @keyframes spot { 50% { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 6px rgba(94,211,191,.7), 0 0 0 20px rgba(94,211,191,.08); } }
+  .ball.spot { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 4px rgba(230,201,160,.55), 0 0 0 14px rgba(230,201,160,.16); animation: spot 1.6s ease-in-out infinite; }
+  @keyframes spot { 50% { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 6px rgba(230,201,160,.7), 0 0 0 20px rgba(230,201,160,.08); } }
   .coach.top { bottom: auto; top: 150px; }
   /* the live first-time flow */
   .livepic { cursor: none; }
@@ -460,7 +462,7 @@
   .k.act { color: var(--accent); }
   .k.sep { min-width: 1px; width: 1px; padding: 0; background: var(--sep); height: 22px; align-self: center; border-radius: 0; }
   .note { position: absolute !important; left: 50%; translate: -50% 0; z-index: 10 !important; padding: 8px 14px; border-radius: 16px; font-size: 13px; font-weight: 600; white-space: nowrap; }
-  .pic .win .code .just { color: #fff; background: rgba(94,211,191,.22); border-radius: 3px; }
+  .pic .win .code .just { color: #fff; background: rgba(230,201,160,.22); border-radius: 3px; }
   table.cmp { max-width: 1280px; margin: 10px auto 0; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
   table.cmp th, table.cmp td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--sep); vertical-align: top; }
   table.cmp th { color: var(--label2); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
@@ -499,9 +501,9 @@
   .fkey { position: absolute !important; z-index: 8 !important; min-width: 50px; height: 46px; padding: 0 12px; border-radius: 15px; display: grid; place-items: center;
           font: 600 17px ui-monospace, Menlo, monospace; color: #fff; background: rgba(28,28,31,.72); backdrop-filter: blur(14px);
           box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 10px 22px rgba(0,0,0,.4); }
-  .fkey.held { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px rgba(94,211,191,.28), 0 10px 22px rgba(0,0,0,.4); }
+  .fkey.held { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px rgba(230,201,160,.28), 0 10px 22px rgba(0,0,0,.4); }
   .fkey.locked::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 6px; height: 3px; border-radius: 2px; background: var(--on-accent); }
-  .fkey.ghost { background: rgba(94,211,191,.18); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); border: 0; }
+  .fkey.ghost { background: rgba(230,201,160,.18); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); border: 0; }
   .tip { position: absolute !important; z-index: 10 !important; width: 58px; height: 58px; border-radius: 29px; background: rgba(28,28,31,.30);
          box-shadow: 0 0 0 2.5px rgba(255,255,255,.95), 0 6px 16px rgba(0,0,0,.4); }
   .pic.map ~ .note { background: rgba(28,28,31,.80); }
@@ -514,32 +516,33 @@
 
   /* ---- the page (the phones above are the app's own mockup styles) ---- */
   html { scroll-behavior: smooth; }
-  body { padding: 0; background: #070d0c; font-family: -apple-system, "SF Pro Display", "SF Pro Text", system-ui, sans-serif; line-height: 1.5; }
+  body { padding: 0; background: #050505; font-family: -apple-system, "SF Pro Display", "SF Pro Text", system-ui, sans-serif; line-height: 1.5; }
   a { color: inherit; text-decoration: none; }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
   .top { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
-         background: rgba(7,13,12,.72); border-bottom: 1px solid rgba(255,255,255,.07); }
+         background: rgba(6,6,6,.72); border-bottom: 1px solid rgba(255,255,255,.07); }
   .top .wrap { display: flex; align-items: center; height: 64px; gap: 28px; }
   .brand { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
   .brand img { width: 32px; height: 32px; border-radius: 8px; }
   .top nav { margin-left: auto; display: flex; gap: 26px; font-size: 14.5px; color: rgba(255,255,255,.62); }
   .top nav a:hover { color: #fff; }
   .btn { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: 23px; font-weight: 650; font-size: 15.5px;
-         background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 26px rgba(94,211,191,.28); transition: transform .15s, box-shadow .15s; }
-  .btn:hover { transform: translateY(-1px); box-shadow: 0 12px 32px rgba(94,211,191,.38); }
+         background: var(--metal); background-size: 220% 100%; animation: sheen 7s ease-in-out infinite; color: var(--on-accent);
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 .5px rgba(255,255,255,.35), 0 8px 26px rgba(0,0,0,.45); transition: transform .15s, box-shadow .15s; }
+  .btn:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 12px 32px rgba(230,201,160,.22); }
   .btn.small { height: 36px; padding: 0 16px; font-size: 14px; }
-  .btn.ghost { background: rgba(255,255,255,.08); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+  .btn.ghost { background: rgba(255,255,255,.08); animation: none; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
 
   .hero { position: relative; overflow: hidden; max-width: none; margin: 0; }
   .hero::before { content: ""; position: absolute; inset: -20% -10% auto -10%; height: 130%; z-index: 0;
-                  background: radial-gradient(60% 55% at 74% 34%, rgba(94,211,191,.34), transparent 70%),
-                              radial-gradient(45% 40% at 12% 8%, rgba(46,140,122,.30), transparent 70%); }
+                  background: radial-gradient(60% 55% at 74% 34%, rgba(230,201,160,.16), transparent 70%),
+                              radial-gradient(55% 40% at 30% 0%, rgba(244,227,201,.12), transparent 70%); }
   .hero .wrap { position: relative; z-index: 1; display: flex; align-items: center; gap: 56px; padding-top: 84px; padding-bottom: 96px; }
   .hero .say { flex: 1; min-width: 0; }
   .tag { display: inline-block; font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .09em; text-transform: uppercase;
-         color: var(--accent); padding: 7px 12px; border-radius: 999px; background: rgba(94,211,191,.10); box-shadow: inset 0 0 0 1px rgba(94,211,191,.28); }
+         color: var(--accent); padding: 7px 12px; border-radius: 999px; background: rgba(230,201,160,.10); box-shadow: inset 0 0 0 1px rgba(230,201,160,.28); }
   .hero h1 { margin-top: 22px; font-size: clamp(44px, 6.4vw, 78px); line-height: 1.02; letter-spacing: -.035em; font-weight: 750; }
-  .hero h1 span { color: var(--accent); }
+  .hero h1 span { background: var(--metal); background-size: 160% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 9s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(244,227,201,.18)); }
   .hero p.lead { margin-top: 22px; font-size: 19.5px; color: rgba(255,255,255,.68); max-width: 520px; }
   .hero .go { margin-top: 30px; display: flex; gap: 12px; flex-wrap: wrap; }
   .facts { margin-top: 44px; display: flex; gap: 34px; flex-wrap: wrap; padding-top: 26px; border-top: 1px solid rgba(255,255,255,.09); }
@@ -570,7 +573,7 @@
   .feature li::before { content: ""; position: absolute; left: 0; top: 10px; width: 8px; height: 2px; border-radius: 1px; background: var(--accent); }
   .feature kbd { font: 600 13px ui-monospace, "SF Mono", Menlo, monospace; padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
   .feature .frame { flex: none; width: 380px; display: grid; place-items: center; padding: 34px 0; border-radius: 34px;
-                    background: radial-gradient(90% 70% at 50% 30%, rgba(94,211,191,.16), rgba(255,255,255,.03) 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+                    background: radial-gradient(90% 70% at 50% 30%, rgba(230,201,160,.16), rgba(255,255,255,.03) 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
 
   .steps { margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
   .step2 { padding: 26px; border-radius: 24px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
@@ -589,7 +592,7 @@
   .quiet span { display: block; margin-top: 6px; font-size: 14.5px; color: rgba(255,255,255,.58); }
 
   .join { text-align: center; padding: 110px 0; position: relative; overflow: hidden; border-top: 1px solid rgba(255,255,255,.06); }
-  .join::before { content: ""; position: absolute; inset: 0; background: radial-gradient(50% 70% at 50% 100%, rgba(94,211,191,.26), transparent 70%); }
+  .join::before { content: ""; position: absolute; inset: 0; background: radial-gradient(50% 70% at 50% 100%, rgba(230,201,160,.26), transparent 70%); }
   .join > * { position: relative; }
   .join img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
   .join h2 { margin: 26px auto 0; }
@@ -613,7 +616,7 @@
   .term .bar i { width: 11px; height: 11px; border-radius: 6px; } .term .bar span { margin-left: 8px; }
   .term pre { margin: 0; padding: 16px 14px 0; font: 13.5px/1.85 ui-monospace, "SF Mono", Menlo, monospace; color: #b9c0cb; white-space: pre-wrap; }
   .term .ok { color: var(--accent); } .term .dim { color: #6c7380; } .term .ask { color: #fff; font-weight: 600; }
-  .term .pick { display: block; margin: 0 -6px; padding: 0 6px; border-radius: 6px; background: rgba(94,211,191,.16); color: #dffbf5; }
+  .term .pick { display: block; margin: 0 -6px; padding: 0 6px; border-radius: 6px; background: rgba(230,201,160,.16); color: #dffbf5; }
   .devs { position: absolute !important; inset: 0; padding: 64px 16px 0; }
   .devs h5 { font-size: 34px; letter-spacing: -.02em; font-weight: 750; margin: 0; }
   .devs .chips { display: flex; gap: 8px; margin: 14px 0 18px; }
@@ -624,7 +627,7 @@
   .devs .thumb { width: 34px; height: 56px; border-radius: 9px; flex: none; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35); }
   .devs .row b { display: block; font-size: 15.5px; } .devs .row small { display: block; font-size: 12.5px; color: var(--label2); margin-top: 1px; }
   .devs .state { margin-left: auto; height: 30px; padding: 0 12px; border-radius: 15px; display: grid; place-items: center; font-size: 13px; font-weight: 650; background: rgba(255,255,255,.14); }
-  .devs .state.on { background: rgba(94,211,191,.22); color: var(--accent); }
+  .devs .state.on { background: rgba(230,201,160,.22); color: var(--accent); }
   .sim { position: absolute !important; inset: 0; background: #f4f5f7; color: #14161a; padding: 70px 22px 0; }
   .sim .where { position: absolute; left: 0; right: 0; top: 0; height: 54px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; font-size: 12px; color: #7a808a; }
   .sim h5 { margin: 0; font-size: 30px; letter-spacing: -.02em; font-weight: 750; }
@@ -635,7 +638,7 @@
   .pair { display: flex; gap: 22px; align-items: center; justify-content: center; }
   .feature .frame.wide { width: 540px; }
   .feature .frame.wide .device { transform: scale(.82); margin: -57px -27px; }
-  .feature code { white-space: nowrap; font: 600 13.5px ui-monospace, "SF Mono", Menlo, monospace; padding: 2px 8px; border-radius: 7px; background: rgba(94,211,191,.12); color: var(--accent); }
+  .feature code { white-space: nowrap; font: 600 13.5px ui-monospace, "SF Mono", Menlo, monospace; padding: 2px 8px; border-radius: 7px; background: rgba(230,201,160,.12); color: var(--accent); }
   @media (max-width: 900px) { .feature .frame.wide { width: 100%; } .pair { gap: 0; } .feature .frame.wide .device:last-child { display: none; } }
 
   /* ---- the screens move: each shows the thing being done, on a loop ---- */
@@ -654,7 +657,7 @@
   @keyframes tapEnter { 0%, 42% { opacity: 0; transform: translate(26px, 44px) scale(1.1) } 47% { opacity: 1; transform: none } 51% { transform: scale(.82) } 55% { opacity: 1; transform: none } 60%, 100% { opacity: 0; transform: translate(26px, 44px) scale(1.1) } }
   .fkey.enter { animation: keyLit 12s linear infinite; }
   @keyframes keyLit { 0%, 49% { background: rgba(28,28,31,.72); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 10px 22px rgba(0,0,0,.4) }
-                      51%, 57% { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px rgba(94,211,191,.28), 0 10px 22px rgba(0,0,0,.4) }
+                      51%, 57% { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px rgba(230,201,160,.28), 0 10px 22px rgba(0,0,0,.4) }
                       60%, 100% { background: rgba(28,28,31,.72); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 10px 22px rgba(0,0,0,.4) } }
 
   .typed { display: inline-block; overflow: hidden; white-space: nowrap; vertical-align: bottom; width: 0; color: #fff; animation: typing 7s steps(14, end) infinite; }
@@ -662,7 +665,7 @@
 
   .state.swap { position: relative; min-width: 52px; animation: stateOn 8s linear infinite; }
   .state.swap span { grid-area: 1 / 1; } .state.swap .a { animation: fadeOut 8s linear infinite; } .state.swap .b { opacity: 0; animation: fadeIn 8s linear infinite; }
-  @keyframes stateOn { 0%, 39% { background: rgba(255,255,255,.14); color: #fff } 42%, 92% { background: rgba(94,211,191,.22); color: var(--accent) } 100% { background: rgba(255,255,255,.14); color: #fff } }
+  @keyframes stateOn { 0%, 39% { background: rgba(255,255,255,.14); color: #fff } 42%, 92% { background: rgba(230,201,160,.22); color: var(--accent) } 100% { background: rgba(255,255,255,.14); color: #fff } }
   @keyframes fadeOut { 0%, 39% { opacity: 1 } 42%, 92% { opacity: 0 } 100% { opacity: 1 } }
   @keyframes fadeIn  { 0%, 39% { opacity: 0 } 42%, 92% { opacity: 1 } 100% { opacity: 0 } }
   .tap-boot { opacity: 0; animation: tapOnce 8s ease-in-out infinite; }
@@ -780,7 +783,7 @@
        the phone's own screen, so the frame turns with it when the phone does (the times below). -->
   <div class="show"><div class="device" id="hero-device"><div class="phone">
     <video class="take" src="static/hero.mp4" poster="static/hero.jpg" muted autoplay loop playsinline preload="auto"
-           aria-label="Baguette Remote on an iPhone: a coding agent's terminal on the Mac, the next instruction typed, the phone turned sideways" data-turns="28.33 39.65" data-touches='[{"k":"tap","t":1.24,"at":[318,303]},{"k":"tap","t":7.12,"at":[360,613]},{"k":"tap","t":20.29,"at":[342,763]},{"k":"tap","t":25.12,"at":[360,439]}]'></video>
+           aria-label="Baguette Remote on an iPhone: a coding agent's terminal on the Mac, the next instruction typed, the phone turned sideways" data-turns="27.82 39.22" data-touches='[{"k":"tap","t":0.42,"at":[318,303]},{"k":"tap","t":5.53,"at":[360,613]},{"k":"tap","t":17.65,"at":[372,708]},{"k":"tap","t":23.72,"at":[360,422]}]'></video>
   </div></div></div>
 </div></header>
 
@@ -794,7 +797,7 @@
       <p>Your Mac makes a screen the exact shape of this iPhone, so the agent’s session fills it edge to edge at Retina sharpness. No squinting at a desktop.</p>
       <ul><li>Watch files change and tests run as they happen</li><li>Answer a question with one tap: <kbd>esc</kbd> <kbd>⏎</kbd> <kbd>⌃C</kbd> and the arrows float on the screen</li><li>On a weak connection the Basic picture keeps text sharp</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-      <video class="take" src="static/question.mp4" poster="static/question.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the agent asks to run the app on the simulator, and the floating return key answers yes" data-touches='[{"k":"tap","t":9.48,"at":[31,588]}]'></video>
+      <video class="take" src="static/question.mp4" poster="static/question.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the agent asks to run the app on the simulator, and the floating return key answers yes" data-touches='[{"k":"tap","t":10.61,"at":[31,588]}]'></video>
     </div></div></div>
   </div>
 
@@ -803,7 +806,7 @@
       <p>Hold Dictate and talk. Your words are recognised on the phone and typed where the Mac’s cursor is.</p>
       <ul><li>Or type on iOS’s own keyboard, each key landing on the Mac as you press it</li><li>Paste from iPhone types what you copied: an error, a link, a prompt you wrote earlier</li><li><kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>⌃</kbd> <kbd>⇧</kbd> hold for your next key, click or scroll</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-      <video class="take" src="static/paste.mp4" poster="static/paste.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a prompt copied on the phone, Paste from iPhone types it on the Mac, return sends it to the agent" data-touches='[{"k":"tap","t":4.58,"at":[360,613]},{"k":"tap","t":9.77,"at":[76,490]},{"k":"tap","t":16.51,"at":[342,763]},{"k":"tap","t":21.9,"at":[360,439]}]'></video>
+      <video class="take" src="static/paste.mp4" poster="static/paste.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a prompt copied on the phone, Paste from iPhone types it on the Mac, return sends it to the agent" data-touches='[{"k":"tap","t":3.9,"at":[360,613]},{"k":"tap","t":11.2,"at":[76,472]},{"k":"tap","t":19.04,"at":[372,708]},{"k":"tap","t":25.36,"at":[360,422]}]'></video>
     </div></div></div>
   </div>
 </div></section>
@@ -818,9 +821,9 @@
       <p>iPhone and iPad simulators, Android emulators, and real iPhones plugged into the Mac, in one list.</p>
       <ul><li>Boot one or shut it down from your phone</li><li>Tap, slide and type on it directly: no pointer in the way</li><li>Needs <a href="https://github.com/tddworks/baguette" style="color:var(--accent)">baguette</a>, open source, running on the Mac: <code>baguette serve --share-mac --host 0.0.0.0</code></li></ul></div>
     <div class="frame wide"><div class="pair"><div class="device"><div class="phone">
-      <video class="take" src="static/boot.mp4" poster="static/boot.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the Mac’s simulators in the Devices tab, an iPad Pro booted from the phone" data-touches='[{"k":"tap","t":1.69,"at":[163,792]},{"k":"tap","t":5.86,"at":[348,391]}]'></video>
+      <video class="take" src="static/boot.mp4" poster="static/boot.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the Mac’s simulators in the Devices tab, an iPad Pro booted from the phone" data-touches='[{"k":"tap","t":4.37,"at":[348,391]}]'></video>
     </div></div><div class="device"><div class="phone">
-      <video class="take" src="static/devices-app.mp4" poster="static/devices-app.jpg" muted loop playsinline preload="metadata" aria-label="A simulator on the Mac, streamed to the iPhone and touched directly: the Shop app's Apple Pay button, the order placed" data-touches='[{"k":"slide","t":4.11,"at":[196,613],"to":[196,340],"d":0.5},{"k":"slide","t":6.32,"at":[196,340],"to":[196,613],"d":0.5},{"k":"tap","t":10.05,"at":[196,477]}]'></video>
+      <video class="take" src="static/devices-app.mp4" poster="static/devices-app.jpg" muted loop playsinline preload="metadata" aria-label="A simulator on the Mac, streamed to the iPhone and touched directly: the Shop app's Apple Pay button, the order placed" data-touches='[{"k":"slide","t":5.52,"at":[196,613],"to":[196,340],"d":0.5},{"k":"slide","t":7.79,"at":[196,340],"to":[196,613],"d":0.5},{"k":"tap","t":12.15,"at":[196,477]}]'></video>
     </div></div></div></div>
   </div>
 </div></section>
@@ -834,7 +837,7 @@
       <p>The glass is the Mac’s trackpad. Your fingers mean what they mean on a MacBook.</p>
       <ul><li>Slide to point, tap to click, two fingers to scroll and right-click</li><li>Pinch to zoom a map or a page, turn two fingers to rotate it</li><li>Three fingers up for Mission Control, sideways for desktops</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-      <video class="take" src="static/gestures.mp4" poster="static/gestures.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a finger moves the Mac's pointer, two fingers scroll Safari, a pinch zooms the page, a two-finger tap opens the right-click menu" data-touches='[{"k":"slide","t":3.27,"at":[196,479],"to":[116,319],"d":1.0},{"k":"slide","t":5.67,"at":[143,390],"to":[232,479],"d":0.9},{"k":"scroll","t":7.98,"at":[196,551],"to":[196,283],"d":0.7},{"k":"scroll","t":9.93,"at":[196,551],"to":[196,319],"d":0.7},{"k":"pinch","t":12.21,"at":[196,426],"from":63,"to":205,"d":0.9},{"k":"pinch","t":14.84,"at":[196,426],"from":205,"to":63,"d":0.9},{"k":"tap2","t":17.25,"at":[196,462]},{"k":"tap","t":20.01,"at":[196,604]},{"k":"fingers","t":25.54,"from":[[152,479],[196,469],[241,479]],"to":[[-27,479],[18,469],[63,479]],"d":0.4},{"k":"fingers","t":28.81,"from":[[152,479],[196,469],[241,479]],"to":[[-27,479],[18,469],[63,479]],"d":0.4},{"k":"fingers","t":32.07,"from":[[152,479],[196,469],[241,479]],"to":[[330,479],[375,469],[420,479]],"d":0.4},{"k":"fingers","t":34.34,"from":[[152,479],[196,469],[241,479]],"to":[[330,479],[375,469],[420,479]],"d":0.4},{"k":"fingers","t":37.41,"from":[[152,479],[196,469],[241,479]],"to":[[152,283],[196,273],[241,283]],"d":0.4},{"k":"fingers","t":41.1,"from":[[152,479],[196,469],[241,479]],"to":[[152,676],[196,665],[241,676]],"d":0.4},{"k":"fingers","t":43.67,"from":[[174,404],[219,404],[174,448],[219,448]],"to":[[98,310],[295,310],[98,542],[295,542]],"d":0.4},{"k":"fingers","t":46.9,"from":[[98,310],[295,310],[98,542],[295,542]],"to":[[174,404],[219,404],[174,448],[219,448]],"d":0.4}]'></video>
+      <video class="take" src="static/gestures.mp4" poster="static/gestures.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a finger moves the Mac's pointer, two fingers scroll Safari, a pinch zooms the page, a two-finger tap opens the right-click menu" data-touches='[{"k":"slide","t":3.68,"at":[196,479],"to":[116,319],"d":1.0},{"k":"slide","t":5.89,"at":[143,390],"to":[232,479],"d":0.9},{"k":"scroll","t":8.22,"at":[196,551],"to":[196,283],"d":0.7},{"k":"scroll","t":10.17,"at":[196,551],"to":[196,319],"d":0.7},{"k":"pinch","t":12.45,"at":[196,426],"from":63,"to":205,"d":0.9},{"k":"pinch","t":15.1,"at":[196,426],"from":205,"to":63,"d":0.9},{"k":"tap2","t":17.53,"at":[196,462]},{"k":"tap","t":20.32,"at":[196,604]},{"k":"fingers","t":26.0,"from":[[152,479],[196,469],[241,479]],"to":[[27,479],[71,469],[116,479]],"d":0.4},{"k":"fingers","t":29.32,"from":[[152,479],[196,469],[241,479]],"to":[[27,479],[71,469],[116,479]],"d":0.4},{"k":"fingers","t":32.65,"from":[[152,479],[196,469],[241,479]],"to":[[277,479],[322,469],[366,479]],"d":0.4},{"k":"fingers","t":34.96,"from":[[152,479],[196,469],[241,479]],"to":[[277,479],[322,469],[366,479]],"d":0.4},{"k":"fingers","t":38.09,"from":[[152,479],[196,469],[241,479]],"to":[[152,283],[196,273],[241,283]],"d":0.4},{"k":"fingers","t":41.79,"from":[[152,479],[196,469],[241,479]],"to":[[152,676],[196,665],[241,676]],"d":0.4},{"k":"fingers","t":44.41,"from":[[174,404],[219,404],[174,448],[219,448]],"to":[[98,310],[295,310],[98,542],[295,542]],"d":0.4},{"k":"fingers","t":47.71,"from":[[98,310],[295,310],[98,542],[295,542]],"to":[[174,404],[219,404],[174,448],[219,448]],"d":0.4}]'></video>
     </div></div></div>
   </div>
 
@@ -843,7 +846,7 @@
       <p>Choose how much network to spend: Best, Light, Low or Basic.</p>
       <ul><li>Best is full video on your own Wi-Fi</li><li>Light and Low hold the Mac to 8 and 4 Mbps for a slower link</li><li>Basic needs no video at all; over Tailscale it is where you start</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-      <video class="take" src="static/picture.mp4" poster="static/picture.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the ball held, its tray open, the picture changed from Best to Light to Basic" data-touches='[{"k":"tap","t":3.84,"at":[360,613]},{"k":"tap","t":8.14,"at":[104,610]},{"k":"tap","t":12.31,"at":[360,613]},{"k":"tap","t":16.06,"at":[213,635]},{"k":"tap","t":20.17,"at":[360,613]}]'></video>
+      <video class="take" src="static/picture.mp4" poster="static/picture.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the ball held, its tray open, the picture changed from Best to Light to Basic" data-touches='[{"k":"tap","t":6.07,"at":[360,613]},{"k":"tap","t":10.43,"at":[251,655]},{"k":"tap","t":15.86,"at":[360,613]},{"k":"tap","t":19.69,"at":[35,655]},{"k":"tap","t":25.11,"at":[360,613]}]'></video>
     </div></div></div>
   </div>
 </div></section>
@@ -856,7 +859,7 @@
       <p>Open the app and your Macs are already there. Tap one, sign in with the name and password you log in to that Mac with, and its screen is on your phone.</p>
       <ul><li>Macs on your Wi-Fi are found for you</li><li>Away from home, enter the Mac’s address or its Tailscale name once</li><li>The password is kept in this iPhone’s Keychain, nowhere else</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-      <video class="take" src="static/signin.mp4" poster="static/signin.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a Mac found nearby, its name and password typed once, its screen on the phone" data-touches='[{"k":"tap","t":2.42,"at":[316,303]},{"k":"tap","t":8.62,"at":[196,340]},{"k":"tap","t":16.41,"at":[305,140]}]'></video>
+      <video class="take" src="static/signin.mp4" poster="static/signin.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a Mac found nearby, its name and password typed once, its screen on the phone" data-touches='[{"k":"tap","t":8.93,"at":[305,438]}]'></video>
     </div></div></div>
   </div>
   <div class="steps">
@@ -871,7 +874,7 @@
       <div class="getmac"><img src="static/mac-app.png" alt=""><a class="btn" href="static/downloads/BaguetteRemote.dmg" download>Download for Mac</a></div>
       <div class="fine">Optional · macOS 26 or later · signed and notarized by Apple · no account, no permissions</div></div>
     <div class="frame"><div class="device"><div class="phone">
-      <video class="take" src="static/appkeys.mp4" poster="static/appkeys.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone with Baguette Remote for Mac: Terminal in front with its keys; the apps stack tapped, Safari picked and its keys appear — Back, Forward, Reload, New Tab; then Terminal again" data-touches='[{"k":"tap","t":0.58,"at":[46,795]},{"k":"tap","t":1.59,"at":[123,795]},{"k":"tap","t":5.44,"at":[196,795]},{"k":"tap","t":6.35,"at":[46,795]},{"k":"tap","t":7.31,"at":[123,795]}]'></video>
+      <video class="take" src="static/appkeys.mp4" poster="static/appkeys.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone with Baguette Remote for Mac: Terminal in front with its keys; the apps stack tapped, Safari picked and its keys appear — Back, Forward, Reload, New Tab; then Terminal again" data-touches='[{"k":"tap","t":0.61,"at":[196,795]},{"k":"tap","t":2.75,"at":[142,791]},{"k":"tap","t":6.75,"at":[196,795]},{"k":"tap","t":8.81,"at":[142,791]}]'></video>
     </div></div></div>
   </div>
 </div></section>
