@@ -11,9 +11,9 @@
 <meta name="description" content="Open this page on your Mac, watch it from your iPhone. Smoothness, delay, sharpness, HDR and colour — each test tells you what you should see.">
 <style>
   :root {
-    --bg: #0B0C0E; --panel: #141518; --panel2: #1B1D21; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.14);
+    --bg: #050505; --panel: #141518; --panel2: #1B1D21; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.14);
     --text: #F4F5F7; --dim: rgba(235,235,245,.62); --faint: rgba(235,235,245,.38);
-    --accent: #5ED3BF; --accent-ink: #04241E; --warn: #FFC45E; --bad: #FF7A7A;
+    --accent: #E6C9A0; --metal: linear-gradient(100deg, #8A7862 0%, #E9CFA8 20%, #FFF5E4 36%, #D8CFC4 52%, #9C9790 70%, #E8E1D6 86%, #B5AA9B 100%); --accent-ink: #1A140C; --warn: #FFC45E; --bad: #FF7A7A;
     --r: 22px;
   }
   * { box-sizing: border-box; margin: 0; }
@@ -27,30 +27,30 @@
          background: rgba(11,12,14,.72); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
          border-bottom: .5px solid var(--line); }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; }
-  .brand i { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(150deg, #7FE6D3, #2D9C88); display: grid; place-items: center; font-style: normal; color: var(--accent-ink); font-size: 15px; }
+  .brand i { width: 28px; height: 28px; border-radius: 8px; background: var(--metal); display: grid; place-items: center; font-style: normal; color: var(--accent-ink); font-size: 15px; }
   .brand span { color: var(--faint); font-weight: 500; }
   .top .sp { flex: 1; }
   .top .btn { height: 34px; padding: 0 14px; border-radius: 17px; font-size: 14px; font-weight: 600; display: grid; place-items: center; }
   .btn.ghost { color: var(--text); background: rgba(255,255,255,.07); }
-  .btn.solid { color: var(--accent-ink); background: var(--accent); }
+  .btn.solid { color: var(--accent-ink); background: var(--metal); }
 
   /* ── hero ──────────────────────────────────────────── */
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
   .hero { padding: 72px 0 28px; display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; }
   .kicker { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
   h1 { font-size: 56px; line-height: 1.04; letter-spacing: -.035em; margin-top: 14px; font-weight: 800; }
-  h1 em { font-style: normal; background: linear-gradient(90deg, #8DF0DE, #5ED3BF 45%, #7AB8FF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h1 em { font-style: normal; background: var(--metal); background-size: 160% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
   .lead { color: var(--dim); font-size: 18px; line-height: 1.55; margin-top: 18px; max-width: 560px; }
   .cta { display: flex; gap: 12px; margin-top: 28px; align-items: center; }
-  .cta .big { height: 50px; padding: 0 24px; border-radius: 25px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 10px; border: 0; cursor: pointer; }
-  .cta .big kbd { font: 600 12px ui-monospace, Menlo, monospace; background: rgba(4,36,30,.14); padding: 3px 7px; border-radius: 6px; }
+  .cta .big { height: 50px; padding: 0 24px; border-radius: 25px; background: var(--metal); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 8px 26px rgba(0,0,0,.45); color: var(--accent-ink); font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 10px; border: 0; cursor: pointer; }
+  .cta .big kbd { font: 600 12px ui-monospace, Menlo, monospace; background: rgba(26,20,12,.14); padding: 3px 7px; border-radius: 6px; }
   .cta .how { color: var(--dim); font-size: 14px; }
 
   /* the three steps, as a device diagram */
   .steps { background: var(--panel); border: .5px solid var(--line); border-radius: 28px; padding: 22px; }
   .steps .row { display: flex; gap: 14px; align-items: center; padding: 12px 6px; }
   .steps .row + .row { border-top: .5px solid var(--line); }
-  .steps .n { width: 30px; height: 30px; border-radius: 15px; background: rgba(94,211,191,.14); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
+  .steps .n { width: 30px; height: 30px; border-radius: 15px; background: rgba(230,201,160,.14); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
   .steps b { font-size: 15px; display: block; } .steps small { color: var(--dim); font-size: 13px; line-height: 1.45; }
   .steps kbd { font: 600 11px ui-monospace, Menlo, monospace; background: rgba(255,255,255,.08); border: .5px solid var(--line2); padding: 1px 6px; border-radius: 5px; color: var(--text); }
 
@@ -68,7 +68,7 @@
   .group { color: var(--faint); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin: 26px 0 12px; }
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .card { background: var(--panel); border: .5px solid var(--line); border-radius: var(--r); overflow: hidden; cursor: pointer; transition: transform .18s, border-color .18s, background .18s; text-align: left; color: inherit; font: inherit; padding: 0; }
-  .card:hover { transform: translateY(-2px); border-color: rgba(94,211,191,.45); background: var(--panel2); }
+  .card:hover { transform: translateY(-2px); border-color: rgba(230,201,160,.45); background: var(--panel2); }
   .card .pv { height: 148px; position: relative; overflow: hidden; background: #000; }
   .card .body { padding: 14px 16px 16px; }
   .card .t { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
@@ -83,13 +83,13 @@
   @keyframes slide { from { left: -46px } to { left: 100% } }
   .pv.smooth .ladder { position: absolute; left: 14px; right: 14px; bottom: 14px; display: grid; grid-template-columns: repeat(30, 1fr); gap: 2px; }
   .pv.smooth .ladder i { height: 10px; border-radius: 2px; background: rgba(255,255,255,.12); }
-  .pv.smooth .ladder i:nth-child(-n+17) { background: rgba(94,211,191,.9); } .pv.smooth .ladder i:nth-child(9) { background: var(--bad); }
+  .pv.smooth .ladder i:nth-child(-n+17) { background: rgba(230,201,160,.9); } .pv.smooth .ladder i:nth-child(9) { background: var(--bad); }
   .pv.motion { background: #fff; }
   .pv.motion .tx { position: absolute; inset: 0; padding: 10px; columns: 3; column-gap: 10px; font-size: 6px; line-height: 1.5; color: #444; animation: up 6s linear infinite; }
   @keyframes up { to { transform: translateY(-50%) } }
   .pv.motion b { position: absolute; width: 60px; height: 42px; border-radius: 9px; opacity: .85; animation: fly 3s ease-in-out infinite alternate; }
   @keyframes fly { to { transform: translate(120px, 40px) rotate(8deg) } }
-  .pv.latency { display: grid; place-items: center; background: radial-gradient(60% 80% at 50% 50%, #12302B, #000); }
+  .pv.latency { display: grid; place-items: center; background: radial-gradient(60% 80% at 50% 50%, #2A241C, #000); }
   .pv.latency div { font: 700 42px ui-monospace, Menlo, monospace; color: #fff; letter-spacing: -.02em; }
   .pv.latency div span { color: var(--accent); }
   .pv.text { background: #fff; color: #111; padding: 12px 14px; }
@@ -150,7 +150,7 @@
   .s-smooth .count small { display: block; font: 600 15px -apple-system, system-ui; color: var(--faint); letter-spacing: 0; margin-top: 4px; }
   .s-smooth .ball { position: absolute; width: 64px; height: 64px; border-radius: 32px; background: #fff; top: 50%; will-change: transform; }
   /* scene: latency */
-  .s-latency { display: grid; place-items: center; background: radial-gradient(60% 70% at 50% 45%, #10332D, #000 75%); }
+  .s-latency { display: grid; place-items: center; background: radial-gradient(60% 70% at 50% 45%, #2A241C, #000 75%); }
   .s-latency .clock { font: 800 min(18vw, 260px) ui-monospace, Menlo, monospace; letter-spacing: -.05em; color: #fff; text-align: center; line-height: 1; }
   .s-latency .clock span { color: var(--accent); }
   .s-latency .flash { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); width: 120px; height: 120px; border-radius: 60px; background: #fff; opacity: 0; }
@@ -318,7 +318,7 @@ function preview(t) {
     case 'hdr': return `<div class="pv hdr">${[200,400,600,1000,2000].map((n,i)=>`<div class="patch" style="left:${6+i*18}%;background:color(rec2100-pq ${(.5+i*.1).toFixed(2)} ${(.5+i*.1).toFixed(2)} ${(.5+i*.1).toFixed(2)})"></div>`).join('')}</div>`;
     case 'p3': return `<div class="pv p3">${[['1 0 0','#ff0000'],['0 1 0','#00ff00'],['0 0.85 0.75','#00d9bf']].map(([p,s])=>`<div style="background:color(display-p3 ${p})"><span style="position:absolute;left:0;right:0;bottom:0;height:50%;background:${s}"></span></div>`).join('')}</div>`;
     case 'blacks': return `<div class="pv blacks"><div class="r">${Array.from({length:12},(_,i)=>`<i style="background:rgb(${i*2},${i*2},${i*2})"></i>`).join('')}</div><div class="r">${Array.from({length:12},(_,i)=>`<i style="background:rgb(${233+i*2},${233+i*2},${233+i*2})"></i>`).join('')}</div></div>`;
-    case 'bands': return `<div class="pv bands"><i style="background:linear-gradient(90deg,#000,#222)"></i><i style="background:linear-gradient(90deg,#000,#fff)"></i><i style="background:linear-gradient(90deg,#001b3d,#5ED3BF)"></i><i style="background:linear-gradient(90deg,#3a0010,#ffb36b)"></i></div>`;
+    case 'bands': return `<div class="pv bands"><i style="background:linear-gradient(90deg,#000,#222)"></i><i style="background:linear-gradient(90deg,#000,#fff)"></i><i style="background:linear-gradient(90deg,#001b3d,#E6C9A0)"></i><i style="background:linear-gradient(90deg,#3a0010,#ffb36b)"></i></div>`;
     case 'chroma': return `<div class="pv chroma"><span>Red on blue</span></div>`;
     case 'checker': return `<div class="pv checker">${SRGB_CHECKER.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`;
   }
@@ -408,7 +408,7 @@ function build(t) {
         <span class="scenelabel" style="left:24px;bottom:96px;top:auto;transform:none">sRGB shapes on Display P3 teal</span></div>`;
     case 'steps': return `<div class="r" style="grid-template-columns:repeat(25,1fr)">${Array.from({length:25},(_,i)=>`<div style="background:rgb(${i},${i},${i});color:#666">${i}</div>`).join('')}</div>
       <div class="r" style="grid-template-columns:repeat(25,1fr)">${Array.from({length:25},(_,i)=>`<div style="background:rgb(${231+i},${231+i},${231+i});color:#999">${231+i}</div>`).join('')}</div>`;
-    case 'bands': return [['#000','#262626','dark: 0 → 38'],['#000','#fff','grey: 0 → 255'],['#00111f','#5ED3BF','teal'],['#2a0012','#ffb36b','sunset'],['#0b0030','#7ab8ff','sky']]
+    case 'bands': return [['#000','#262626','dark: 0 → 38'],['#000','#fff','grey: 0 → 255'],['#00111f','#E6C9A0','teal'],['#2a0012','#ffb36b','sunset'],['#0b0030','#7ab8ff','sky']]
         .map(([a,b,n])=>`<div style="background:linear-gradient(90deg,${a},${b})"><span class="scenelabel" style="left:16px;top:12px">${n}</span></div>`).join('');
     case 'chroma': return [['#FF2E2E','#0026B8'],['#00C853','#D500F9'],['#0026B8','#FFD600']].map(([f,b])=>
         `<div style="background:${b}"><span class="big" style="color:${f}">Coloured text</span></div>`).join('') +
