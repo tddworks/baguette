@@ -17,6 +17,7 @@ For releases prior to this changelog, see the
 ### Fixed
 
 - The release binary touches a cabled iPhone and runs `describe-ui` on it, instead of saying "CoreDevice is not available on this Mac": releases were built without the phone path. → [docs](docs/features/real-devices/README.md) ([#206](https://github.com/tddworks/baguette/issues/206))
+- On a simulator's home screen, the device page's accessibility inspector picks out each icon under the pointer, instead of outlining the whole screen. → [docs](docs/features/accessibility/README.md) ([#207](https://github.com/tddworks/baguette/pull/207))
 
 ---
 
