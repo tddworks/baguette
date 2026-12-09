@@ -1,36 +1,24 @@
 // swift-tools-version: 6.1
 
-import Foundation
 import PackageDescription
 
-// CoreDevice (Xcode's private device stack) is weak-linked when this Mac has
-// it, so Swift binds its symbols directly with @_silgen_name. Both install
-// names are absolute and outside Xcode.app, unlike SimulatorKit below, and a
-// weak link lets a Mac without them still launch: `CoreDeviceFramework`
-// checks before any call. A machine that builds without CoreDevice compiles
-// the phone touch path out (no COREDEVICE define).
-let coreDeviceHome = "/Library/Developer/PrivateFrameworks"
-let universalHIDHome = coreDeviceHome + "/CoreDevice.framework/Versions/A/Frameworks"
-let hasCoreDevice = FileManager.default.fileExists(atPath: coreDeviceHome + "/CoreDevice.framework/CoreDevice")
-    && FileManager.default.fileExists(atPath: universalHIDHome + "/UniversalHID.framework/UniversalHID")
-// A phone's media stream is newer CoreDevice API than the rest: some Macs'
-// CoreDevice (a CI runner's, 2026-11-20) doesn't export it. Those symbols
-// are weak-linked in Swift (`@_weakLinked`) and left for dyld to resolve
-// (`-U`), so the build links either way and `RemoteDevice.startMediaStream`
-// checks they're there before calling. Async methods are referenced through
-// their async function pointers (`…Tu`).
-let mediaStreamSymbols = [
-    "$s10CoreDevice20MediaStreamFunctionsV6deviceAcA06RemoteB0C_tcfC",
-    "$s10CoreDevice20MediaStreamFunctionsV05mediaD11SupportInfoAA0bcD0V0gH8ResponseVvg",
-    "$s10CoreDevice20MediaStreamFunctionsV05mediaD11SupportInfoAA0bcD0V0gH8ResponseVvgTu",
-    "$s10CoreDevice20MediaStreamFunctionsV05startcD04withAA0bcD0V13StartResponseVAG0H7RequestV_tYaKF",
-    "$s10CoreDevice20MediaStreamFunctionsV05startcD04withAA0bcD0V13StartResponseVAG0H7RequestV_tYaKFTu",
-]
-let coreDeviceLinking: [LinkerSetting] = hasCoreDevice ? [.unsafeFlags([
-    "-F", coreDeviceHome, "-Xlinker", "-weak_framework", "-Xlinker", "CoreDevice",
-    "-F", universalHIDHome, "-Xlinker", "-weak_framework", "-Xlinker", "UniversalHID",
-] + mediaStreamSymbols.flatMap { ["-Xlinker", "-U", "-Xlinker", "_" + $0] })] : []
-let coreDeviceDefine: [SwiftSetting] = hasCoreDevice ? [.define("COREDEVICE")] : []
+// CoreDevice (Xcode's private device stack) and its nested UniversalHID are
+// weak-linked, so Swift binds their symbols directly with @_silgen_name.
+// Both install names are absolute and outside Xcode.app, unlike SimulatorKit
+// below. The link reads text stubs in the package (Sources/CoreDevice/Stubs,
+// written by scripts/coredevice-stubs.sh), never the build Mac's frameworks,
+// so every build carries the phone path (issue #206); a symbol the stubs
+// don't list fails the link everywhere. At run time dyld loads the user's
+// real frameworks, and a Mac without them still launches: `CoreDeviceFramework`
+// checks before any call. A phone's media stream is newer API than the rest
+// and weak in Swift too (`@_weakLinked`), so an older CoreDevice without it
+// leaves those symbols null and `RemoteDevice.startMediaStream` checks first.
+let coreDeviceStubs = Context.packageDirectory + "/Sources/CoreDevice/Stubs"
+let coreDeviceLinking: [LinkerSetting] = [.unsafeFlags([
+    "-F", coreDeviceStubs,
+    "-Xlinker", "-weak_framework", "-Xlinker", "CoreDevice",
+    "-Xlinker", "-weak_framework", "-Xlinker", "UniversalHID",
+])]
 
 // SimulatorKit + CoreSimulator are deliberately NOT linked here. Nothing
 // in Sources/ does `import SimulatorKit` / `import CoreSimulator` — the
@@ -142,7 +130,7 @@ let package = Package(
                 "CoreDeviceABI",
             ],
             path: "Sources/CoreDevice",
-            swiftSettings: coreDeviceDefine,
+            exclude: ["Stubs"],
             linkerSettings: coreDeviceLinking
         ),
         // What a package that depends on the `BaguetteKit` product

@@ -42,6 +42,14 @@ test('should prefer the last sibling on hover, and fall back to the parent outsi
   assert.equal(hover(root, 400, 800), null);
 });
 
+test('should reach a home-screen icon on hover when an empty group covering the screen comes after it', () => {
+  const icon = node({ x: 134, y: 309, width: 72, height: 95 });
+  const cover = node({ x: 0, y: 0, width: 400, height: 800 });
+  const root = node({ x: 0, y: 0, width: 400, height: 800 }, [icon, cover]);
+  assert.equal(hover(root, 170, 350), icon);
+  assert.equal(hover(root, 300, 600), cover);
+});
+
 function inspectorWith(tree) {
   const statuses = [];
   const inspector = Object.assign(Object.create(AXInspector.prototype), {

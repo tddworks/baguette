@@ -1,7 +1,6 @@
 import BaguetteDeviceFamilies
 import Foundation
 
-#if COREDEVICE
 
 /// A device as CoreDevice lists it.
 struct RemoteDevice: @unchecked Sendable {
@@ -61,15 +60,3 @@ struct RemoteDevice: @unchecked Sendable {
     }
 }
 
-#else
-
-/// A device as CoreDevice lists it — never, in a build without CoreDevice.
-struct RemoteDevice: Sendable {
-    var identifier: UUID { UUID() }
-    func open(_ kind: CapabilityKind) throws -> OpenedCapability { throw CoreDeviceError.unavailable }
-    func startMediaStream(_ makeRequest: @escaping @Sendable () throws -> [String: Any]) throws -> [String: Any] {
-        throw CoreDeviceError.unavailable
-    }
-}
-
-#endif

@@ -1,0 +1,25 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ arm64-macos, arm64e-macos, x86_64-macos ]
+install-name: '/Library/Developer/PrivateFrameworks/CoreDevice.framework/Versions/A/Frameworks/UniversalHID.framework/Versions/A/UniversalHID'
+exports:
+  - targets: [ arm64-macos, arm64e-macos, x86_64-macos ]
+    symbols: [
+      '_$s12UniversalHID15DigitizerReportV10setContact_7atIndexyAA0cF0V_SitF',
+      '_$s12UniversalHID15DigitizerReportV12contactCounts5UInt8Vvs',
+      '_$s12UniversalHID15DigitizerReportV15remoteTimestamps6UInt64VSgvs',
+      '_$s12UniversalHID15DigitizerReportV17setContactSwipeUp_7atIndexySb_SitF',
+      '_$s12UniversalHID15DigitizerReportV18setContactIdentity_7atIndexys5UInt8V_SitF',
+      '_$s12UniversalHID15DigitizerReportV19setContactSwipeDown_7atIndexySb_SitF',
+      '_$s12UniversalHID15DigitizerReportV19setContactSwipeLeft_7atIndexySb_SitF',
+      '_$s12UniversalHID15DigitizerReportV20setContactSwipeRight_7atIndexySb_SitF',
+      '_$s12UniversalHID15DigitizerReportV21setContactSwipeLocked_7atIndexySb_SitF',
+      '_$s12UniversalHID16DigitizerContactV1xSdvs',
+      '_$s12UniversalHID16DigitizerContactV1ySdvs',
+      '_$s12UniversalHID16DigitizerContactV5indexSivs',
+      '_$s12UniversalHID16DigitizerContactV5rangeSbvs',
+      '_$s12UniversalHID16DigitizerContactV5touchSbvs',
+      '_$s12UniversalHID16DigitizerContactVACycfC',
+      '_$s12UniversalHID19EventReportProtocolPA2A0cd10DescriptorE0RzrlExycfC'
+    ]
+...

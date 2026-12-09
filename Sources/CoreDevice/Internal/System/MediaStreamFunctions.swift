@@ -1,7 +1,6 @@
 import BaguetteDeviceFamilies
 import Foundation
 
-#if COREDEVICE
 
 /// One start of a phone's media stream, carried across to the task that
 /// awaits CoreDevice: `MediaStreamHandshake`'s two calls, made on
@@ -50,4 +49,3 @@ private extension MediaStreamFunctionsObject {
     mutating func start(_ result: UnsafeMutableRawPointer, _ request: UnsafeRawPointer) async throws
 }
 
-#endif

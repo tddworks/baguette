@@ -333,11 +333,11 @@ For anything under `Devices/iPhone/Internal/` (research:
 [`docs/features/real-devices/design.md`](../../../docs/features/real-devices/design.md)):
 
 - **Bind CoreDevice in Swift** with `@_silgen_name` on stand-in types
-  (`Internal/System/CoreDeviceSymbols.swift` and its neighbours); it's weak-linked, and a Mac — or CI —
-  without it builds with no `COREDEVICE` define. Every member the
-  `COREDEVICE` side adds needs its stub in the `#else` branch, or CI's
-  build fails where yours passes. Check with `hasCoreDevice = false` in
-  `Package.swift` before pushing.
+  (`Internal/System/CoreDeviceSymbols.swift` and its neighbours); it's
+  weak-linked against text stubs in `Sources/CoreDevice/Stubs`, so every
+  build — CI's and a release's included — carries the phone path. A new
+  `@_silgen_name` fails the link until `scripts/coredevice-stubs.sh`
+  (run on a Mac with CoreDevice) adds it to the stubs.
 - **Bound every wait** on CoreDevice or the phone (`wait(timeout:)`,
   deadline-aware sockets, a cooldown before retrying a failed open): a
   locked phone or a stalled tunnel never answers.

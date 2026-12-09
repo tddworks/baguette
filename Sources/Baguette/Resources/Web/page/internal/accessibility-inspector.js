@@ -31,19 +31,29 @@
 
 // --- Pure helpers -------------------------------------------------
 
-// Deepest descendant whose frame contains (x, y). Like
-// `AXNode.hitTest`, containers do not clip descendant frames.
-// Later siblings take priority. `hidden === true`
-// nodes are skipped entirely — they're not interactable from the
-// user's perspective.
+// The node under (x, y): of the deepest nodes whose frames contain it,
+// the smallest, so an empty group laid over a whole screen (SpringBoard's
+// home screen ends with one) doesn't swallow the icons beneath; between
+// equal sizes, the later sibling. Like `AXNode.hitTest`, containers do
+// not clip descendant frames. `hidden === true` nodes are skipped
+// entirely — they're not interactable from the user's perspective.
 function hitTest(node, x, y) {
-  if (!node || node.hidden === true) return null;
-  const kids = node.children || [];
-  for (let i = kids.length - 1; i >= 0; i--) {
-    const m = hitTest(kids[i], x, y);
-    if (m) return m;
+  let best = null;
+  for (const hit of deepestHits(node, x, y)) {
+    if (!best || area(hit) <= area(best)) best = hit;
   }
-  return nodeContains(node, x, y) ? node : null;
+  return best;
+}
+
+function deepestHits(node, x, y) {
+  if (!node || node.hidden === true) return [];
+  const hits = (node.children || []).flatMap((kid) => deepestHits(kid, x, y));
+  if (hits.length) return hits;
+  return nodeContains(node, x, y) ? [node] : [];
+}
+
+function area(n) {
+  return n.frame.width * n.frame.height;
 }
 
 function nodeContains(n, x, y) {

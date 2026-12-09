@@ -1,7 +1,6 @@
 import BaguetteDeviceFamilies
 import Foundation
 
-#if COREDEVICE
 
 /// CoreDevice's `DeviceManager`, made once per process with every
 /// visibility class allowed, so physical phones are listed beside simulators.
@@ -52,4 +51,3 @@ private func retainBridgeObject(_ object: UnsafeMutableRawPointer) {
     _ = unsafeBitCast(retain, to: Retain.self)(object)
 }
 
-#endif
