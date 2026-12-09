@@ -6,11 +6,7 @@ import Foundation
 /// `CoreDeviceTunnel`'s.
 enum CoreDeviceConnection {
     static func connect(_ phone: UUID) throws {
-        #if COREDEVICE
         guard let device = CoreDeviceFramework.device(phone) else { throw CoreDeviceError.unavailable }
         try device.connect()
-        #else
-        throw CoreDeviceError.unavailable
-        #endif
     }
 }

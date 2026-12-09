@@ -14,6 +14,10 @@ For releases prior to this changelog, see the
 
 - On a cabled iPhone using Baguette's CarPlay receiver, the CarPlay pane's **Standard | HomeView** screen choice (and `render-3d --device homeview`) shows CarPlay inside a 3D HomeView, drawn by the phone at HomeView's square 1088×1088 screen. → [docs](docs/features/homeview/README.md) ([#197](https://github.com/tddworks/baguette/pull/197))
 
+### Fixed
+
+- The release binary touches a cabled iPhone and runs `describe-ui` on it, instead of saying "CoreDevice is not available on this Mac": releases were built without the phone path. → [docs](docs/features/real-devices/README.md) ([#206](https://github.com/tddworks/baguette/issues/206))
+
 ---
 
 ## [0.5.8] - 2026-12-04

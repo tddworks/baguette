@@ -1,7 +1,6 @@
 import BaguetteDeviceFamilies
 import Foundation
 
-#if COREDEVICE
 
 // Stand-ins that give Swift CoreDevice's calling convention: each method is
 // bound to CoreDevice's own symbol. Every instance comes from CoreDevice.
@@ -42,4 +41,3 @@ class RemoteDeviceObject {
                               _ type: UnsafeRawPointer, _ conformance: UnsafeRawPointer) async throws
 }
 
-#endif

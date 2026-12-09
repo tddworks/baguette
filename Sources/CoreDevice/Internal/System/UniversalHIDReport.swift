@@ -1,7 +1,6 @@
 import BaguetteDeviceFamilies
 import Foundation
 
-#if COREDEVICE
 
 /// A `DigitizerReport` laid out by UniversalHID's own initializers and
 /// setters, field by field, so this never lays out report bytes; Swift
@@ -62,4 +61,3 @@ struct UniversalHIDReport {
     }
 }
 
-#endif

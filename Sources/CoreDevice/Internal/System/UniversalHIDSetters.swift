@@ -1,7 +1,6 @@
 import BaguetteDeviceFamilies
 import Foundation
 
-#if COREDEVICE
 
 /// The layout of a UniversalHID report or contact: one `Data`.
 struct HIDData {
@@ -49,4 +48,3 @@ extension HIDData {
     mutating func setSwipeLeft(_ value: Bool, at index: Int)
 }
 
-#endif

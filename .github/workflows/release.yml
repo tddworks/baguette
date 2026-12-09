@@ -58,6 +58,14 @@ jobs:
           # SwiftPM decides where products land (Swift 6.4: .build/out/Products/Release).
           echo "BUILD_DIR=$(swift build -c release --arch arm64 --show-bin-path)" >> "$GITHUB_ENV"
 
+      # A release without these can't touch or describe a phone (issue #206).
+      - name: Assert the phone path is linked
+        run: |
+          for framework in CoreDevice UniversalHID; do
+            otool -L "$BUILD_DIR/Baguette" | grep -q "/$framework (.*weak)" \
+              || { echo "::error::Baguette doesn't weak-link $framework"; exit 1; }
+          done
+
       - name: Strip binary
         run: strip -rSTx "$BUILD_DIR/Baguette"
 
