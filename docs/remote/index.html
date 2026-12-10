@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Baguette Remote — your coding agents, in your pocket</title>
+<title>Baguette Remote — your Mac, in your pocket</title>
 <link rel="canonical" href="https://baguette.tddworks.com/remote/">
-<meta name="description" content="Leave Claude Code or Codex working on your Mac and steer it from your iPhone: a Mac screen shaped to your phone, dictation and the keys an agent asks for, and the simulators, iPhones and Android emulators on that Mac to try the build. Nothing to install on the Mac.">
-<meta property="og:title" content="Baguette Remote — your coding agents, in your pocket">
-<meta property="og:description" content="Steer Claude Code or Codex on your Mac from your iPhone, and try the build on its simulators and devices.">
+<meta name="description" content="Remote desktop for your Mac, shaped to fit your iPhone or iPad. Steer Claude Code or Codex, use a Mac’s keyboard and gestures, or AirPlay your Mac to the TV with the iPhone as its keyboard. Nothing to install on the Mac.">
+<meta property="og:title" content="Baguette Remote — your Mac, in your pocket">
+<meta property="og:description" content="Remote desktop for your Mac, shaped to fit your iPhone: steer your coding agents, type on a Mac’s keys, or put it all on the TV.">
 <meta property="og:image" content="https://baguette.tddworks.com/remote/static/logo.png">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/png" href="static/logo.png">
@@ -559,7 +559,7 @@
 
   section.block { padding: 96px 0; border-top: 1px solid rgba(255,255,255,.06); }
   .kicker { font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
-  h2 { margin-top: 12px; font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -.028em; font-weight: 720; max-width: 760px; }
+  h2 { margin-top: 12px; font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -.028em; font-weight: 720; max-width: 760px; text-wrap: balance; }
   .sub { margin-top: 14px; font-size: 18px; color: rgba(255,255,255,.62); max-width: 640px; }
 
   .feature { display: flex; align-items: center; gap: 72px; margin-top: 84px; }
@@ -581,6 +581,21 @@
               color: var(--on-accent); background: var(--accent); }
   .step2 h4 { margin-top: 16px; font-size: 19px; letter-spacing: -.01em; }
   .step2 p { margin-top: 8px; font-size: 15px; color: rgba(255,255,255,.62); }
+  /* a wide film, on the page's own black; what is new, under the hero's buttons */
+  video.film { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-top: 44px; mix-blend-mode: screen; -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); }   /* its black is the page's */
+  .quiet.held div { overflow: hidden; padding-top: 0; } .quiet.held img { display: block; width: calc(100% + 48px); margin: 0 -24px 6px; aspect-ratio: 1; object-fit: cover; mix-blend-mode: screen; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+  .hero .wrap { z-index: auto; }   /* no layer of its own: the film's black is then the glow behind it */
+  .hero .facts { gap: 22px; } .hero .facts div { max-width: 150px; }
+  .hero video.herofilm { flex: none; width: 600px; aspect-ratio: 1; margin: 0 -70px 0 -40px; -webkit-mask-image: linear-gradient(#000 86%, transparent), linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(#000 86%, transparent), linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  @media (max-width: 1100px) { .hero video.herofilm { width: 50%; margin: 0 -28px 0 -20px; } }
+  @media (max-width: 900px) { .hero video.herofilm { width: calc(100% + 32px); max-width: 560px; aspect-ratio: 1; margin: -24px auto 0 -16px; } }
+  .needs { margin-top: 22px; font-size: 13.5px; color: rgba(255,255,255,.5); }
+  @media (max-width: 1100px) { .top nav { display: none; } .top .btn { margin-left: auto; } }
+  .hero .whatsnew { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; font-size: 15px; }
+  .hero .whatsnew b { font: 600 12px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+  .hero .whatsnew a { color: rgba(255,255,255,.78); text-decoration: underline; text-decoration-color: rgba(255,255,255,.25); text-underline-offset: 4px; }
+  .hero .whatsnew a:hover { color: #fff; }
+  @media (max-width: 600px) { video.film { aspect-ratio: 4 / 3; } video.film.tall { aspect-ratio: 3 / 4; } }
   /* Baguette Remote for Mac: its feature's download line */
   .feature .fine { margin-top: 12px; font-size: 13px; color: rgba(255,255,255,.45); }
   .feature .getmac { margin-top: 26px; display: flex; gap: 14px; align-items: center; }
@@ -765,28 +780,25 @@
 
 <div class="top"><div class="wrap">
   <a class="brand" href="#"><img src="static/logo.png" alt="">Baguette Remote</a>
-  <nav><a href="#coding">Remote coding</a><a href="#devices">Simulators and devices</a><a href="#mac">The whole Mac</a><a href="#setup">Set-up</a><a href="compare/">Compare</a><a href="lab/">Picture Lab</a></nav>
+  <nav><a href="#coding">Coding</a><a href="#bigscreen">Big screen</a><a href="#mac">The Mac</a><a href="#keyboard">Keyboard</a><a href="#duo">iPhone Duo</a><a href="#devices">Devices</a><a href="#setup">Set-up</a><a href="compare/">Compare</a><a href="lab/">Picture Lab</a></nav>
   <a class="btn small" href="https://testflight.apple.com/join/1KUrwc3S">Join the beta</a>
 </div></div>
 
 <header class="hero"><div class="wrap">
   <div class="say">
-    <span class="tag">Public beta on TestFlight</span>
-    <h1>Your coding agents,<br><span>in your pocket.</span></h1>
-    <p class="lead">Leave Claude Code or Codex working on your Mac. Baguette Remote puts that Mac on your iPhone, shaped to fit it, so you can watch the work, answer a question, say the next instruction and try the build on a simulator, from wherever you are.</p>
+    <span class="tag">Public beta · iPhone and iPad</span>
+    <h1>Your Mac,<br><span>in your pocket.</span></h1>
+    <p class="lead">Baguette Remote is remote desktop for your Mac, shaped to fit your iPhone. Check on Claude Code or Codex, type on a Mac’s own keys, or put it all on the TV, from wherever you are.</p>
     <div class="go"><a class="btn" href="https://testflight.apple.com/join/1KUrwc3S">Join the beta on TestFlight</a><a class="btn ghost" href="#coding">See how it works</a></div>
+    <p class="whatsnew"><b>New</b><a href="#bigscreen">Your Mac on the TV</a><a href="#keyboard">Glowing keys</a><a href="#duo">iPhone Duo</a></p>
     <div class="facts">
       <div><b>Nothing on the Mac</b><span>It uses macOS’s own Screen Sharing.</span></div>
       <div><b>From anywhere</b><span>Your Wi-Fi, or Tailscale when you are out.</span></div>
       <div><b>No account</b><span>No sign-up, no analytics.</span></div>
     </div>
   </div>
-  <!-- The real app on an iPhone Simulator, watching a Mac (marketing/showcase/take-hero.sh): the take is
-       the phone's own screen, so the frame turns with it when the phone does (the times below). -->
-  <div class="show"><div class="device" id="hero-device"><div class="phone">
-    <video class="take" src="static/hero.mp4" poster="static/hero.jpg" muted autoplay loop playsinline preload="auto"
-           aria-label="Baguette Remote on an iPhone: a coding agent's terminal on the Mac, the next instruction typed, the phone turned sideways" data-turns="27.82 39.22" data-touches='[{"k":"tap","t":0.42,"at":[318,303]},{"k":"tap","t":5.53,"at":[360,613]},{"k":"tap","t":17.65,"at":[372,708]},{"k":"tap","t":23.72,"at":[360,422]}]'></video>
-  </div></div></div>
+  <!-- The real app, recorded on an iPhone Duo Simulator, worn by a 3D iPhone Duo: a loop (social/iphone-duo/hero.film.json). -->
+  <video class="film herofilm" src="static/hero-duo.mp4" poster="static/hero-duo.jpg" muted autoplay loop playsinline preload="auto" aria-label="Baguette Remote on an iPhone Duo: folded halfway like a small laptop, a prompt typed on its glowing keys to a coding agent on the Mac; then opened flat, then closed, the Mac fitting each"></video>
 </div></header>
 
 <section class="block" id="coding"><div class="wrap">
@@ -798,9 +810,11 @@
     <div class="words"><div class="num">01</div><h3>A terminal that fits your phone</h3>
       <p>Your Mac makes a screen the exact shape of this iPhone, so the agent’s session fills it edge to edge at Retina sharpness. No squinting at a desktop.</p>
       <ul><li>Watch files change and tests run as they happen</li><li>Answer a question with one tap: <kbd>esc</kbd> <kbd>⏎</kbd> <kbd>⌃C</kbd> and the arrows float on the screen</li><li>On a weak connection the Basic picture keeps text sharp</li></ul></div>
-    <div class="frame"><div class="device"><div class="phone">
+    <div class="frame wide"><div class="pair"><div class="device"><div class="phone">
+      <video class="take" src="static/typed.mp4" poster="static/typed.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a coding agent's terminal on the Mac fills the phone, and the next instruction is typed" data-touches='[{"k":"tap","t":0.42,"at":[318,303]},{"k":"tap","t":5.53,"at":[360,613]},{"k":"tap","t":17.65,"at":[372,708]},{"k":"tap","t":23.72,"at":[360,422]}]'></video>
+    </div></div><div class="device"><div class="phone">
       <video class="take" src="static/question.mp4" poster="static/question.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the agent asks to run the app on the simulator, and the floating return key answers yes" data-touches='[{"k":"tap","t":10.61,"at":[31,588]}]'></video>
-    </div></div></div>
+    </div></div></div></div>
   </div>
 
   <div class="feature">
@@ -813,29 +827,26 @@
   </div>
 </div></section>
 
-<section class="block" id="devices"><div class="wrap">
-  <div class="kicker">Simulators and devices</div>
-  <h2>Then try what it built.</h2>
-  <p class="sub">The simulators, Android emulators and iPhones on your Mac are one tap away, and you touch them as if they were in your hand.</p>
-
-  <div class="feature">
-    <div class="words"><div class="num">03</div><h3>Every device your Mac runs</h3>
-      <p>iPhone and iPad simulators, Android emulators, and real iPhones plugged into the Mac, in one list.</p>
-      <ul><li>Boot one or shut it down from your phone</li><li>Tap, slide and type on it directly: no pointer in the way</li><li>Needs <a href="https://github.com/tddworks/baguette" style="color:var(--accent)">baguette</a>, open source, running on the Mac: <code>baguette serve --share-mac --host 0.0.0.0</code></li></ul></div>
-    <div class="frame wide"><div class="pair"><div class="device"><div class="phone">
-      <video class="take" src="static/boot.mp4" poster="static/boot.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the Mac’s simulators in the Devices tab, an iPad Pro booted from the phone" data-touches='[{"k":"tap","t":4.37,"at":[348,391]}]'></video>
-    </div></div><div class="device"><div class="phone">
-      <video class="take" src="static/devices-app.mp4" poster="static/devices-app.jpg" muted loop playsinline preload="metadata" aria-label="A simulator on the Mac, streamed to the iPhone and touched directly: the Shop app's Apple Pay button, the order placed" data-touches='[{"k":"slide","t":5.52,"at":[196,613],"to":[196,340],"d":0.5},{"k":"slide","t":7.79,"at":[196,340],"to":[196,613],"d":0.5},{"k":"tap","t":12.15,"at":[196,477]}]'></video>
-    </div></div></div></div>
+<!-- The wide films: the real app, recorded on an iPhone Duo Simulator, worn by 3D models (films.sh cuts them). -->
+<section class="block" id="bigscreen"><div class="wrap">
+  <div class="kicker">The big screen</div>
+  <h2>Phone too small? Put your Mac on the TV.</h2>
+  <p class="sub">AirPlay it, or plug in a monitor. Your Mac moves to the big screen and your iPhone becomes its keyboard and trackpad.</p>
+  <video class="film tall" poster="static/bigscreen.jpg" muted loop playsinline preload="none" aria-label="A Mac on a half-open iPhone Duo moves to a big screen behind it; a prompt typed on the phone's glowing keys appears there, and a slide on the keys moves the pointer"><source src="static/bigscreen-tall.mp4" media="(max-width: 600px)" type="video/mp4"><source src="static/bigscreen.mp4" type="video/mp4"></video>
+  <div class="quiet">
+    <div><b>Shaped to the screen</b><span>With Phone-Sized Screen, your Mac is remade to fit the TV or monitor.</span></div>
+    <div><b>Type, or slide</b><span>Tap the keys to type. Slide on them to move the pointer. Or use a keyboard of your own.</span></div>
+    <div><b>Back when you’re done</b><span>Disconnect, and your Mac is on the iPhone again. No reconnecting.</span></div>
   </div>
+  <p class="needs">iPhone with iOS 27. AirPlay: Control Center, Screen Mirroring. Cable: an iPhone whose USB-C port sends video out.</p>
 </div></section>
 
 <section class="block" id="mac"><div class="wrap">
   <div class="kicker">The whole Mac</div>
-  <h2>And everything else on your Mac, the way a Mac works.</h2>
+  <h2>It works the way your Mac does.</h2>
 
   <div class="feature">
-    <div class="words"><div class="num">04</div><h3>The Mac’s own gestures</h3>
+    <div class="words"><div class="num">03</div><h3>The Mac’s own gestures</h3>
       <p>The glass is the Mac’s trackpad. Your fingers mean what they mean on a MacBook.</p>
       <ul><li>Slide to point, tap to click, two fingers to scroll and right-click</li><li>Pinch to zoom a map or a page, turn two fingers to rotate it</li><li>Three fingers up for Mission Control, sideways for desktops</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
@@ -844,7 +855,7 @@
   </div>
 
   <div class="feature">
-    <div class="words"><div class="num">05</div><h3>A picture that gets through</h3>
+    <div class="words"><div class="num">04</div><h3>A picture that gets through</h3>
       <p>Choose how much network to spend: Best, Light, Low or Basic.</p>
       <ul><li>Best is full video on your own Wi-Fi</li><li>Light and Low hold the Mac to 8 and 4 Mbps for a slower link</li><li>Basic needs no video at all; over Tailscale it is where you start</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
@@ -853,22 +864,29 @@
   </div>
 </div></section>
 
-<section class="block" id="setup"><div class="wrap">
-  <div class="kicker">Set-up</div>
-  <h2>Three steps. The first is the only one the Mac needs.</h2>
+<section class="block" id="keyboard"><div class="wrap">
+  <div class="kicker">The keyboard</div>
+  <h2>A Mac’s keyboard on your phone. It even glows.</h2>
+  <video class="film" src="static/glow.mp4" poster="static/glow.jpg" muted loop playsinline preload="none" aria-label="A half-open iPhone Duo, a Mac's terminal above and its keyboard below: the keys change from rose to a rainbow wave, zones, orange, aurora and cyan while a prompt is typed"></video>
+
   <div class="feature">
-    <div class="words"><div class="num">06</div><h3>Connecting is one sign-in</h3>
-      <p>Open the app and your Macs are already there. Tap one, sign in with the name and password you log in to that Mac with, and its screen is on your phone.</p>
-      <ul><li>Macs on your Wi-Fi are found for you</li><li>Away from home, enter the Mac’s address or its Tailscale name once</li><li>The password is kept in this iPhone’s Keychain, nowhere else</li></ul></div>
+    <div class="words"><div class="num">05</div><h3>A Mac’s keys, where a Mac keeps them</h3>
+      <p>Our own keyboard in the iPhone keyboard’s place: a Mac’s rows, fn bottom-left, the arrows bottom-right, and a Touch Bar strip on top.</p>
+      <ul><li><kbd>esc</kbd> <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> and <kbd>fn</kbd>: tap once for the next key, twice to keep it down</li><li>Hold <kbd>⌫</kbd> or an arrow and it repeats, as on a Mac</li><li>Hold <kbd>fn</kbd> for the iPhone’s keyboard when it’s prose or 中文</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-      <video class="take" src="static/signin.mp4" poster="static/signin.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a Mac found nearby, its name and password typed once, its screen on the phone" data-touches='[{"k":"tap","t":8.93,"at":[305,438]}]'></video>
+      <video class="take" src="static/keyboard.mp4" poster="static/keyboard.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a Mac's keyboard comes up under the Mac's Terminal, lit in a rainbow; a prompt is typed key by key and sent; fn held opens the keyboards menu" data-touches='[{"k":"tap","t":1.58,"at":[360,613]},{"k":"tap","t":16.18,"at":[372,708]},{"k":"tap","t":24.64,"at":[19,797]}]'></video>
     </div></div></div>
   </div>
-  <div class="steps">
-    <div class="step2"><div class="n">1</div><h4>Turn on Screen Sharing</h4><p>On the Mac: System Settings, General, Sharing, Screen Sharing. Nothing of ours is installed.</p></div>
-    <div class="step2"><div class="n">2</div><h4>Open the app and sign in</h4><p>It finds Macs on your Wi-Fi; away from home, type the Mac’s address or Tailscale name. Your password stays in this iPhone’s Keychain.</p></div>
-    <div class="step2"><div class="n">3</div><h4>For simulators and phones</h4><p>Run <code style="font:600 13px ui-monospace,Menlo,monospace;color:var(--accent)">baguette serve --share-mac --host 0.0.0.0</code> on the Mac and they appear in the Devices tab.</p></div>
+
+  <div class="feature">
+    <div class="words"><div class="num">06</div><h3>Keys lit your way</h3>
+      <p>Settings, Keyboard, Key Backlight: choose how the keys glow, and try it on the keyboard right there.</p>
+      <ul><li>Ten lights: Accent, Wave, Aurora, Ripple, Starlight, Zones and more</li><li>Under the keys, in the letters or both, in your colour, brightness and speed</li><li>Ripple answers every key you press; with Reduce Motion, every light holds still</li></ul></div>
+    <div class="frame"><div class="device"><div class="phone">
+      <video class="take" src="static/backlight.mp4" poster="static/backlight.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote's Key Backlight settings on an iPhone: Wave, Ripple, Aurora, Zones, Starlight and Spectrum chosen one after another, the keys tapped to light up each time" data-touches='[{"k":"tap","t":0.97,"at":[261,792]},{"k":"tap","t":4.85,"at":[114,225]},{"k":"tap","t":5.04,"at":[188,225]},{"k":"tap","t":6.2,"at":[196,675]},{"k":"tap","t":8.33,"at":[90,225]},{"k":"tap","t":8.52,"at":[78,269]},{"k":"tap","t":8.71,"at":[158,314]},{"k":"tap","t":8.9,"at":[114,225]},{"k":"slide","t":10.34,"at":[196,674],"to":[196,406],"d":1.6},{"k":"tap","t":14.71,"at":[138,178]},{"k":"tap","t":15.04,"at":[236,178]},{"k":"tap","t":15.37,"at":[285,178]},{"k":"tap","t":15.7,"at":[285,178]},{"k":"tap","t":16.03,"at":[273,223]},{"k":"tap","t":16.36,"at":[114,178]},{"k":"tap","t":18.3,"at":[196,472]},{"k":"tap","t":21.13,"at":[196,624]},{"k":"tap","t":22.36,"at":[80,267]},{"k":"tap","t":22.55,"at":[261,178]},{"k":"tap","t":22.74,"at":[209,267]},{"k":"tap","t":22.93,"at":[114,178]},{"k":"tap","t":23.11,"at":[102,223]},{"k":"tap","t":24.32,"at":[196,573]},{"k":"tap","t":27.36,"at":[196,422]},{"k":"tap","t":29.21,"at":[151,223]},{"k":"tap","t":29.39,"at":[212,178]},{"k":"tap","t":29.58,"at":[209,267]}]'></video>
+    </div></div></div>
   </div>
+
   <div class="feature" id="mac-app">
     <div class="words"><div class="num">07</div><h3>Keys that fit the app in front</h3>
       <p>Add Baguette Remote for Mac — a small free app in its menu bar — and the keys under the picture are the app’s own. Tap the apps to switch between them.</p>
@@ -881,26 +899,49 @@
   </div>
 </div></section>
 
-<section class="block" id="keyboard"><div class="wrap">
-  <div class="kicker">The keyboard</div>
-  <h2>A Mac’s keyboard on your phone. It even glows.</h2>
+<section class="block" id="duo"><div class="wrap">
+  <div class="kicker">iPhone Duo</div>
+  <h2>Fold it halfway, and it’s a tiny Mac laptop.</h2>
+  <p class="sub">However you hold iPhone Duo, your Mac fits it. Fold or unfold while you work and you stay where you were.</p>
+  <div class="quiet held">
+    <div><img src="static/duo-closed.jpg" alt="An iPhone Duo closed, a Mac filling its outer display" loading="lazy"><b>Closed</b><span>Your Mac fills the outer display. The keys strip stands at the side and tucks away.</span></div>
+    <div><img src="static/duo-open.jpg" alt="An iPhone Duo open, the whole Mac desktop on it" loading="lazy"><b>Open</b><span>The whole desktop on the big inner display.</span></div>
+    <div><img src="static/duo-half.jpg" alt="An iPhone Duo half open, a Mac above the fold and glowing keys below" loading="lazy"><b>Half open</b><span>Your Mac above the fold, a full Mac keyboard below it.</span></div>
+  </div>
+</div></section>
+
+<section class="block" id="devices"><div class="wrap">
+  <div class="kicker">For app developers</div>
+  <h2>Building an app? Try it from your phone.</h2>
+  <p class="sub">The simulators, Android emulators and iPhones on your Mac are one tap away, and you touch them as if they were in your hand.</p>
 
   <div class="feature">
-    <div class="words"><div class="num">08</div><h3>A Mac’s keys, where a Mac keeps them</h3>
-      <p>Our own keyboard in the iPhone keyboard’s place: a Mac’s rows, fn bottom-left, the arrows bottom-right, and a Touch Bar strip on top.</p>
-      <ul><li><kbd>esc</kbd> <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> and <kbd>fn</kbd>: tap once for the next key, twice to keep it down</li><li>Hold <kbd>⌫</kbd> or an arrow and it repeats, as on a Mac</li><li>Hold <kbd>fn</kbd> for the iPhone’s keyboard when it’s prose or 中文</li></ul></div>
+    <div class="words"><div class="num">08</div><h3>Every device your Mac runs</h3>
+      <p>iPhone and iPad simulators, Android emulators, and real iPhones plugged into the Mac, in one list.</p>
+      <ul><li>Boot one or shut it down from your phone</li><li>Tap, slide and type on it directly: no pointer in the way</li><li>Needs <a href="https://github.com/tddworks/baguette" style="color:var(--accent)">baguette</a>, open source, running on the Mac: <code>baguette serve --share-mac --host 0.0.0.0</code></li></ul></div>
+    <div class="frame wide"><div class="pair"><div class="device"><div class="phone">
+      <video class="take" src="static/boot.mp4" poster="static/boot.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: the Mac’s simulators in the Devices tab, an iPad Pro booted from the phone" data-touches='[{"k":"tap","t":4.37,"at":[348,391]}]'></video>
+    </div></div><div class="device"><div class="phone">
+      <video class="take" src="static/devices-app.mp4" poster="static/devices-app.jpg" muted loop playsinline preload="metadata" aria-label="A simulator on the Mac, streamed to the iPhone and touched directly: the Shop app's Apple Pay button, the order placed" data-touches='[{"k":"slide","t":5.52,"at":[196,613],"to":[196,340],"d":0.5},{"k":"slide","t":7.79,"at":[196,340],"to":[196,613],"d":0.5},{"k":"tap","t":12.15,"at":[196,477]}]'></video>
+    </div></div></div></div>
+  </div>
+</div></section>
+
+<section class="block" id="setup"><div class="wrap">
+  <div class="kicker">Set-up</div>
+  <h2>Three steps. The first is the only one the Mac needs.</h2>
+  <div class="feature">
+    <div class="words"><div class="num">09</div><h3>Connecting is one sign-in</h3>
+      <p>Open the app and your Macs are already there. Tap one, sign in with the name and password you log in to that Mac with, and its screen is on your phone.</p>
+      <ul><li>Macs on your Wi-Fi are found for you</li><li>Away from home, enter the Mac’s address or its Tailscale name once</li><li>The password is kept in this iPhone’s Keychain, nowhere else</li></ul></div>
     <div class="frame"><div class="device"><div class="phone">
-      <video class="take" src="static/keyboard.mp4" poster="static/keyboard.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a Mac's keyboard comes up under the Mac's Terminal, lit in a rainbow; a prompt is typed key by key and sent; fn held opens the keyboards menu" data-touches='[{"k":"tap","t":1.58,"at":[360,613]},{"k":"tap","t":16.18,"at":[372,708]},{"k":"tap","t":24.64,"at":[19,797]}]'></video>
+      <video class="take" src="static/signin.mp4" poster="static/signin.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote on an iPhone: a Mac found nearby, its name and password typed once, its screen on the phone" data-touches='[{"k":"tap","t":8.93,"at":[305,438]}]'></video>
     </div></div></div>
   </div>
-
-  <div class="feature">
-    <div class="words"><div class="num">09</div><h3>Keys lit your way</h3>
-      <p>Settings, Keyboard, Key Backlight: choose how the keys glow, and try it on the keyboard right there.</p>
-      <ul><li>Ten lights: Accent, Wave, Aurora, Ripple, Starlight, Zones and more</li><li>Under the keys, in the letters or both, in your colour, brightness and speed</li><li>Ripple answers every key you press; with Reduce Motion, every light holds still</li></ul></div>
-    <div class="frame"><div class="device"><div class="phone">
-      <video class="take" src="static/backlight.mp4" poster="static/backlight.jpg" muted loop playsinline preload="metadata" aria-label="Baguette Remote's Key Backlight settings on an iPhone: Wave, Ripple, Aurora, Zones, Starlight and Spectrum chosen one after another, the keys tapped to light up each time" data-touches='[{"k":"tap","t":0.97,"at":[261,792]},{"k":"tap","t":4.85,"at":[114,225]},{"k":"tap","t":5.04,"at":[188,225]},{"k":"tap","t":6.2,"at":[196,675]},{"k":"tap","t":8.33,"at":[90,225]},{"k":"tap","t":8.52,"at":[78,269]},{"k":"tap","t":8.71,"at":[158,314]},{"k":"tap","t":8.9,"at":[114,225]},{"k":"slide","t":10.34,"at":[196,674],"to":[196,406],"d":1.6},{"k":"tap","t":14.71,"at":[138,178]},{"k":"tap","t":15.04,"at":[236,178]},{"k":"tap","t":15.37,"at":[285,178]},{"k":"tap","t":15.7,"at":[285,178]},{"k":"tap","t":16.03,"at":[273,223]},{"k":"tap","t":16.36,"at":[114,178]},{"k":"tap","t":18.3,"at":[196,472]},{"k":"tap","t":21.13,"at":[196,624]},{"k":"tap","t":22.36,"at":[80,267]},{"k":"tap","t":22.55,"at":[261,178]},{"k":"tap","t":22.74,"at":[209,267]},{"k":"tap","t":22.93,"at":[114,178]},{"k":"tap","t":23.11,"at":[102,223]},{"k":"tap","t":24.32,"at":[196,573]},{"k":"tap","t":27.36,"at":[196,422]},{"k":"tap","t":29.21,"at":[151,223]},{"k":"tap","t":29.39,"at":[212,178]},{"k":"tap","t":29.58,"at":[209,267]}]'></video>
-    </div></div></div>
+  <div class="steps">
+    <div class="step2"><div class="n">1</div><h4>Turn on Screen Sharing</h4><p>On the Mac: System Settings, General, Sharing, Screen Sharing. Nothing of ours is installed.</p></div>
+    <div class="step2"><div class="n">2</div><h4>Open the app and sign in</h4><p>It finds Macs on your Wi-Fi; away from home, type the Mac’s address or Tailscale name. Your password stays in this iPhone’s Keychain.</p></div>
+    <div class="step2"><div class="n">3</div><h4>For simulators and phones</h4><p>Run <code style="font:600 13px ui-monospace,Menlo,monospace;color:var(--accent)">baguette serve --share-mac --host 0.0.0.0</code> on the Mac and they appear in the Devices tab.</p></div>
   </div>
 </div></section>
 
@@ -921,12 +962,12 @@
   <div class="go"><a class="btn" href="https://testflight.apple.com/join/1KUrwc3S">Join the beta on TestFlight</a><a class="btn ghost" href="#mac-app">Baguette Remote for Mac</a></div>
 </div></section>
 
-<footer><div class="wrap"><a href="compare/" style="color:rgba(255,255,255,.7);text-decoration:underline">How it compares with other remote desktop apps</a> · <a href="lab/" style="color:rgba(255,255,255,.7);text-decoration:underline">Picture Lab: test your Mac's picture</a> · <a href="privacy/" style="color:rgba(255,255,255,.7);text-decoration:underline">Privacy Policy</a><br><br>© 2026 Baguette Remote. An independent app, not affiliated with Apple, Anthropic, OpenAI, Google or Tailscale. Mac, macOS, iPhone, iPad and TestFlight are trademarks of Apple Inc. Claude is a trademark of Anthropic, PBC. Codex is a trademark of OpenAI. Android is a trademark of Google LLC. Tailscale is a trademark of Tailscale Inc.</div></footer>
+<footer><div class="wrap"><a href="compare/" style="color:rgba(255,255,255,.7);text-decoration:underline">How it compares with other remote desktop apps</a> · <a href="lab/" style="color:rgba(255,255,255,.7);text-decoration:underline">Picture Lab: test your Mac's picture</a> · <a href="privacy/" style="color:rgba(255,255,255,.7);text-decoration:underline">Privacy Policy</a><br><br>© 2026 Baguette Remote. An independent app, not affiliated with Apple, Anthropic, OpenAI, Google or Tailscale. Mac, macOS, iPhone, iPad, AirPlay and TestFlight are trademarks of Apple Inc. Claude is a trademark of Anthropic, PBC. Codex is a trademark of OpenAI. Android is a trademark of Google LLC. Tailscale is a trademark of Tailscale Inc.</div></footer>
 <script>
 // The takes (marketing/showcase): real recordings of the app. Each <video class="take"> may carry
 //   data-turns    two moments the phone in it starts to turn and turns back: its frame turns with it
 //   data-touches  where and when a finger touched (cut.py): the tips are drawn there, as they were on the drawings
-// The hero plays from the start; the others while they are on screen.
+// The hero plays from the start; the others, and the wide films, while they are on screen.
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const takes = [...document.querySelectorAll('video.take')];
@@ -959,12 +1000,12 @@
       }
     };
   }
-  if (still) { takes.forEach(t => { t.removeAttribute('autoplay'); t.pause(); }); return; }
+  if (still) { document.querySelectorAll('video[autoplay]').forEach(t => { t.removeAttribute('autoplay'); t.pause(); }); return; }
   const tick = () => { takes.forEach(t => !t.paused && t.follow()); requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
   takes.forEach(t => t.addEventListener('seeked', t.follow));
   const seen = new IntersectionObserver(entries => entries.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: .35 });
-  takes.filter(t => !t.autoplay).forEach(t => seen.observe(t));
+  [...takes.filter(t => !t.autoplay), ...document.querySelectorAll('video.film:not([autoplay])')].forEach(t => seen.observe(t));
 })();
 </script>
 </body>
