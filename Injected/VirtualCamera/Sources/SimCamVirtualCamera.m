@@ -188,7 +188,10 @@ static NSArray *fconn_ports(id s, SEL c) {
 static AVCaptureDevice *dinput_device(id s, SEL c) { return gFakeDevice; }
 static NSArray *dinput_ports(id s, SEL c) { return gFakePort ? @[gFakePort] : @[]; }
 static NSArray *dinput_portsWith(id s, SEL c, NSString *type, NSString *deviceType, NSInteger position) {
-    return !type || [type isEqualToString:AVMediaTypeVideo] ? dinput_ports(s, c) : @[];
+    if (type && ![type isEqualToString:AVMediaTypeVideo]) return @[];
+    if (deviceType && ![deviceType isEqualToString:fdev_deviceType(s, c)]) return @[];
+    if (position != AVCaptureDevicePositionUnspecified && position != fdev_position(s, c)) return @[];
+    return dinput_ports(s, c);
 }
 
 // The input's one port, which an app that connects its outputs itself picks by

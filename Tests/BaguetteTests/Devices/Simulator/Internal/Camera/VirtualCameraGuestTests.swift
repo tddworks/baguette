@@ -76,6 +76,10 @@ struct VirtualCameraGuestTests {
         try await Self.check("removed")
     }
 
+    @Test func `should offer no camera port when an app asks for one on the front`() async throws {
+        try await Self.check("front")
+    }
+
     /// Runs the case `name` of `program`.
     private static func check(_ name: String) async throws {
         let run = Process()
@@ -305,6 +309,14 @@ struct VirtualCameraGuestTests {
         }
         if (strcmp(argv[1], "otherfailure") == 0) {
           assert(tellsApp([NSError errorWithDomain:NSOSStatusErrorDomain code:-1 userInfo:nil]));
+          return 0;
+        }
+        if (strcmp(argv[1], "front") == 0) {
+          AVCaptureDeviceInput *input = virtualInput();
+          AVCaptureDeviceType wide = AVCaptureDeviceTypeBuiltInWideAngleCamera, tele = AVCaptureDeviceTypeBuiltInTelephotoCamera;
+          assert([input portsWithMediaType:AVMediaTypeVideo sourceDeviceType:wide sourceDevicePosition:AVCaptureDevicePositionBack].count == 1);
+          assert([input portsWithMediaType:AVMediaTypeVideo sourceDeviceType:wide sourceDevicePosition:AVCaptureDevicePositionFront].count == 0);
+          assert([input portsWithMediaType:AVMediaTypeVideo sourceDeviceType:tele sourceDevicePosition:AVCaptureDevicePositionBack].count == 0);
           return 0;
         }
         if (strcmp(argv[1], "microphone") == 0) {
