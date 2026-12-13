@@ -107,6 +107,11 @@ sees a normal camera:
   `videoSupportedFrameRateRanges` → `@[]`) plus
   `+[AVCapturePhotoSettings photoSettings]`, so `AVCapturePhotoOutput`
   init doesn't crash on the fabricated format.
+- `-[UIDevice orientation]` → the app's interface orientation while the
+  simulator reports *unknown*, which it does until something rotates it.
+  Photos are landscape "sensor" pixels plus the EXIF turn for that same
+  answer: expo-camera crops them as landscape, and ui-cameraview ignores
+  EXIF and turns them by `UIDevice.orientation`, so the two must agree.
 
 With this, an unmodified app gets a device, `AVCaptureSession` "runs",
 `onCameraReady`-style callbacks fire, and the preview + data-output show

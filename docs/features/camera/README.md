@@ -164,6 +164,10 @@ an unchecked one could carry `..` out of the staging root.
   in their *encoded* orientation — a clip recorded with a rotation
   transform (many phone videos) plays sideways. Fitting and looping
   work; rotation correction is deferred.
+- **A landscape source in fit loses its sides in an expo-camera photo** of
+  an upright app: the viewfinder letterboxes the whole frame, but
+  expo-camera crops the photo to the screen's shape. Rotate the app or use
+  a portrait source.
 - **No audio.** A video's audio track is ignored — the camera path
   carries frames only.
 - **Verified on iOS 26 with expo-camera 57.** On a camera-less Mac the
