@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Fixed
+
+- An app that reads a virtual camera photo's `resolvedSettings` (react-native-vision-camera's `capturePhoto` does) gets the photo's size and its request's `uniqueID` there and in the capture callbacks, instead of crashing. → [docs](docs/features/camera/README.md)
+
 ---
 
 ## [0.5.9] - 2026-12-09
