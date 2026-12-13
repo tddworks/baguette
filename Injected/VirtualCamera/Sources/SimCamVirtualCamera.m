@@ -644,6 +644,17 @@ static void h_addInputNC(id self, SEL _cmd, id input) {
     }
 }
 
+// Whether `connection` belongs in our graph: a fake one, or a real one (a
+// microphone's) on an output the real session was never told about.
+static BOOL SimCamTakesConnection(id session, AVCaptureConnection *connection) {
+    if (SimCamIsFakeConnection(connection)) return YES;
+    AVCaptureOutput *output = connection.output;
+    if (!output) return NO;
+    @synchronized (SimCamGraphLock()) {
+        return [SimCamGraphOf(session).outputs containsObject:output];
+    }
+}
+
 // Never wired for real, for the same reason as h_addOutput.
 static void h_addOutputNC(id self, SEL _cmd, id output) {
     @synchronized (SimCamGraphLock()) {
@@ -654,13 +665,13 @@ static void h_addOutputNC(id self, SEL _cmd, id output) {
 
 static IMP gOrigCanAddConnection = NULL;
 static BOOL h_canAddConnection(id self, SEL _cmd, id connection) {
-    if (SimCamIsFakeConnection(connection)) return YES;
+    if (SimCamTakesConnection(self, connection)) return YES;
     return ((BOOL (*)(id, SEL, id))gOrigCanAddConnection)(self, _cmd, connection);
 }
 
 static IMP gOrigAddConnection = NULL;
 static void h_addConnection(id self, SEL _cmd, AVCaptureConnection *connection) {
-    if (!SimCamIsFakeConnection(connection)) {
+    if (!SimCamTakesConnection(self, connection)) {
         ((void (*)(id, SEL, id))gOrigAddConnection)(self, _cmd, connection);
         return;
     }
@@ -681,7 +692,7 @@ static void h_addConnection(id self, SEL _cmd, AVCaptureConnection *connection) 
 
 static IMP gOrigRemoveConnection = NULL;
 static void h_removeConnection(id self, SEL _cmd, id connection) {
-    if (!SimCamIsFakeConnection(connection)) {
+    if (!SimCamTakesConnection(self, connection)) {
         ((void (*)(id, SEL, id))gOrigRemoveConnection)(self, _cmd, connection);
         return;
     }
@@ -692,46 +703,60 @@ static void h_removeConnection(id self, SEL _cmd, id connection) {
 
 static IMP gOrigRemoveInput = NULL;
 static void h_removeInput(id self, SEL _cmd, id input) {
-    if (input != gDummyInput) { ((void (*)(id, SEL, id))gOrigRemoveInput)(self, _cmd, input); return; }
     @synchronized (SimCamGraphLock()) {
         SimCamVCGraph *graph = SimCamGraphOf(self);
         [graph.inputs removeObjectIdenticalTo:input];
-        SimCamDropConnections(graph, ^BOOL(AVCaptureConnection *c) { return YES; });
+        SimCamDropConnections(graph, ^BOOL(AVCaptureConnection *c) {
+            return c.inputPorts.count > 0 && c.inputPorts[0].input == input;
+        });
     }
+    if (input != gDummyInput) ((void (*)(id, SEL, id))gOrigRemoveInput)(self, _cmd, input);
 }
 
 static IMP gOrigRemoveOutput = NULL;
 static void h_removeOutput(id self, SEL _cmd, id output) {
+    BOOL ours;
     @synchronized (SimCamGraphLock()) {
         SimCamVCGraph *graph = SimCamGraphOf(self);
-        if ([graph.outputs containsObject:output]) {
-            [graph.outputs removeObjectIdenticalTo:output];
-            SimCamDropConnections(graph, ^BOOL(AVCaptureConnection *c) { return c.output == output; });
-            return;
-        }
+        ours = [graph.outputs containsObject:output];
+        [graph.outputs removeObjectIdenticalTo:output];
+        SimCamDropConnections(graph, ^BOOL(AVCaptureConnection *c) { return c.output == output; });
     }
-    ((void (*)(id, SEL, id))gOrigRemoveOutput)(self, _cmd, output);
+    if (output) objc_setAssociatedObject(output, kSimCamOutputAddedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (!ours) ((void (*)(id, SEL, id))gOrigRemoveOutput)(self, _cmd, output);
 }
 
-void SimCamDisconnectPreviewLayer(AVCaptureVideoPreviewLayer *layer, AVCaptureSession *session) {
-    if (!session) return;
+// A layer leaves its session by several routes, its own dealloc included, so
+// check where each one is now instead of following them.
+static void SimCamDropStalePreviews(id session) {
+    NSMutableArray *stale = [NSMutableArray array];
+    NSArray *connections;
     @synchronized (SimCamGraphLock()) {
-        SimCamDropConnections(SimCamGraphOf(session), ^BOOL(AVCaptureConnection *c) {
-            return c.videoPreviewLayer == layer;
-        });
+        connections = [((SimCamVCGraph *)objc_getAssociatedObject(session, kSimCamGraphKey)).connections copy];
+    }
+    for (AVCaptureConnection *connection in connections) {
+        if (SimCamIsFakeConnection(connection) && !connection.output &&
+            connection.videoPreviewLayer.session != session) [stale addObject:connection];
+    }
+    if (stale.count == 0) return;
+    @synchronized (SimCamGraphLock()) {
+        SimCamDropConnections(SimCamGraphOf(session), ^BOOL(AVCaptureConnection *c) { return [stale containsObject:c]; });
     }
 }
 
-// The real session fails on its own, having no camera, and apps show the error.
+// The real session fails on its own for want of a camera, and apps show the error.
+static const NSInteger kNoCameraStatus = -12782;
 static IMP gOrigPostRuntimeError = NULL;
-static void h_postRuntimeError(id self, SEL _cmd, id error) {
-    if (gFakeDevice) return;
+static void h_postRuntimeError(id self, SEL _cmd, NSError *error) {
+    NSError *reason = error.userInfo[NSUnderlyingErrorKey];
+    if (gFakeDevice && reason.code == kNoCameraStatus) return;
     ((void (*)(id, SEL, id))gOrigPostRuntimeError)(self, _cmd, error);
 }
 
 #define SIMCAM_SESSION_LIST(NAME)                                                    \
     static IMP gOrigSession_##NAME = NULL;                                           \
     static NSArray *h_session_##NAME(id self, SEL _cmd) {                            \
+        SimCamDropStalePreviews(self);                                               \
         NSArray *real = ((NSArray *(*)(id, SEL))gOrigSession_##NAME)(self, _cmd);    \
         @synchronized (SimCamGraphLock()) {                                          \
             SimCamVCGraph *graph = objc_getAssociatedObject(self, kSimCamGraphKey);  \

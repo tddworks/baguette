@@ -60,6 +60,22 @@ struct VirtualCameraGuestTests {
         try await Self.check("failure")
     }
 
+    @Test func `should tell an app its session failed when it isn't for want of a camera`() async throws {
+        try await Self.check("otherfailure")
+    }
+
+    @Test func `should connect an output to a real input, as an app recording sound does`() async throws {
+        try await Self.check("microphone")
+    }
+
+    @Test func `should drop a preview's connection when its layer moves to another session or goes away`() async throws {
+        try await Self.check("preview")
+    }
+
+    @Test func `should show an output as unconnected when the app takes it out`() async throws {
+        try await Self.check("removed")
+    }
+
     /// Runs the case `name` of `program`.
     private static func check(_ name: String) async throws {
         let run = Process()
@@ -107,6 +123,19 @@ struct VirtualCameraGuestTests {
       SimCamInstallVirtualCamera();
       AVCaptureDevice *device = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
       return [[AVCaptureDeviceInput alloc] initWithDevice:device error:NULL];
+    }
+
+    // Whether an app hears of a session that failed because of `reason`.
+    static BOOL tellsApp(NSError *reason) {
+      virtualInput();
+      AVCaptureSession *session = [AVCaptureSession new];
+      __block BOOL told = NO;
+      [NSNotificationCenter.defaultCenter addObserverForName:AVCaptureSessionRuntimeErrorNotification object:nil queue:nil
+                                                  usingBlock:^(NSNotification *note) { told = YES; }];
+      ((void (*)(id, SEL, id))objc_msgSend)(session, NSSelectorFromString(@"_postRuntimeError:"),
+          [NSError errorWithDomain:AVFoundationErrorDomain code:AVErrorUnknown userInfo:@{NSUnderlyingErrorKey: reason}]);
+      [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.3]];
+      return told;
     }
 
     // Reads every property `object` has; one it can't answer crashes the program.
@@ -270,16 +299,55 @@ struct VirtualCameraGuestTests {
           return 0;
         }
         if (strcmp(argv[1], "failure") == 0) {
+          // What a simulator's session does on its own, having no camera.
+          assert(!tellsApp([NSError errorWithDomain:NSOSStatusErrorDomain code:-12782 userInfo:nil]));
+          return 0;
+        }
+        if (strcmp(argv[1], "otherfailure") == 0) {
+          assert(tellsApp([NSError errorWithDomain:NSOSStatusErrorDomain code:-1 userInfo:nil]));
+          return 0;
+        }
+        if (strcmp(argv[1], "microphone") == 0) {
           virtualInput();
           AVCaptureSession *session = [AVCaptureSession new];
-          __block BOOL told = NO;
-          [NSNotificationCenter.defaultCenter addObserverForName:AVCaptureSessionRuntimeErrorNotification object:nil queue:nil
-                                                      usingBlock:^(NSNotification *note) { told = YES; }];
-          // What a simulator's session does on its own, having no camera.
-          ((void (*)(id, SEL, id))objc_msgSend)(session, NSSelectorFromString(@"_postRuntimeError:"),
-              [NSError errorWithDomain:AVFoundationErrorDomain code:AVErrorUnknown userInfo:nil]);
-          [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.3]];
-          assert(!told);
+          AVCaptureAudioDataOutput *output = [AVCaptureAudioDataOutput new];
+          [session addOutputWithNoConnections:output];
+          // No ports: a real connection, on a Mac that may have no microphone.
+          AVCaptureConnection *connection = [[AVCaptureConnection alloc] initWithInputPorts:@[] output:output];
+          assert([session canAddConnection:connection]);
+          [session addConnection:connection];
+          assert([session.connections containsObject:connection]);
+          [session removeConnection:connection];
+          assert(session.connections.count == 0);
+          return 0;
+        }
+        if (strcmp(argv[1], "preview") == 0) {
+          AVCaptureDeviceInput *input = virtualInput();
+          AVCaptureSession *session = [AVCaptureSession new], *other = [AVCaptureSession new];
+          [session addInputWithNoConnections:input];
+          AVCaptureVideoPreviewLayer *moved = [AVCaptureVideoPreviewLayer layer];
+          [moved setSessionWithNoConnection:session];
+          [session addConnection:[[AVCaptureConnection alloc] initWithInputPort:input.ports[0] videoPreviewLayer:moved]];
+          assert(session.connections.count == 1);
+          [moved setSessionWithNoConnection:other];
+          assert(session.connections.count == 0);
+          @autoreleasepool {
+            AVCaptureVideoPreviewLayer *gone = [AVCaptureVideoPreviewLayer layer];
+            [gone setSessionWithNoConnection:session];
+            [session addConnection:[[AVCaptureConnection alloc] initWithInputPort:input.ports[0] videoPreviewLayer:gone]];
+            assert(session.connections.count == 1);
+          }
+          assert(session.connections.count == 0);
+          return 0;
+        }
+        if (strcmp(argv[1], "removed") == 0) {
+          AVCaptureDeviceInput *input = virtualInput();
+          AVCaptureSession *session = [AVCaptureSession new];
+          AVCapturePhotoOutput *output = [AVCapturePhotoOutput new];
+          [session addOutput:output];
+          [session addConnection:[[AVCaptureConnection alloc] initWithInputPorts:input.ports output:output]];
+          [session removeOutput:output];
+          assert(session.connections.count == 0 && output.connections.count == 0);
           return 0;
         }
         if (strcmp(argv[1], "unconnected") == 0) {

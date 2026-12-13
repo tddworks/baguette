@@ -201,8 +201,6 @@ static void simcam_attachDriver(CALayer *layer) {
 }
 
 static void simcam_setSession(id self, SEL _cmd, id session) {
-    AVCaptureSession *old = ((AVCaptureVideoPreviewLayer *)self).session;
-    if (old != session) SimCamDisconnectPreviewLayer(self, old);
     ((void (*)(id, SEL, id))gOriginalSetSession)(self, _cmd, session);
     if (session != nil) {
         simcam_attachDriver((CALayer *)self);

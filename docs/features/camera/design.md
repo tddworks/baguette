@@ -104,8 +104,8 @@ sees a normal camera:
   that connect each output themselves (VisionCamera v5) and read
   `session.inputs / outputs / connections` back. The dummy input has one
   video port for them to connect.
-- `-[AVCaptureSession _postRuntimeError:]` → dropped: the real session
-  always fails without a camera (-11800 / -12782), and apps show it.
+- `-[AVCaptureSession _postRuntimeError:]` → dropped for -12782 only: the
+  real session always fails that way without a camera, and apps show it.
 - `-[AVCaptureVideoDataOutput setSampleBufferDelegate:queue:]` → capture
   the delegate; a 30 fps timer builds `CVPixelBuffer` → `CMSampleBuffer`
   from `/tmp/SimCam.bgra` and calls
