@@ -80,6 +80,14 @@ struct VirtualCameraGuestTests {
         try await Self.check("front")
     }
 
+    @Test func `should not bring a preview's old connection back when its layer returns to the session`() async throws {
+        try await Self.check("returned")
+    }
+
+    @Test func `should not take a microphone's connection for the video one`() async throws {
+        try await Self.check("mediatype")
+    }
+
     /// Runs the case `name` of `program`.
     private static func check(_ name: String) async throws {
         let run = Process()
@@ -350,6 +358,33 @@ struct VirtualCameraGuestTests {
             assert(session.connections.count == 1);
           }
           assert(session.connections.count == 0);
+          return 0;
+        }
+        if (strcmp(argv[1], "returned") == 0) {
+          AVCaptureDeviceInput *input = virtualInput();
+          AVCaptureSession *session = [AVCaptureSession new];
+          [session addInputWithNoConnections:input];
+          AVCaptureVideoPreviewLayer *layer = [AVCaptureVideoPreviewLayer layer];
+          for (int plain = 0; plain < 2; plain++) {
+            [layer setSessionWithNoConnection:session];
+            [session addConnection:[[AVCaptureConnection alloc] initWithInputPort:input.ports[0] videoPreviewLayer:layer]];
+            plain ? [layer setSession:nil] : [layer setSessionWithNoConnection:nil];
+            [layer setSessionWithNoConnection:session];
+            assert(session.connections.count == 0);
+          }
+          return 0;
+        }
+        if (strcmp(argv[1], "mediatype") == 0) {
+          AVCaptureDeviceInput *input = virtualInput();
+          AVCaptureSession *session = [AVCaptureSession new];
+          AVCaptureMovieFileOutput *output = [AVCaptureMovieFileOutput new];
+          [session addOutputWithNoConnections:output];
+          [session addConnection:[[AVCaptureConnection alloc] initWithInputPorts:@[] output:output]];
+          assert(output.connections.count == 1 && [output connectionWithMediaType:AVMediaTypeVideo] == nil);
+          AVCaptureConnection *video = [[AVCaptureConnection alloc] initWithInputPorts:input.ports output:output];
+          [session addConnection:video];
+          assert([output connectionWithMediaType:AVMediaTypeVideo] == video);
+          assert([output connectionWithMediaType:AVMediaTypeAudio] == nil);
           return 0;
         }
         if (strcmp(argv[1], "removed") == 0) {

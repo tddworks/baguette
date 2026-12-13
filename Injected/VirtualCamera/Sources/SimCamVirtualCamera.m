@@ -729,8 +729,30 @@ static void h_removeOutput(id self, SEL _cmd, id output) {
     if (!ours) ((void (*)(id, SEL, id))gOrigRemoveOutput)(self, _cmd, output);
 }
 
-// A layer leaves its session by several routes, its own dealloc included, so
-// check where each one is now instead of following them.
+// Takes `layer`'s connection out of the session it leaves for `next`.
+static void SimCamLeaveSession(AVCaptureVideoPreviewLayer *layer, id next) {
+    AVCaptureSession *session = layer.session;
+    if (!session || session == next) return;
+    @synchronized (SimCamGraphLock()) {
+        SimCamDropConnections(SimCamGraphOf(session), ^BOOL(AVCaptureConnection *c) {
+            return SimCamIsFakeConnection(c) && c.videoPreviewLayer == layer;
+        });
+    }
+}
+
+static IMP gOrigLayerSetSession = NULL;
+static void h_layerSetSession(id self, SEL _cmd, id session) {
+    SimCamLeaveSession(self, session);
+    ((void (*)(id, SEL, id))gOrigLayerSetSession)(self, _cmd, session);
+}
+
+static IMP gOrigLayerSetSessionNC = NULL;
+static void h_layerSetSessionNC(id self, SEL _cmd, id session) {
+    SimCamLeaveSession(self, session);
+    ((void (*)(id, SEL, id))gOrigLayerSetSessionNC)(self, _cmd, session);
+}
+
+// A released layer leaves without a call we see, so check where each one is.
 static void SimCamDropStalePreviews(id session) {
     NSMutableArray *stale = [NSMutableArray array];
     NSArray *connections;
@@ -910,7 +932,11 @@ static id SimCamFakeConnectionFor(id output) {
 // checks — is non-nil.
 static id h_connectionWithMediaType(id self, SEL _cmd, NSString *mediaType) {
     id real = ((id (*)(id, SEL, id))gOrigConnectionWithMediaType)(self, _cmd, mediaType);
-    if (real == nil && [mediaType isEqualToString:AVMediaTypeVideo]) real = SimCamManualConnectionsOf(self).firstObject;
+    if (real == nil && mediaType) {
+        for (AVCaptureConnection *connection in SimCamManualConnectionsOf(self)) {
+            if ([connection.inputPorts.firstObject.mediaType isEqualToString:mediaType]) { real = connection; break; }
+        }
+    }
     if (real == nil && gFakeDevice != nil && [mediaType isEqualToString:AVMediaTypeVideo] &&
         SimCamOutputWantsFakeConnection(self)) {
         return SimCamFakeConnectionFor(self);
@@ -1029,6 +1055,9 @@ void SimCamInstallVirtualCamera(void) {
     swizzleInstance(sessionCls, @"inputs", (IMP)h_session_inputs, &gOrigSession_inputs);
     swizzleInstance(sessionCls, @"outputs", (IMP)h_session_outputs, &gOrigSession_outputs);
     swizzleInstance(sessionCls, @"connections", (IMP)h_session_connections, &gOrigSession_connections);
+    Class layerCls = AVCaptureVideoPreviewLayer.class;
+    swizzleInstance(layerCls, @"setSession:", (IMP)h_layerSetSession, &gOrigLayerSetSession);
+    swizzleInstance(layerCls, @"setSessionWithNoConnection:", (IMP)h_layerSetSessionNC, &gOrigLayerSetSessionNC);
     Class connectionCls = NSClassFromString(@"AVCaptureConnection");
     swizzleInstance(connectionCls, @"initWithInputPorts:output:", (IMP)h_initPortsOutput, &gOrigInitPortsOutput);
     swizzleInstance(connectionCls, @"initWithInputPort:videoPreviewLayer:", (IMP)h_initPortLayer, &gOrigInitPortLayer);
