@@ -14,6 +14,7 @@ For releases prior to this changelog, see the
 
 - After **Start** on the camera card, taking a photo in an app that reads its `resolvedSettings` (react-native-vision-camera's `capturePhoto` does) returns the photo instead of crashing the app. → [docs](docs/features/camera/README.md) ([#212](https://github.com/tddworks/baguette/pull/212))
 - The camera card's **Start** with a portrait source gives apps that crop the photo themselves (expo-camera's `takePictureAsync` does) a portrait photo, instead of a landscape strip from its middle. → [docs](docs/features/camera/README.md#gotchas) ([#213](https://github.com/tddworks/baguette/pull/213))
+- After **Start** on the camera card, an app built on react-native-vision-camera 5 shows the source, reads its frames and takes photos, instead of crashing as its camera opens. → [docs](docs/features/camera/README.md#gotchas) ([#215](https://github.com/tddworks/baguette/pull/215))
 
 ---
 
