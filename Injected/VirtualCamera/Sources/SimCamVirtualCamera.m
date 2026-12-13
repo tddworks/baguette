@@ -29,9 +29,60 @@ static const size_t kMaxCanvas = 1280;
 static AVCaptureDevice *gFakeDevice = nil;
 static AVCaptureDeviceFormat *gFakeFormat = nil;
 static AVCaptureDeviceInput *gDummyInput = nil;
+static AVCaptureInputPort *gFakePort = nil;
 static Class gFakeConnectionClass = Nil;
 
 static void SimCamBuildObjectsOnce(void);
+
+// MARK: - Answering what a fake doesn't define
+
+static NSInteger fill_zero(id s, SEL c) { return 0; }
+static double fill_zeroDouble(id s, SEL c) { return 0; }
+static float fill_zeroFloat(id s, SEL c) { return 0; }
+static CMTime fill_noTime(id s, SEL c) { return kCMTimeInvalid; }
+static NSArray *fill_empty(id s, SEL c) { return @[]; }
+static NSString *fill_description(id s, SEL c) {
+    return [NSString stringWithFormat:@"<%@: %p>", NSStringFromClass([s class]), s];
+}
+
+// Gives `fake` a "nothing" answer for every method of `real` it doesn't define:
+// the real ones read Fig state a fake doesn't have, and crash. Methods that
+// return a struct other than a CMTime are left to the fake.
+static void SimCamFillIn(Class fake, Class real) {
+    for (NSString *name in @[@"description", @"debugDescription"]) {
+        class_addMethod(fake, NSSelectorFromString(name), (IMP)fill_description, "@@:");
+    }
+    for (NSString *name in @[@"isEqual:", @"hash"]) {
+        Method method = class_getInstanceMethod(NSObject.class, NSSelectorFromString(name));
+        class_addMethod(fake, method_getName(method), method_getImplementation(method), method_getTypeEncoding(method));
+    }
+    unsigned count = 0;
+    objc_property_t *properties = class_copyPropertyList(real, &count);
+    for (unsigned i = 0; i < count; i++) {
+        char *type = property_copyAttributeValue(properties[i], "T");
+        char *getter = property_copyAttributeValue(properties[i], "G");
+        if (type && strcmp(type, "@\"NSArray\"") == 0) {
+            class_addMethod(fake, sel_registerName(getter ?: property_getName(properties[i])), (IMP)fill_empty, "@@:");
+        }
+        free(type);
+        free(getter);
+    }
+    free(properties);
+
+    Method *methods = class_copyMethodList(real, &count);
+    for (unsigned i = 0; i < count; i++) {
+        SEL name = method_getName(methods[i]);
+        if ([NSObject instancesRespondToSelector:name] || sel_getName(name)[0] == '.' ||
+            strncmp(sel_getName(name), "init", 4) == 0) continue;
+        const char *types = method_getTypeEncoding(methods[i]);
+        IMP answer = (IMP)fill_zero;
+        if (types[0] == 'd') answer = (IMP)fill_zeroDouble;
+        if (types[0] == 'f') answer = (IMP)fill_zeroFloat;
+        if (types[0] == '{') answer = strncmp(types, @encode(CMTime), strlen(@encode(CMTime))) == 0 ? (IMP)fill_noTime : NULL;
+        if (answer) class_addMethod(fake, name, answer, types);
+    }
+    free(methods);
+}
 
 // Fake format. `figCaptureSourceVideoFormat` is a private accessor that
 // several AVFoundation entry points (AVCaptureDeviceInput, AVCapturePhotoOutput)
@@ -41,6 +92,23 @@ static CGFloat ffmt_videoMaxZoomFactor(id s, SEL c) { return 1.0; }
 static float   ffmt_videoFieldOfView(id s, SEL c) { return 60.0f; }
 static void   *ffmt_figNull(id s, SEL c) { return NULL; }
 static NSArray *ffmt_emptyArray(id s, SEL c) { return @[]; }
+static NSString *fake_mediaType(id s, SEL c) { return AVMediaTypeVideo; }
+
+// An app sizes its photos and frames from the format before the first frame
+// arrives, so it can't follow the source: the size a 16:9 one is sent at.
+static const CMVideoDimensions kFormatSize = { 1280, 720 };
+static CMVideoDimensions ffmt_size(id s, SEL c) { return kFormatSize; }
+static CMTime ffmt_noTime(id s, SEL c) { return kCMTimeZero; }
+static NSArray *ffmt_photoSizes(id s, SEL c) { return @[[NSValue valueWithCMVideoDimensions:kFormatSize]]; }
+static CMFormatDescriptionRef ffmt_description(id s, SEL c) {
+    static CMFormatDescriptionRef description;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        CMVideoFormatDescriptionCreate(kCFAllocatorDefault, kCVPixelFormatType_32BGRA,
+                                       kFormatSize.width, kFormatSize.height, NULL, &description);
+    });
+    return description;
+}
 
 // Fake device.
 static NSString *fdev_uniqueID(id s, SEL c) { return @"com.baguette.virtualcam"; }
@@ -79,10 +147,10 @@ static BOOL fconn_noDouble(id s, SEL c, double a) { return NO; }
 static NSInteger fconn_zero(id s, SEL c) { return 0; }
 static NSInteger fconn_portrait(id s, SEL c) { return AVCaptureVideoOrientationPortrait; }
 static double fconn_zeroDouble(id s, SEL c) { return 0.0; }
+static double fconn_oneDouble(id s, SEL c) { return 1.0; }
 static void fconn_setInt(id s, SEL c, NSInteger v) {}
 static void fconn_setBool(id s, SEL c, BOOL v) {}
 static void fconn_setDouble(id s, SEL c, double v) {}
-static NSArray *fconn_ports(id s, SEL c) { return @[]; }
 
 @interface SimCamVCWeakRef : NSObject
 @property (nonatomic, weak) id obj;
@@ -92,6 +160,8 @@ static NSArray *fconn_ports(id s, SEL c) { return @[]; }
 
 static const void *kSimCamConnectionKey = &kSimCamConnectionKey;
 static const void *kSimCamConnectionOutputKey = &kSimCamConnectionOutputKey;
+static const void *kSimCamConnectionLayerKey = &kSimCamConnectionLayerKey;
+static const void *kSimCamConnectionPortsKey = &kSimCamConnectionPortsKey;
 
 // The real -[AVCaptureConnection dealloc] tears down internals the fabricated
 // object never had (EXC_BAD_ACCESS when the owning photo output is released,
@@ -104,10 +174,28 @@ static id fconn_output(id s, SEL c) {
     return ref.obj;
 }
 
+static id fconn_layer(id s, SEL c) {
+    SimCamVCWeakRef *ref = objc_getAssociatedObject(s, kSimCamConnectionLayerKey);
+    return ref.obj;
+}
+
+static NSArray *fconn_ports(id s, SEL c) {
+    return objc_getAssociatedObject(s, kSimCamConnectionPortsKey) ?: @[];
+}
+
 // Dummy input — returned in place of a real AVCaptureDeviceInput so the fake
 // device is never handed to the crashing initializer.
 static AVCaptureDevice *dinput_device(id s, SEL c) { return gFakeDevice; }
-static NSArray *dinput_ports(id s, SEL c) { return @[]; }
+static NSArray *dinput_ports(id s, SEL c) { return gFakePort ? @[gFakePort] : @[]; }
+static NSArray *dinput_portsWith(id s, SEL c, NSString *type, NSString *deviceType, NSInteger position) {
+    return !type || [type isEqualToString:AVMediaTypeVideo] ? dinput_ports(s, c) : @[];
+}
+
+// The input's one port, which an app that connects its outputs itself picks by
+// media type (VisionCamera).
+static AVCaptureInput *fport_input(id s, SEL c) { return gDummyInput; }
+static BOOL fport_yes(id s, SEL c) { return YES; }
+static CMClockRef fport_clock(id s, SEL c) { return CMClockGetHostTimeClock(); }
 
 // `dispatch_once` because both entry points that build the fakes
 // (`defaultDeviceWithMediaType:` and DiscoverySession `devices`) can be
@@ -133,6 +221,13 @@ static void SimCamBuildObjectsOnce(void) {
     class_addMethod(fFmt, NSSelectorFromString(@"videoFieldOfView"), (IMP)ffmt_videoFieldOfView, "f@:");
     class_addMethod(fFmt, NSSelectorFromString(@"figCaptureSourceVideoFormat"), (IMP)ffmt_figNull, "^v@:");
     class_addMethod(fFmt, NSSelectorFromString(@"videoSupportedFrameRateRanges"), (IMP)ffmt_emptyArray, "@@:");
+    class_addMethod(fFmt, @selector(mediaType), (IMP)fake_mediaType, "@@:");
+    class_addMethod(fFmt, @selector(formatDescription), (IMP)ffmt_description, "^v@:");
+    class_addMethod(fFmt, NSSelectorFromString(@"supportedMaxPhotoDimensions"), (IMP)ffmt_photoSizes, "@@:");
+    class_addMethod(fFmt, @selector(highResolutionStillImageDimensions), (IMP)ffmt_size, "{?=ii}@:");
+    class_addMethod(fFmt, @selector(minExposureDuration), (IMP)ffmt_noTime, "{?=qiIq}@:");
+    class_addMethod(fFmt, @selector(maxExposureDuration), (IMP)ffmt_noTime, "{?=qiIq}@:");
+    SimCamFillIn(fFmt, fmtCls);
     objc_registerClassPair(fFmt);
     gFakeFormat = [fFmt alloc];
 
@@ -165,6 +260,7 @@ static void SimCamBuildObjectsOnce(void) {
     class_addMethod(fDev, @selector(isAdjustingFocus), (IMP)fdev_no, "B@:");
     class_addMethod(fDev, @selector(isAdjustingExposure), (IMP)fdev_no, "B@:");
     class_addMethod(fDev, @selector(isAdjustingWhiteBalance), (IMP)fdev_no, "B@:");
+    class_addMethod(fDev, NSSelectorFromString(@"activeInputSource"), (IMP)fill_zero, "@@:");
     objc_registerClassPair(fDev);
     gFakeDevice = [fDev alloc];
 
@@ -191,7 +287,12 @@ static void SimCamBuildObjectsOnce(void) {
         class_addMethod(fConn, @selector(setPreferredVideoStabilizationMode:), (IMP)fconn_setInt, "v@:q");
         class_addMethod(fConn, @selector(inputPorts), (IMP)fconn_ports, "@@:");
         class_addMethod(fConn, @selector(output), (IMP)fconn_output, "@@:");
+        class_addMethod(fConn, @selector(videoPreviewLayer), (IMP)fconn_layer, "@@:");
+        class_addMethod(fConn, @selector(videoMaxScaleAndCropFactor), (IMP)fconn_oneDouble, "d@:");
+        class_addMethod(fConn, @selector(videoScaleAndCropFactor), (IMP)fconn_oneDouble, "d@:");
+        class_addMethod(fConn, NSSelectorFromString(@"mediaType"), (IMP)fake_mediaType, "@@:");
         class_addMethod(fConn, NSSelectorFromString(@"dealloc"), (IMP)fconn_dealloc, "v@:");
+        SimCamFillIn(fConn, connCls);
         objc_registerClassPair(fConn);
         gFakeConnectionClass = fConn;
     }
@@ -199,8 +300,25 @@ static void SimCamBuildObjectsOnce(void) {
     Class fIn = objc_allocateClassPair(inCls, "SimCamVCInput", 0);
     class_addMethod(fIn, @selector(device), (IMP)dinput_device, "@@:");
     class_addMethod(fIn, NSSelectorFromString(@"ports"), (IMP)dinput_ports, "@@:");
+    class_addMethod(fIn, @selector(portsWithMediaType:sourceDeviceType:sourceDevicePosition:), (IMP)dinput_portsWith, "@@:@@q");
+    SimCamFillIn(fIn, inCls);
+    SimCamFillIn(fIn, class_getSuperclass(inCls));
     objc_registerClassPair(fIn);
     gDummyInput = [fIn alloc];
+
+    Class portCls = NSClassFromString(@"AVCaptureInputPort");
+    if (portCls) {
+        Class fPort = objc_allocateClassPair(portCls, "SimCamVCPort", 0);
+        class_addMethod(fPort, @selector(mediaType), (IMP)fake_mediaType, "@@:");
+        class_addMethod(fPort, @selector(input), (IMP)fport_input, "@@:");
+        class_addMethod(fPort, @selector(isEnabled), (IMP)fport_yes, "B@:");
+        class_addMethod(fPort, @selector(clock), (IMP)fport_clock, "^v@:");
+        class_addMethod(fPort, @selector(sourceDeviceType), (IMP)fdev_deviceType, "@@:");
+        class_addMethod(fPort, @selector(sourceDevicePosition), (IMP)fdev_position, "q@:");
+        SimCamFillIn(fPort, portCls);
+        objc_registerClassPair(fPort);
+        gFakePort = [fPort alloc];
+    }
 
     NSLog(@"[SimCamVC] built fake device/format/input");
 }
@@ -414,7 +532,10 @@ static BOOL h_canAddOutput(id self, SEL _cmd, id output) {
     return YES;  // accept every output; we deliver frames ourselves
 }
 
+static const void *kSimCamOutputAddedKey = &kSimCamOutputAddedKey;
+
 static void h_addOutput(id self, SEL _cmd, id output) {
+    objc_setAssociatedObject(output, kSimCamOutputAddedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     // Never add a real output to the session. If we did, the session's
     // internal `_buildAndRunGraph` tries to start a real capture graph
     // with no source and blocks ~9s ("Timed out waiting for session to
@@ -422,6 +543,205 @@ static void h_addOutput(id self, SEL _cmd, id output) {
     // frames to the video-data-output delegate ourselves, so the output
     // doesn't need to be wired into the (source-less) session.
 }
+
+// MARK: - Manual connections
+
+// What an app wired with the ...WithNoConnections calls. The app compares it
+// against what it wants on every change, so the session has to answer it back.
+// Plain addInput: / addOutput: stay unrecorded, as before.
+@interface SimCamVCGraph : NSObject
+@property (nonatomic, readonly) NSMutableArray *inputs, *outputs, *connections;
+@end
+@implementation SimCamVCGraph
+- (instancetype)init {
+    if ((self = [super init])) {
+        _inputs = [NSMutableArray array];
+        _outputs = [NSMutableArray array];
+        _connections = [NSMutableArray array];
+    }
+    return self;
+}
+@end
+
+static const void *kSimCamGraphKey = &kSimCamGraphKey;
+static const void *kSimCamOutputConnectionsKey = &kSimCamOutputConnectionsKey;
+
+// Every read and write of any graph, and of the outputs' own connection lists.
+static NSObject *SimCamGraphLock(void) {
+    static NSObject *lock;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ lock = [NSObject new]; });
+    return lock;
+}
+
+static SimCamVCGraph *SimCamGraphOf(id session) {
+    SimCamVCGraph *graph = objc_getAssociatedObject(session, kSimCamGraphKey);
+    if (!graph) {
+        graph = [SimCamVCGraph new];
+        objc_setAssociatedObject(session, kSimCamGraphKey, graph, OBJC_ASSOCIATION_RETAIN);
+    }
+    return graph;
+}
+
+static BOOL SimCamIsFakeConnection(id connection) {
+    return gFakeConnectionClass && [connection isKindOfClass:gFakeConnectionClass];
+}
+
+static NSArray *SimCamManualConnectionsOf(id output) {
+    @synchronized (SimCamGraphLock()) {
+        return [objc_getAssociatedObject(output, kSimCamOutputConnectionsKey) copy] ?: @[];
+    }
+}
+
+// Under the graph lock.
+static void SimCamDropConnections(SimCamVCGraph *graph, BOOL (^matches)(AVCaptureConnection *)) {
+    for (AVCaptureConnection *connection in [graph.connections copy]) {
+        if (!matches(connection)) continue;
+        [graph.connections removeObjectIdenticalTo:connection];
+        AVCaptureOutput *output = connection.output;
+        if (output) {
+            [objc_getAssociatedObject(output, kSimCamOutputConnectionsKey) removeObjectIdenticalTo:connection];
+        }
+    }
+}
+
+// Turn the allocated connection into a fake in place: the real initializers
+// and the real dealloc both read Fig state the fake port doesn't have.
+static id SimCamBecomeFakeConnection(id connection, NSArray *ports, id output, id layer) {
+    object_setClass(connection, gFakeConnectionClass);
+    SimCamVCWeakRef *outputRef = [SimCamVCWeakRef new], *layerRef = [SimCamVCWeakRef new];
+    outputRef.obj = output;
+    layerRef.obj = layer;
+    objc_setAssociatedObject(connection, kSimCamConnectionPortsKey, ports, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    objc_setAssociatedObject(connection, kSimCamConnectionOutputKey, outputRef, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(connection, kSimCamConnectionLayerKey, layerRef, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return connection;
+}
+
+typedef id (*InitConnectionIMP)(__attribute__((ns_consumed)) id, SEL, id, id)
+    __attribute__((ns_returns_retained));
+static IMP gOrigInitPortsOutput = NULL;
+static IMP gOrigInitPortLayer = NULL;
+
+static id h_initPortsOutput(__attribute__((ns_consumed)) id self, SEL _cmd, NSArray *ports, id output)
+    __attribute__((ns_returns_retained)) {
+    if (gFakePort && [ports containsObject:gFakePort]) return SimCamBecomeFakeConnection(self, ports, output, nil);
+    return ((InitConnectionIMP)gOrigInitPortsOutput)(self, _cmd, ports, output);
+}
+
+static id h_initPortLayer(__attribute__((ns_consumed)) id self, SEL _cmd, id port, id layer)
+    __attribute__((ns_returns_retained)) {
+    if (gFakePort && port == gFakePort) return SimCamBecomeFakeConnection(self, @[port], nil, layer);
+    return ((InitConnectionIMP)gOrigInitPortLayer)(self, _cmd, port, layer);
+}
+
+static IMP gOrigAddInputNC = NULL;
+static void h_addInputNC(id self, SEL _cmd, id input) {
+    if (input != gDummyInput) { ((void (*)(id, SEL, id))gOrigAddInputNC)(self, _cmd, input); return; }
+    @synchronized (SimCamGraphLock()) {
+        NSMutableArray *inputs = SimCamGraphOf(self).inputs;
+        if (![inputs containsObject:input]) [inputs addObject:input];
+    }
+}
+
+// Never wired for real, for the same reason as h_addOutput.
+static void h_addOutputNC(id self, SEL _cmd, id output) {
+    @synchronized (SimCamGraphLock()) {
+        NSMutableArray *outputs = SimCamGraphOf(self).outputs;
+        if (![outputs containsObject:output]) [outputs addObject:output];
+    }
+}
+
+static IMP gOrigCanAddConnection = NULL;
+static BOOL h_canAddConnection(id self, SEL _cmd, id connection) {
+    if (SimCamIsFakeConnection(connection)) return YES;
+    return ((BOOL (*)(id, SEL, id))gOrigCanAddConnection)(self, _cmd, connection);
+}
+
+static IMP gOrigAddConnection = NULL;
+static void h_addConnection(id self, SEL _cmd, AVCaptureConnection *connection) {
+    if (!SimCamIsFakeConnection(connection)) {
+        ((void (*)(id, SEL, id))gOrigAddConnection)(self, _cmd, connection);
+        return;
+    }
+    @synchronized (SimCamGraphLock()) {
+        NSMutableArray *connections = SimCamGraphOf(self).connections;
+        if ([connections containsObject:connection]) return;
+        [connections addObject:connection];
+        AVCaptureOutput *output = connection.output;
+        if (!output) return;
+        NSMutableArray *own = objc_getAssociatedObject(output, kSimCamOutputConnectionsKey);
+        if (!own) {
+            own = [NSMutableArray array];
+            objc_setAssociatedObject(output, kSimCamOutputConnectionsKey, own, OBJC_ASSOCIATION_RETAIN);
+        }
+        [own addObject:connection];
+    }
+}
+
+static IMP gOrigRemoveConnection = NULL;
+static void h_removeConnection(id self, SEL _cmd, id connection) {
+    if (!SimCamIsFakeConnection(connection)) {
+        ((void (*)(id, SEL, id))gOrigRemoveConnection)(self, _cmd, connection);
+        return;
+    }
+    @synchronized (SimCamGraphLock()) {
+        SimCamDropConnections(SimCamGraphOf(self), ^BOOL(AVCaptureConnection *c) { return c == connection; });
+    }
+}
+
+static IMP gOrigRemoveInput = NULL;
+static void h_removeInput(id self, SEL _cmd, id input) {
+    if (input != gDummyInput) { ((void (*)(id, SEL, id))gOrigRemoveInput)(self, _cmd, input); return; }
+    @synchronized (SimCamGraphLock()) {
+        SimCamVCGraph *graph = SimCamGraphOf(self);
+        [graph.inputs removeObjectIdenticalTo:input];
+        SimCamDropConnections(graph, ^BOOL(AVCaptureConnection *c) { return YES; });
+    }
+}
+
+static IMP gOrigRemoveOutput = NULL;
+static void h_removeOutput(id self, SEL _cmd, id output) {
+    @synchronized (SimCamGraphLock()) {
+        SimCamVCGraph *graph = SimCamGraphOf(self);
+        if ([graph.outputs containsObject:output]) {
+            [graph.outputs removeObjectIdenticalTo:output];
+            SimCamDropConnections(graph, ^BOOL(AVCaptureConnection *c) { return c.output == output; });
+            return;
+        }
+    }
+    ((void (*)(id, SEL, id))gOrigRemoveOutput)(self, _cmd, output);
+}
+
+void SimCamDisconnectPreviewLayer(AVCaptureVideoPreviewLayer *layer, AVCaptureSession *session) {
+    if (!session) return;
+    @synchronized (SimCamGraphLock()) {
+        SimCamDropConnections(SimCamGraphOf(session), ^BOOL(AVCaptureConnection *c) {
+            return c.videoPreviewLayer == layer;
+        });
+    }
+}
+
+// The real session fails on its own, having no camera, and apps show the error.
+static IMP gOrigPostRuntimeError = NULL;
+static void h_postRuntimeError(id self, SEL _cmd, id error) {
+    if (gFakeDevice) return;
+    ((void (*)(id, SEL, id))gOrigPostRuntimeError)(self, _cmd, error);
+}
+
+#define SIMCAM_SESSION_LIST(NAME)                                                    \
+    static IMP gOrigSession_##NAME = NULL;                                           \
+    static NSArray *h_session_##NAME(id self, SEL _cmd) {                            \
+        NSArray *real = ((NSArray *(*)(id, SEL))gOrigSession_##NAME)(self, _cmd);    \
+        @synchronized (SimCamGraphLock()) {                                          \
+            SimCamVCGraph *graph = objc_getAssociatedObject(self, kSimCamGraphKey);  \
+            return graph.NAME.count ? [real arrayByAddingObjectsFromArray:graph.NAME] : real; \
+        }                                                                            \
+    }
+SIMCAM_SESSION_LIST(inputs)
+SIMCAM_SESSION_LIST(outputs)
+SIMCAM_SESSION_LIST(connections)
+#undef SIMCAM_SESSION_LIST
 
 // Never run the real graph — just track the session as running and let
 // the delivery timer feed its outputs. Overrides the
@@ -531,9 +851,13 @@ static void h_stopRunning(id self, SEL _cmd) {
 // `-[AVCaptureConnection sourceDevice]` on whatever connection it finds, and
 // on a fabricated one that dereferences a Fig source that does not exist
 // (EXC_BAD_ACCESS, seen via NextLevel's addVideoOutput). With nil it skips.
+//
+// And only once a session has it: VisionCamera takes a connection on an
+// output it hasn't added yet for another session's.
 static BOOL SimCamOutputWantsFakeConnection(id output) {
     Class photo = NSClassFromString(@"AVCapturePhotoOutput");
-    return photo && [output isKindOfClass:photo];
+    return photo && [output isKindOfClass:photo] &&
+        objc_getAssociatedObject(output, kSimCamOutputAddedKey) != nil;
 }
 
 static id SimCamFakeConnectionFor(id output) {
@@ -558,6 +882,7 @@ static id SimCamFakeConnectionFor(id output) {
 // checks — is non-nil.
 static id h_connectionWithMediaType(id self, SEL _cmd, NSString *mediaType) {
     id real = ((id (*)(id, SEL, id))gOrigConnectionWithMediaType)(self, _cmd, mediaType);
+    if (real == nil && [mediaType isEqualToString:AVMediaTypeVideo]) real = SimCamManualConnectionsOf(self).firstObject;
     if (real == nil && gFakeDevice != nil && [mediaType isEqualToString:AVMediaTypeVideo] &&
         SimCamOutputWantsFakeConnection(self)) {
         return SimCamFakeConnectionFor(self);
@@ -592,6 +917,7 @@ static void swizzleInstance(Class cls, NSString *sel, IMP newImp, IMP *orig);
 
 static NSArray *h_connections(id self, SEL _cmd) {
     NSArray *real = ((NSArray *(*)(id, SEL))gOrigConnections)(self, _cmd);
+    if (real.count == 0) real = SimCamManualConnectionsOf(self);
     if (real.count == 0 && gFakeDevice != nil && SimCamOutputWantsFakeConnection(self)) {
         id conn = SimCamFakeConnectionFor(self);
         return conn ? @[conn] : real;
@@ -664,6 +990,20 @@ void SimCamInstallVirtualCamera(void) {
     swizzleInstance(sessionCls, @"addInput:", (IMP)h_addInput, &gOrigAddInput);
     swizzleInstance(sessionCls, @"canAddOutput:", (IMP)h_canAddOutput, &gOrigCanAddOutput);
     swizzleInstance(sessionCls, @"addOutput:", (IMP)h_addOutput, &gOrigAddOutput);
+    swizzleInstance(sessionCls, @"addInputWithNoConnections:", (IMP)h_addInputNC, &gOrigAddInputNC);
+    { IMP unused = NULL; swizzleInstance(sessionCls, @"addOutputWithNoConnections:", (IMP)h_addOutputNC, &unused); }
+    swizzleInstance(sessionCls, @"canAddConnection:", (IMP)h_canAddConnection, &gOrigCanAddConnection);
+    swizzleInstance(sessionCls, @"addConnection:", (IMP)h_addConnection, &gOrigAddConnection);
+    swizzleInstance(sessionCls, @"removeConnection:", (IMP)h_removeConnection, &gOrigRemoveConnection);
+    swizzleInstance(sessionCls, @"removeInput:", (IMP)h_removeInput, &gOrigRemoveInput);
+    swizzleInstance(sessionCls, @"removeOutput:", (IMP)h_removeOutput, &gOrigRemoveOutput);
+    swizzleInstance(sessionCls, @"_postRuntimeError:", (IMP)h_postRuntimeError, &gOrigPostRuntimeError);
+    swizzleInstance(sessionCls, @"inputs", (IMP)h_session_inputs, &gOrigSession_inputs);
+    swizzleInstance(sessionCls, @"outputs", (IMP)h_session_outputs, &gOrigSession_outputs);
+    swizzleInstance(sessionCls, @"connections", (IMP)h_session_connections, &gOrigSession_connections);
+    Class connectionCls = NSClassFromString(@"AVCaptureConnection");
+    swizzleInstance(connectionCls, @"initWithInputPorts:output:", (IMP)h_initPortsOutput, &gOrigInitPortsOutput);
+    swizzleInstance(connectionCls, @"initWithInputPort:videoPreviewLayer:", (IMP)h_initPortLayer, &gOrigInitPortLayer);
     swizzleInstance(sessionCls, @"startRunning", (IMP)h_startRunning, &gOrigStartRunning2);
     { IMP unused = NULL; swizzleInstance(sessionCls, @"stopRunning", (IMP)h_stopRunning, &unused); }
     swizzleInstance(sessionCls, @"isRunning", (IMP)h_isRunning, &gOrigIsRunning);

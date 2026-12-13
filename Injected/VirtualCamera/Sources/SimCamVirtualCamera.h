@@ -1,4 +1,4 @@
-#import <Foundation/Foundation.h>
+#import <AVFoundation/AVFoundation.h>
 
 /// Installs the full virtual-camera capture-graph mock: fabricated
 /// `AVCaptureDevice` discovery, a dummy `AVCaptureDeviceInput` that never
@@ -7,3 +7,7 @@
 /// `AVCaptureVideoDataOutput` sample-buffer delegate — all fed from the
 /// shared `/tmp/SimCam.bgra` buffer. Public AVFoundation APIs only.
 void SimCamInstallVirtualCamera(void);
+
+/// Drops `layer`'s connection from `session`, as taking a preview layer off its
+/// session does.
+void SimCamDisconnectPreviewLayer(AVCaptureVideoPreviewLayer *layer, AVCaptureSession *session);

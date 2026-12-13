@@ -201,7 +201,18 @@ static void simcam_attachDriver(CALayer *layer) {
 }
 
 static void simcam_setSession(id self, SEL _cmd, id session) {
+    AVCaptureSession *old = ((AVCaptureVideoPreviewLayer *)self).session;
+    if (old != session) SimCamDisconnectPreviewLayer(self, old);
     ((void (*)(id, SEL, id))gOriginalSetSession)(self, _cmd, session);
+    if (session != nil) {
+        simcam_attachDriver((CALayer *)self);
+    }
+}
+
+// The same for an app that adds the preview's connection itself.
+static IMP gOriginalSetSessionNoConnection = NULL;
+static void simcam_setSessionNoConnection(id self, SEL _cmd, id session) {
+    ((void (*)(id, SEL, id))gOriginalSetSessionNoConnection)(self, _cmd, session);
     if (session != nil) {
         simcam_attachDriver((CALayer *)self);
     }
@@ -445,6 +456,13 @@ static void simcam_install(void) {
             gOriginalSetSession = method_setImplementation(setSession, (IMP)simcam_setSession);
         } else {
             NSLog(@"[SimCamInject] -[AVCaptureVideoPreviewLayer setSession:] not found");
+        }
+
+        Method setSessionNC = class_getInstanceMethod(
+                previewLayerClass, NSSelectorFromString(@"setSessionWithNoConnection:"));
+        if (setSessionNC) {
+            gOriginalSetSessionNoConnection =
+                    method_setImplementation(setSessionNC, (IMP)simcam_setSessionNoConnection);
         }
 
         Class photoOutputClass = NSClassFromString(@"AVCapturePhotoOutput");

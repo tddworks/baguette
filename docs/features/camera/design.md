@@ -98,15 +98,24 @@ sees a normal camera:
   device format's private `FigCaptureSource`) never runs.
 - `-[AVCaptureSession canAddInput:/addInput:/canAddOutput:/addOutput:]`
   → accept the dummy graph without wiring real hardware.
+- `addInputWithNoConnections:`, `addOutputWithNoConnections:`,
+  `addConnection:` and their `remove…` twins, plus the two
+  `AVCaptureConnection` initializers → a graph kept per session, for apps
+  that connect each output themselves (VisionCamera v5) and read
+  `session.inputs / outputs / connections` back. The dummy input has one
+  video port for them to connect.
+- `-[AVCaptureSession _postRuntimeError:]` → dropped: the real session
+  always fails without a camera (-11800 / -12782), and apps show it.
 - `-[AVCaptureVideoDataOutput setSampleBufferDelegate:queue:]` → capture
   the delegate; a 30 fps timer builds `CVPixelBuffer` → `CMSampleBuffer`
   from `/tmp/SimCam.bgra` and calls
   `captureOutput:didOutputSampleBuffer:fromConnection:` directly.
-- The fake `AVCaptureDeviceFormat` shims the private accessors
-  AVFoundation reads during setup (`figCaptureSourceVideoFormat` → NULL,
-  `videoSupportedFrameRateRanges` → `@[]`) plus
-  `+[AVCapturePhotoSettings photoSettings]`, so `AVCapturePhotoOutput`
-  init doesn't crash on the fabricated format.
+- The fake format, input, port and connection answer "nothing" (`NO`, 0,
+  nil, `@[]`) to every method they don't define (`SimCamFillIn`): the real
+  ones read private Fig state a fake doesn't have, and crash. The format
+  says 1280 × 720 whatever the source, since apps read it before a frame
+  arrives. `+[AVCapturePhotoSettings photoSettings]` is shimmed too, so
+  `AVCapturePhotoOutput` init doesn't crash on the fabricated format.
 - `-[UIDevice orientation]` → the app's interface orientation while the
   simulator reports *unknown*, which it does until something rotates it.
   Photos are landscape "sensor" pixels plus the EXIF turn for that same

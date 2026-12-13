@@ -170,9 +170,9 @@ an unchecked one could carry `..` out of the staging root.
   a portrait source.
 - **No audio.** A video's audio track is ignored — the camera path
   carries frames only.
-- **Verified on iOS 26 with expo-camera 57.** On a camera-less Mac the
-  app gets a mocked capture graph; a future iOS that reads a different
-  private format accessor could crash the target app until it's shimmed.
+- **Verified with expo-camera 57 (iOS 26) and react-native-vision-camera
+  5.2 (iOS 27).** VisionCamera also needs an accelerometer, so run
+  [`baguette motion start`](../motion/README.md) before opening the app.
 - **No metadata/barcode delivery from the virtual camera.** Frames reach
   `AVCaptureVideoDataOutput` and the preview, but `AVCaptureMetadataOutput`
   isn't fed synthesized barcode objects — an app that scans via metadata
