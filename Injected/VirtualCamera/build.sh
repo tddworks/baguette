@@ -45,6 +45,7 @@ build_slice() {
         Sources/SimCamInject.m \
         Sources/SimCamPreviewLayerDriver.m \
         Sources/SimCamFakePhoto.m \
+        Sources/SimCamOrientation.m \
         Sources/SimCamSharedFrameReader.m \
         Sources/SimCamVirtualCamera.m
 }

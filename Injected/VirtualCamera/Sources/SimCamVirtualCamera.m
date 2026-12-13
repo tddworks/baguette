@@ -10,6 +10,7 @@
 // buffer instead of a socket.
 
 #import "SimCamVirtualCamera.h"
+#import "SimCamOrientation.h"
 #import <AVFoundation/AVFoundation.h>
 #import <CoreMedia/CoreMedia.h>
 #import <CoreVideo/CoreVideo.h>
@@ -630,6 +631,16 @@ static void h_setSBDelegate(id self, SEL _cmd, id delegate, dispatch_queue_t que
     }
 }
 
+// The app has to read the same way up its photo was taken for: ui-cameraview
+// rotates the photo by this and takes "unknown" for "already upright".
+static IMP gOrigDeviceOrientation = NULL;
+static UIDeviceOrientation h_deviceOrientation(id self, SEL _cmd) {
+    UIDeviceOrientation real = ((UIDeviceOrientation (*)(id, SEL))gOrigDeviceOrientation)(self, _cmd);
+    if (real != UIDeviceOrientationUnknown || gFakeDevice == nil) return real;
+    UIInterfaceOrientation interface = SimCamInterfaceOrientation();
+    return interface == UIInterfaceOrientationUnknown ? real : SimCamHeldOrientation(real, interface);
+}
+
 static void swizzleInstance(Class cls, NSString *sel, IMP newImp, IMP *orig) {
     if (!cls) return;
     Method m = class_getInstanceMethod(cls, NSSelectorFromString(sel));
@@ -674,6 +685,8 @@ void SimCamInstallVirtualCamera(void) {
 #undef SIMCAM_HOOK_PHOTO
     }
     swizzleInstance(vdoCls, @"setSampleBufferDelegate:queue:", (IMP)h_setSBDelegate, &gOrigSetSBDelegate);
+
+    swizzleInstance(UIDevice.class, @"orientation", (IMP)h_deviceOrientation, &gOrigDeviceOrientation);
 
     Class photoSettingsCls = NSClassFromString(@"AVCapturePhotoSettings");
     if (photoSettingsCls) {

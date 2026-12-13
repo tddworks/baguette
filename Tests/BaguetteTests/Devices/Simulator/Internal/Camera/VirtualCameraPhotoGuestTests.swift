@@ -61,6 +61,32 @@ struct VirtualCameraPhotoGuestTests {
         """)
     }
 
+    @Test func `should take a portrait photo as an upright phone does when the simulator can't say how it is held`() async throws {
+        try await Self.run("""
+        // Landscape pixels that EXIF 6 stands up: expo-camera crops them as landscape.
+        TakenPhoto taken = take(589, 1280, UIDeviceOrientationUnknown, UIInterfaceOrientationPortrait);
+        assert(taken.width == 1280 && taken.height == 589 && taken.exif == 6);
+        taken = take(589, 1280, UIDeviceOrientationFaceUp, UIInterfaceOrientationPortrait);
+        assert(taken.width == 1280 && taken.height == 589 && taken.exif == 6);
+        """)
+    }
+
+    @Test func `should take a photo as a phone on its side does when only the app's layout says so`() async throws {
+        try await Self.run("""
+        TakenPhoto taken = take(1280, 589, UIDeviceOrientationUnknown, UIInterfaceOrientationLandscapeRight);
+        assert(taken.width == 1280 && taken.height == 589 && taken.exif == 1);
+        taken = take(1280, 589, UIDeviceOrientationUnknown, UIInterfaceOrientationLandscapeLeft);
+        assert(taken.width == 1280 && taken.height == 589 && taken.exif == 3);
+        """)
+    }
+
+    @Test func `should take a photo the way the simulator is held when it can say`() async throws {
+        try await Self.run("""
+        TakenPhoto taken = take(1280, 589, UIDeviceOrientationLandscapeLeft, UIInterfaceOrientationPortrait);
+        assert(taken.width == 1280 && taken.height == 589 && taken.exif == 1);
+        """)
+    }
+
     /// Runs `assertions` on a 64 × 48 `photo` taken for request 42.
     private static func run(_ assertions: String) async throws {
         let scratch = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
@@ -69,6 +95,7 @@ struct VirtualCameraPhotoGuestTests {
         let file = scratch.appending(path: "VirtualCameraPhotoTest.m")
         try """
         #import "SimCamFakePhoto.h"
+        #import "SimCamOrientation.h"
         #import <ImageIO/ImageIO.h>
         #import <objc/message.h>
         #include <assert.h>
@@ -80,6 +107,19 @@ struct VirtualCameraPhotoGuestTests {
           return @{(id)kCGImagePropertyOrientation: @3};
         }
         @end
+
+        typedef struct { size_t width, height; int exif; } TakenPhoto;
+        static TakenPhoto take(CGFloat width, CGFloat height, UIDeviceOrientation reported, UIInterfaceOrientation interface) {
+          UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+          format.scale = 1;
+          UIImage *upright = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(width, height) format:format]
+              imageWithActions:^(UIGraphicsImageRendererContext *context) {}];
+          TakenPhoto taken;
+          UIImage *sensor = SimCamSensorImage(upright, SimCamHeldOrientation(reported, interface), &taken.exif);
+          taken.width = CGImageGetWidth(sensor.CGImage);
+          taken.height = CGImageGetHeight(sensor.CGImage);
+          return taken;
+        }
 
         int main(void) {
           @autoreleasepool {
@@ -98,14 +138,18 @@ struct VirtualCameraPhotoGuestTests {
         let compile = Process()
         compile.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
         compile.arguments = ["--sdk", "macosx", "clang", "-fobjc-arc", "-w", "-target", "\(architecture)-apple-ios18.0-macabi"]
-            + ["Foundation", "AVFoundation", "CoreMedia", "CoreGraphics", "ImageIO"].flatMap { ["-framework", $0] }
-            + ["-I", sources.path, file.path, sources.appending(path: "SimCamFakePhoto.m").path, "-o", binary.path]
+            + ["Foundation", "AVFoundation", "CoreMedia", "CoreGraphics", "ImageIO", "UIKit"].flatMap { ["-framework", $0] }
+            + ["-iframeworkwithsysroot", uiKit, "-Wl,-F\(uiKit)", "-I", sources.path, file.path]
+            + ["SimCamFakePhoto.m", "SimCamOrientation.m"].map { sources.appending(path: $0).path } + ["-o", binary.path]
         try #require(try await exitStatus(of: compile) == 0)
 
         let run = Process()
         run.executableURL = binary
         #expect(try await exitStatus(of: run) == 0)
     }
+
+    /// Where the macOS SDK keeps Catalyst's UIKit.
+    private static let uiKit = "/System/iOSSupport/System/Library/Frameworks"
 
     #if arch(x86_64)
     private static let architecture = "x86_64"
