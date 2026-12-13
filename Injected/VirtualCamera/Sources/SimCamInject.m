@@ -285,6 +285,7 @@ static void simcam_capturePhoto(id self,
     BOOL haveImage = (latest.CGImage != NULL);
 
     AVCapturePhotoOutput *output = (AVCapturePhotoOutput *)self;
+    int64_t uniqueID = settings.uniqueID;
     NSError *error = haveImage
             ? nil
             : [NSError errorWithDomain:@"SimCamInject"
@@ -301,19 +302,24 @@ static void simcam_capturePhoto(id self,
         if (haveImage) {
             int exif = 1;
             UIImage *sensor = SimCamSensorImage(latest, &exif);
-            photo = [[SimCamFakePhoto alloc] initWithCGImage:sensor.CGImage exifOrientation:exif];
+            photo = [[SimCamFakePhoto alloc] initWithCGImage:sensor.CGImage
+                                                exifOrientation:exif
+                                                       uniqueID:uniqueID];
         }
+        AVCaptureResolvedPhotoSettings *resolved = photo.resolvedSettings
+                ?: [[SimCamFakeResolvedPhotoSettings alloc] initWithUniqueID:uniqueID
+                                                             photoDimensions:(CMVideoDimensions){0, 0}];
         if ([delegate respondsToSelector:@selector(captureOutput:willCapturePhotoForResolvedSettings:)]) {
-            [delegate captureOutput:output willCapturePhotoForResolvedSettings:(id)settings];
+            [delegate captureOutput:output willCapturePhotoForResolvedSettings:resolved];
         }
         if ([delegate respondsToSelector:@selector(captureOutput:didCapturePhotoForResolvedSettings:)]) {
-            [delegate captureOutput:output didCapturePhotoForResolvedSettings:(id)settings];
+            [delegate captureOutput:output didCapturePhotoForResolvedSettings:resolved];
         }
         if ([delegate respondsToSelector:@selector(captureOutput:didFinishProcessingPhoto:error:)]) {
             [delegate captureOutput:output didFinishProcessingPhoto:photo error:error];
         }
         if ([delegate respondsToSelector:@selector(captureOutput:didFinishCaptureForResolvedSettings:error:)]) {
-            [delegate captureOutput:output didFinishCaptureForResolvedSettings:(id)settings error:error];
+            [delegate captureOutput:output didFinishCaptureForResolvedSettings:resolved error:error];
         }
     });
     NSLog(@"[SimCamInject] capturePhoto delivered to delegate=%@ image=%@",

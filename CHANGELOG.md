@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Fixed
+
+- After **Start** on the camera card, taking a photo in an app that reads its `resolvedSettings` (react-native-vision-camera's `capturePhoto` does) returns the photo instead of crashing the app. → [docs](docs/features/camera/README.md) ([#212](https://github.com/tddworks/baguette/pull/212))
+
 ---
 
 ## [0.5.9] - 2026-12-09
