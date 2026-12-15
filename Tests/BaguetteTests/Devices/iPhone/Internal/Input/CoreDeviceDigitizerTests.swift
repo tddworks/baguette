@@ -35,6 +35,8 @@ struct CoreDeviceDigitizerTests {
     ) -> MockUniversalHID {
         let hid = MockUniversalHID()
         given(hid).buildsTouchReports.willReturn(builds)
+        given(hid).buildsKeyboardReports.willReturn(builds)
+        given(hid).send(keys: .any, to: .any, through: .any).willReturn(true)
         given(hid).open(on: .any).willProduce { _ in try opening() }
         given(hid).send(.any, to: .any, through: .any).willReturn(true)
         return hid
@@ -170,5 +172,34 @@ struct CoreDeviceDigitizerTests {
     private final class Attempts: @unchecked Sendable {
         private var count = 0
         func next() -> Int { count += 1; return count }
+    }
+
+    @Test func `should land a keyboard report on the same service as the touches`() {
+        let hid = hid()
+        let digitizer = CoreDeviceDigitizer(identifier: phone, hid: hid, tunnel: tunnel())
+
+        #expect(digitizer.keys([0xE1, 0x04]))
+
+        verify(hid).send(keys: .value([0xE1, 0x04]), to: .value(0x101), through: .any).called(1)
+    }
+
+    @Test func `should share one opened service between its touches and its keys`() {
+        let hid = hid()
+        let digitizer = CoreDeviceDigitizer(identifier: phone, hid: hid, tunnel: tunnel())
+
+        _ = digitizer.report(finger, touching: true, edge: nil)
+        _ = digitizer.keys([0x04])
+        _ = digitizer.keys([])
+
+        verify(hid).open(on: .value(phone)).called(1)
+    }
+
+    @Test func `should land no key when this Xcode's UniversalHID can't build a keyboard report`() {
+        let hid = hid(builds: false)
+        let digitizer = CoreDeviceDigitizer(identifier: phone, hid: hid, tunnel: tunnel())
+
+        #expect(!digitizer.keys([0x04]))
+
+        verify(hid).send(keys: .any, to: .any, through: .any).called(0)
     }
 }

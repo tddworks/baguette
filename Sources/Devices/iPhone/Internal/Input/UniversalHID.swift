@@ -10,6 +10,10 @@ package protocol UniversalHID: Sendable {
     /// report needs.
     var buildsTouchReports: Bool { get }
 
+    /// Whether this Xcode's UniversalHID still has the shape a keyboard
+    /// report needs.
+    var buildsKeyboardReports: Bool { get }
+
     /// The capability opened on `phone` (CoreDevice's identifier, not the
     /// UDID); nil when CoreDevice doesn't list it. Blocks until CoreDevice
     /// answers.
@@ -18,4 +22,9 @@ package protocol UniversalHID: Sendable {
     /// Hand `report` to the phone's HID service `service`; true when
     /// CoreDevice took it.
     func send(_ report: DigitizerReport, to service: UInt32, through capability: OpenedCapability) -> Bool
+
+    /// Hand the phone's HID service `service` a keyboard report of the keys
+    /// down now — HID usages of page 7, modifiers included; none is every
+    /// key up. True when CoreDevice took it.
+    func send(keys usages: [UInt8], to service: UInt32, through capability: OpenedCapability) -> Bool
 }

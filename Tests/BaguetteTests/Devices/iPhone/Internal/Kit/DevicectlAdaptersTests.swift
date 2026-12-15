@@ -307,12 +307,12 @@ struct CoreDevicePhonesTests {
                           coreDeviceIdentifier: UUID()),
             devicectl: Devicectl(makeSubprocess: FakeDevicectl().make))
 
-        #expect(phone.abilities.names == ["screen", "touch", "hand", "accessibility", "pasteboard", "carPlay"])
+        #expect(phone.abilities.names == ["screen", "touch", "key", "type", "hand", "accessibility", "pasteboard", "carPlay"])
         #expect(throws: DeviceError.unable(ability: "power", device: "Test iPhone")) {
             try phone.require(.power)
         }
-        #expect(throws: DeviceError.unable(ability: "key", device: "Test iPhone")) {
-            try phone.require(.key)
+        #expect(throws: DeviceError.unable(ability: "buttons", device: "Test iPhone")) {
+            try phone.require(.buttons)
         }
     }
 

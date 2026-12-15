@@ -5,6 +5,8 @@ install-name: '/Library/Developer/PrivateFrameworks/CoreDevice.framework/Version
 exports:
   - targets: [ arm64-macos, arm64e-macos, x86_64-macos ]
     symbols: [
+      '_$s12UniversalHID14KeyboardReportV6update4withAA0C5UsageVSgAG_tF',
+      '_$s12UniversalHID14KeyboardReportV15remoteTimestamps6UInt64VSgvs',
       '_$s12UniversalHID15DigitizerReportV10setContact_7atIndexyAA0cF0V_SitF',
       '_$s12UniversalHID15DigitizerReportV12contactCounts5UInt8Vvs',
       '_$s12UniversalHID15DigitizerReportV15remoteTimestamps6UInt64VSgvs',

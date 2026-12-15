@@ -52,7 +52,7 @@ final class CoreDevicePhones: Devices, @unchecked Sendable {
 /// family can do: its screen live through CoreDevice (`CoreDeviceScreen`) —
 /// or as stills through devicectl (`DevicectlScreen`) on a Mac without
 /// CoreDevice — its pasteboard through devicectl, and touches through
-/// CoreDevice's Universal HID service. Not orientation: devicectl's
+/// CoreDevice's Universal HID service, and so its keys, typed as a keyboard's. Not orientation: devicectl's
 /// `orientation set` exits 0 on a phone and leaves it as its sensors hold it.
 /// Apps and location wait on verbs devicectl lacks (a push, a route).
 struct CoreDevicePhone: Device {
@@ -63,12 +63,15 @@ struct CoreDevicePhone: Device {
     private let coreDevice: CoreDeviceAccess
     private let carPlayRoute: CarPlayRoute
     private let receivingCars: ReceivingCars
+    /// How the phone reads the keys sent to it (`PhoneKeyboardLayout`).
+    private let keyboardLayout: PhoneKeyboardLayout
 
     init(_ phone: PhysicalPhone, devicectl: Devicectl, screens: SharedScreens = SharedScreens(),
          screenRoute: PhoneScreenRoute = PhoneScreenRoute(environment: ProcessInfo.processInfo.environment),
          coreDevice: CoreDeviceAccess = .absent,
          carPlayRoute: CarPlayRoute = CarPlayRoute(environment: ProcessInfo.processInfo.environment),
-         receivingCars: ReceivingCars = ReceivingCars()) {
+         receivingCars: ReceivingCars = ReceivingCars(),
+         keyboardLayout: PhoneKeyboardLayout = PhoneKeyboardLayout(environment: ProcessInfo.processInfo.environment)) {
         self.phone = phone
         self.devicectl = devicectl
         self.screens = screens
@@ -76,6 +79,7 @@ struct CoreDevicePhone: Device {
         self.carPlayRoute = carPlayRoute
         self.receivingCars = receivingCars
         self.coreDevice = coreDevice
+        self.keyboardLayout = keyboardLayout
     }
 
     var id: DeviceID { DeviceID(phone.udid) }
@@ -109,7 +113,11 @@ struct CoreDevicePhone: Device {
             abilities.register(.screen) { DevicectlScreen(udid: udid, devicectl: devicectl) }
         }
         if let identifier = phone.coreDeviceIdentifier {
-            abilities.register(.touch) { DigitizerTouch(digitizer: CoreDeviceDigitizer(identifier: identifier, hid: coreDevice.universalHID, tunnel: tunnel)) }
+            // The touch service takes the phone's keys too: one capability.
+            let digitizer = CoreDeviceDigitizer(identifier: identifier, hid: coreDevice.universalHID, tunnel: tunnel)
+            abilities.register(.touch) { DigitizerTouch(digitizer: digitizer) }
+            abilities.register(.key) { PhoneKeys(keyboard: digitizer) }
+            abilities.register(.typing) { LayoutTyping(key: PhoneKeys(keyboard: digitizer), layout: keyboardLayout) }
             abilities.register(.hand, playedBy: .touch)
             // Its own accessibility service, over the tunnel.
             abilities.register(.accessibility) { RemoteAXAccessibility(identifier: identifier, tunnel: tunnel) }

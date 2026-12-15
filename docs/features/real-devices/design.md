@@ -182,3 +182,14 @@ Shape in baguette, following AGENTS.md: one `@Mockable` collaborator `Guest` for
 - vphoned deliberately breaks compatibility between versions; any vphoned client pins a version and checks the capability flags `/v1/health` returns.
 - vphone runs patched iOS firmware in a security-research VM and needs weakened host security. Baguette stays a client and never installs or launches it.
 - No paired iPhone and no vphone VM on the maintainer Mac as of 2026-10-07; experiment 1 needs one.
+
+## Keys
+
+*Measured on an iPhone 12, iOS 27.0.1, 2026-12-15.*
+
+The touchscreen's service takes **keyboard reports** too: a `KeyboardReport` built the way the digitizer's report is (`EventReportProtocol.init()` with its type and two witness tables, then `update(with:)` for each key down and the `remoteTimestamp` setter, all of them methods of a struct, so the report is `self`) and sent with `send(report:to:)` to `0x101` lands in the focused field. `UniversalHIDService.primaryKeyboard()` is not needed (it is an async protocol-extension method, and calling it through `@_silgen_name` ends in a bad resume pointer).
+
+- The report is a bitmap of the keys down (HID page 7), 39 bytes with its id and timestamp. A key is two reports (down, then every key up); **a modifier is a report of its own before the key** (`[Shift]`, `[Shift, a]`, `[]`): Shift and the letter in one report type the bare letter.
+- **The phone applies its hardware keyboard layout** to the usages. On a French phone `KeyW` types `z`, `KeyA` types `q`, digits need Shift and `;` is on `Comma`. `PhoneKeyboardLayout` carries the US keys and the French AZERTY ones (measured key by key, with Option for `@ # { } [ ] \ |`); a dead key (`^`, `` ` ``, `~`) is followed by a Space, which leaves only its character. `BAGUETTE_PHONE_KEYBOARD` picks the layout.
+- The phone must be awake and unlocked with a field in focus; its Auto-Lock is what ends a session.
+
