@@ -12,7 +12,7 @@ For releases prior to this changelog, see the
 
 ### Added
 
-- **`type` and `key` on a real iPhone.** A phone on a cable takes keys through the same CoreDevice Universal HID service as its touches (`0x101`), as a hardware keyboard's reports: `baguette type`, `baguette key` and the `type` / `key` gestures of `baguette input` work on it, with Shift, Option and Command held around the key. A phone reads the keys with its hardware keyboard layout (Settings › General › Keyboard › Hardware Keyboard), so `BAGUETTE_PHONE_KEYBOARD=azerty` types text through the keys of a French AZERTY phone (`us` is the default). → [docs](docs/features/real-devices/design.md#keys) ([#216](https://github.com/tddworks/baguette/issues/216))
+- **`type` and `key` on a real iPhone**, through the touchscreen's CoreDevice HID service as a hardware keyboard's reports. A phone reads keys with its keyboard layout: `BAGUETTE_PHONE_KEYBOARD=azerty` types on a French one. → [docs](docs/features/real-devices/README.md) ([#216](https://github.com/tddworks/baguette/issues/216))
 
 ---
 
