@@ -47,12 +47,13 @@ final class CoreDeviceDigitizer: Digitizer, HIDKeyboard, @unchecked Sendable {
     /// The phone's Universal HID capability, opened on first use.
     private func touchService(needing builds: Bool, report: String) -> OpenedCapability? {
         lock.withLock {
-            if let capability { return capability }
-            if let failedAt, now().timeIntervalSince(failedAt) < Self.retryAfter { return nil }
+            // before the kept capability: touches and keys share it, and one kind of report can be buildable when the other isn't
             guard builds else {
                 log("[coredevice] this Xcode's UniversalHID can't build \(report) report")
                 return nil
             }
+            if let capability { return capability }
+            if let failedAt, now().timeIntervalSince(failedAt) < Self.retryAfter { return nil }
             do {
                 try tunnel.open(to: identifier)
                 capability = try hid.open(on: identifier)

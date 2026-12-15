@@ -116,8 +116,11 @@ struct CoreDevicePhone: Device {
             // The touch service takes the phone's keys too: one capability.
             let digitizer = CoreDeviceDigitizer(identifier: identifier, hid: coreDevice.universalHID, tunnel: tunnel)
             abilities.register(.touch) { DigitizerTouch(digitizer: digitizer) }
-            abilities.register(.key) { PhoneKeys(keyboard: digitizer) }
-            abilities.register(.typing) { LayoutTyping(key: PhoneKeys(keyboard: digitizer), layout: keyboardLayout) }
+            // keys only where this Xcode's UniversalHID can build their reports
+            if coreDevice.universalHID.buildsKeyboardReports {
+                abilities.register(.key) { PhoneKeys(keyboard: digitizer) }
+                abilities.register(.typing) { LayoutTyping(key: PhoneKeys(keyboard: digitizer), layout: keyboardLayout) }
+            }
             abilities.register(.hand, playedBy: .touch)
             // Its own accessibility service, over the tunnel.
             abilities.register(.accessibility) { RemoteAXAccessibility(identifier: identifier, tunnel: tunnel) }

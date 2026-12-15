@@ -31,11 +31,12 @@ struct CoreDeviceDigitizerTests {
     /// every report sent.
     private func hid(
         builds: Bool = true,
+        buildsKeys: Bool? = nil,
         opening: @escaping @Sendable () throws -> OpenedCapability? = { OpenedCapability() }
     ) -> MockUniversalHID {
         let hid = MockUniversalHID()
         given(hid).buildsTouchReports.willReturn(builds)
-        given(hid).buildsKeyboardReports.willReturn(builds)
+        given(hid).buildsKeyboardReports.willReturn(buildsKeys ?? builds)
         given(hid).send(keys: .any, to: .any, through: .any).willReturn(true)
         given(hid).open(on: .any).willProduce { _ in try opening() }
         given(hid).send(.any, to: .any, through: .any).willReturn(true)
@@ -201,5 +202,25 @@ struct CoreDeviceDigitizerTests {
         #expect(!digitizer.keys([0x04]))
 
         verify(hid).send(keys: .any, to: .any, through: .any).called(0)
+    }
+
+    @Test func `should land no key after a touch opened the service on an Xcode that can't build keyboard reports`() {
+        let hid = hid(builds: true, buildsKeys: false)
+        let digitizer = CoreDeviceDigitizer(identifier: phone, hid: hid, tunnel: tunnel())
+
+        #expect(digitizer.report(finger, touching: true, edge: nil))
+        #expect(!digitizer.keys([0x04]))
+
+        verify(hid).send(keys: .any, to: .any, through: .any).called(0)
+    }
+
+    @Test func `should land no touch after a key opened the service on an Xcode that can't build touch reports`() {
+        let hid = hid(builds: false, buildsKeys: true)
+        let digitizer = CoreDeviceDigitizer(identifier: phone, hid: hid, tunnel: tunnel())
+
+        #expect(digitizer.keys([0x04]))
+        #expect(!digitizer.report(finger, touching: true, edge: nil))
+
+        verify(hid).send(.any, to: .any, through: .any).called(0)
     }
 }

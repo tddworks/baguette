@@ -73,10 +73,12 @@ WS  /devices/<udid>/stream?format=mjpeg|avcc → frames down; stream controls an
   (`Test iPhone can't do buttons`). They are other HID services; the phone's
   touchscreen service takes touches and keys. `paste --no-press` puts text on
   its pasteboard.
-- **Keys follow the phone's keyboard layout.** `type` and `key` send the keys
-  of a US keyboard; a phone set to French reads `w` as `z`. Set
-  `BAGUETTE_PHONE_KEYBOARD=azerty` for such a phone (`us` is the default), or
-  set its Settings › General › Keyboard › Hardware Keyboard to English (US).
+- **Keys follow the phone's keyboard layout.** `key` always sends the physical
+  key of a US keyboard, and a phone set to French reads `KeyW` as `z`. `type`
+  turns characters into keys: it sends the US keys by default, and with
+  `BAGUETTE_PHONE_KEYBOARD=azerty` the keys of a French phone (`us` is the
+  default). Or set the phone's Settings › General › Keyboard › Hardware
+  Keyboard to English (US), which makes both agree.
 - **No orientation.** `devicectl device orientation set` exits 0 on a phone
   and leaves it as its sensors hold it, so a phone doesn't claim it: turn the
   phone by hand.
