@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Added
+
+- **`baguette type` and `baguette key` work on a real iPhone**, typing as a hardware keyboard does. A phone reads keys with its keyboard layout: `BAGUETTE_PHONE_KEYBOARD=azerty` types on a French one. → [docs](docs/features/real-devices/README.md) ([#217](https://github.com/tddworks/baguette/pull/217))
+
 ---
 
 ## [0.6.0] - 2026-12-14

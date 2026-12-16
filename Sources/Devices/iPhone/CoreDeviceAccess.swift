@@ -38,8 +38,10 @@ public struct CoreDeviceAccess: Sendable {
 /// and opens nothing.
 private struct NoUniversalHID: UniversalHID {
     var buildsTouchReports: Bool { false }
+    var buildsKeyboardReports: Bool { false }
     func open(on phone: UUID) throws -> OpenedCapability? { nil }
     func send(_ report: DigitizerReport, to service: UInt32, through capability: OpenedCapability) -> Bool { false }
+    func send(keys usages: [UInt8], to service: UInt32, through capability: OpenedCapability) -> Bool { false }
 }
 
 /// The live screen of a process without CoreDevice: never listed.

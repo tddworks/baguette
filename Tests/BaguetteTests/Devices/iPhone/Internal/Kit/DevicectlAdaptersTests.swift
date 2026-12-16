@@ -311,9 +311,26 @@ struct CoreDevicePhonesTests {
         #expect(throws: DeviceError.unable(ability: "power", device: "Test iPhone")) {
             try phone.require(.power)
         }
-        #expect(throws: DeviceError.unable(ability: "key", device: "Test iPhone")) {
-            try phone.require(.key)
+        #expect(throws: DeviceError.unable(ability: "buttons", device: "Test iPhone")) {
+            try phone.require(.buttons)
         }
+    }
+
+    @Test func `should give a phone keys and typing only where CoreDevice can build keyboard reports`() {
+        func abilities(buildingKeys: Bool) -> [String] {
+            let hid = MockUniversalHID()
+            given(hid).buildsKeyboardReports.willReturn(buildingKeys)
+            return CoreDevicePhone(
+                PhysicalPhone(udid: phoneUDID, name: "Test iPhone", productType: "iPhone19,7",
+                              marketingName: "iPhone 18 Pro Max", platform: .iOS, state: .ready,
+                              coreDeviceIdentifier: UUID()),
+                devicectl: Devicectl(makeSubprocess: FakeDevicectl().make),
+                coreDevice: reachableCoreDevice(hid: hid)).abilities.names
+        }
+
+        #expect(abilities(buildingKeys: true).contains("key") && abilities(buildingKeys: true).contains("type"))
+        #expect(!abilities(buildingKeys: false).contains("key") && !abilities(buildingKeys: false).contains("type"))
+        #expect(abilities(buildingKeys: false).contains("touch"))
     }
 
     @Test func `should show a phone's live screen through CoreDevice, whichever receiver its route picks`() throws {
@@ -446,10 +463,17 @@ private final class Deferred: @unchecked Sendable {
     }
 }
 
+/// A Universal HID whose Xcode builds no keyboard reports: what an ability list asks it.
+private func universalHIDWithoutKeys() -> MockUniversalHID {
+    let hid = MockUniversalHID()
+    given(hid).buildsKeyboardReports.willReturn(false)
+    return hid
+}
+
 /// CoreDevice as a host that links it hands it over: it answers, and its
 /// touch and screen are the fakes a test gives.
 private func reachableCoreDevice(
-    hid: any UniversalHID = MockUniversalHID(),
+    hid: any UniversalHID = universalHIDWithoutKeys(),
     mediaStream: any MediaStreamStarter = MockMediaStreamStarter()
 ) -> CoreDeviceAccess {
     CoreDeviceAccess(isAvailable: { true }, connect: { _ in }, universalHID: hid, mediaStream: mediaStream)

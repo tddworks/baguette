@@ -37,7 +37,8 @@ crosshair opens the accessibility inspector over the phone's screen.
 
 | Ability | How | Note |
 |---|---|---|
-| touches (`tap`, `swipe`, `pinch`, `pan`, `input`) | CoreDevice's Universal HID | edge swipes too; no buttons, keys or scroll yet |
+| touches (`tap`, `swipe`, `pinch`, `pan`, `input`) | CoreDevice's Universal HID | edge swipes too; no buttons or scroll yet |
+| keys (`key`, `type`, `input`) | the same service, as a hardware keyboard's reports | a modifier is its own report before the key. The phone reads the keys with its hardware keyboard layout: `BAGUETTE_PHONE_KEYBOARD=azerty` types through a French phone's keys ([design](design.md#keys)) |
 | screen (`screenshot`, `stream`, `record`) | the phone's own H.264 stream, started through CoreDevice and received by baguette (`BAGUETTE_PHONE_SCREEN=avconference` for AVConference's own receiver, HEVC) | live, up to 60 fps; a start that fails reports why. A Mac without CoreDevice shows screenshots instead, about 5 a second |
 | pasteboard (`clipboard`, text in `paste`) | `devicectl device pasteboard` | |
 | accessibility (`describe-ui`, `tap --label`) | the phone's own accessibility service, over the tunnel | the frontmost app's tree, ~2 s; `tap --label` lands as a touch on the element |
@@ -68,9 +69,16 @@ WS  /devices/<udid>/stream?format=mjpeg|avcc → frames down; stream controls an
 - **Ready means paired, Developer Mode on, and attached.** A phone off the
   cable lists as `unavailable` with the reason: `Device Test iPhone is
   unavailable: not connected`.
-- **`press`, `key`, `type` and scroll are refused, naming what's missing**
-  (`Test iPhone can't do key`). They are other HID services; the phone has
-  only its touchscreen. `paste --no-press` puts text on its pasteboard.
+- **`press` and scroll are refused, naming what's missing**
+  (`Test iPhone can't do buttons`). They are other HID services; the phone's
+  touchscreen service takes touches and keys. `paste --no-press` puts text on
+  its pasteboard.
+- **Keys follow the phone's keyboard layout.** `key` always sends the physical
+  key of a US keyboard, and a phone set to French reads `KeyW` as `z`. `type`
+  turns characters into keys: it sends the US keys by default, and with
+  `BAGUETTE_PHONE_KEYBOARD=azerty` the keys of a French phone (`us` is the
+  default). Or set the phone's Settings › General › Keyboard › Hardware
+  Keyboard to English (US), which makes both agree.
 - **No orientation.** `devicectl device orientation set` exits 0 on a phone
   and leaves it as its sensors hold it, so a phone doesn't claim it: turn the
   phone by hand.
