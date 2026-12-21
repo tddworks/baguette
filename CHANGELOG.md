@@ -16,7 +16,7 @@ For releases prior to this changelog, see the
 
 ### Fixed
 
-- **A real iPhone's live stream and screenshot are tried on Xcode 27.3's CoreDevice (699)**, where `MediaStreamFunctions` can no longer be built from a `RemoteDevice`: the stream is now started on the device itself. Not yet confirmed on a 699 Mac. → [#220](https://github.com/tddworks/baguette/issues/220)
+- **A real iPhone's live stream and screenshot are tried on Xcode 27.3's CoreDevice (699)**, where `MediaStreamFunctions` can no longer be built from a `RemoteDevice`: the stream is now started on the device itself, with the request's `hostIP`/`hostPort` that 699 renamed from `receiverIP`/`receiverPort`. Not yet confirmed on a 699 Mac. → [#220](https://github.com/tddworks/baguette/issues/220)
 - A real iPhone whose Mac has a CoreDevice that lacks what the live stream or the touch binds now says which symbols are missing and the CoreDevice version, instead of "CoreDevice is not available on this Mac" for every cause. → [#220](https://github.com/tddworks/baguette/issues/220)
 
 ---
