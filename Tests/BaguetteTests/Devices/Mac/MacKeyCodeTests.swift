@@ -27,6 +27,17 @@ struct MacKeyCodeTests {
         #expect(MacKeyCode.of(usage: 0x58) == 0x4C)   // keypad enter
     }
 
+    @Test func `should map a modifier pressed alone, left and right, onto the Mac's key code`() {
+        #expect(MacKeyCode.of(usage: 0xE0) == 0x3B)   // control left
+        #expect(MacKeyCode.of(usage: 0xE1) == 0x38)   // shift left
+        #expect(MacKeyCode.of(usage: 0xE2) == 0x3A)   // option left
+        #expect(MacKeyCode.of(usage: 0xE3) == 0x37)   // command left
+        #expect(MacKeyCode.of(usage: 0xE4) == 0x3E)   // control right
+        #expect(MacKeyCode.of(usage: 0xE5) == 0x3C)   // shift right
+        #expect(MacKeyCode.of(usage: 0xE6) == 0x3D)   // option right
+        #expect(MacKeyCode.of(usage: 0xE7) == 0x36)   // command right
+    }
+
     @Test func `should map no code when the Mac has no such key`() {
         #expect(MacKeyCode.of(usage: 0xE8) == nil)
     }

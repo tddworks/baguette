@@ -18,6 +18,17 @@ struct AndroidKeyCodeTests {
         #expect(AndroidKeyCode.of(usage: 0x52) == 19)    // up arrow
     }
 
+    @Test func `should map a modifier pressed alone, left and right, onto Android's key code`() {
+        #expect(AndroidKeyCode.of(usage: 0xE0) == 113)   // control left
+        #expect(AndroidKeyCode.of(usage: 0xE1) == 59)    // shift left
+        #expect(AndroidKeyCode.of(usage: 0xE2) == 57)    // alt left
+        #expect(AndroidKeyCode.of(usage: 0xE3) == 117)   // meta left
+        #expect(AndroidKeyCode.of(usage: 0xE4) == 114)   // control right
+        #expect(AndroidKeyCode.of(usage: 0xE5) == 60)    // shift right
+        #expect(AndroidKeyCode.of(usage: 0xE6) == 58)    // alt right
+        #expect(AndroidKeyCode.of(usage: 0xE7) == 118)   // meta right
+    }
+
     @Test func `should map each modifier onto its left key`() {
         #expect(AndroidKeyCode.of(.shift) == 59)
         #expect(AndroidKeyCode.of(.control) == 113)

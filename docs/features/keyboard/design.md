@@ -79,7 +79,10 @@ hardcoded in `KeyboardKey.from(wireCode:)` and
 
 A new key needs both the Swift wire-code map and the page's forwarded
 list (`FORWARDED` in `keyboard-capture.js`); without the latter the
-browser never sends it and it stays a host shortcut.
+browser never sends it and it stays a host shortcut. The modifiers
+pressed alone (`ShiftLeft` and the like) are the exception: they are in
+the wire-code map for `baguette key`, and not in `FORWARDED`, since the
+browser reports a modifier along with every key it types.
 
 ## Browser capture
 

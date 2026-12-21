@@ -31,5 +31,7 @@ enum AndroidKeyCode {
         0x33: 74, 0x34: 75, 0x35: 68, 0x36: 55, 0x37: 56, 0x38: 76, // ; ' ` , . /
         0x4C: 112,                                                  // forward delete
         0x4F: 22, 0x50: 21, 0x51: 20, 0x52: 19,                     // → ← ↓ ↑
+        0xE0: 113, 0xE1: 59, 0xE2: 57, 0xE3: 117,                   // control, shift, alt, meta (left)
+        0xE4: 114, 0xE5: 60, 0xE6: 58, 0xE7: 118,                   // control, shift, alt, meta (right)
     ]
 }
