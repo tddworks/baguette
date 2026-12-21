@@ -42,8 +42,11 @@ struct RemoteDevice: @unchecked Sendable {
     /// the tunnel is up; the answer is the `StartResponse`'s JSON (see
     /// `MediaStreamHandshake`). Blocks until CoreDevice answers.
     func startMediaStream(_ makeRequest: @escaping @Sendable () throws -> [String: Any]) throws -> [String: Any] {
+        let initKind = CoreDeviceFramework.mediaStreamInit(find: CoreDeviceFramework.symbol,
+                                                           remoteDeviceIsDevice: CoreDeviceFramework.remoteDeviceIsDevice)
         let missing = CoreDeviceFramework.missing(Self.mediaStreamSymbols, find: CoreDeviceFramework.symbol)
-        guard missing.isEmpty else {
+            + (initKind == nil ? [CoreDeviceFramework.mediaStreamInitOfRemoteDevice] : [])
+        guard missing.isEmpty, let initKind else {
             throw CoreDeviceError.incompatible(feature: "the live stream", missing: missing, version: CoreDeviceFramework.version)
         }
         guard let requestType = CoreDeviceFramework.type("$s10CoreDevice0B11MediaStreamV12StartRequestVMa") as? Decodable.Type,
@@ -52,24 +55,22 @@ struct RemoteDevice: @unchecked Sendable {
               let functions = CoreDeviceFramework.symbol("$s10CoreDevice20MediaStreamFunctionsVN"),
               CoreDeviceFramework.valueSize(functions) <= MemoryLayout<MediaStreamFunctionsWords>.size,
               // Weak-linked (see Package.swift): a CoreDevice without them can't stream.
-              CoreDeviceFramework.symbol("$s10CoreDevice20MediaStreamFunctionsV6deviceAcA06RemoteB0C_tcfC") != nil,
               CoreDeviceFramework.symbol("$s10CoreDevice20MediaStreamFunctionsV05mediaD11SupportInfoAA0bcD0V0gH8ResponseVvgTu") != nil,
               CoreDeviceFramework.symbol("$s10CoreDevice20MediaStreamFunctionsV05startcD04withAA0bcD0V13StartResponseVAG0H7RequestV_tYaKFTu") != nil
         else { throw CoreDeviceError.unavailable }
         let handshake = MediaStreamHandshake(requestType: requestType, responseType: responseType, supportType: supportType)
-        let call = MediaStreamCall(object: object, handshake: handshake, makeRequest: makeRequest)
+        let call = MediaStreamCall(object: object, initKind: initKind, handshake: handshake, makeRequest: makeRequest)
         guard let json = try CoreDeviceAnswer.wait(upTo: 20, for: "starting the stream", { try await call.run() })
         else { throw CoreDeviceError.unavailable }
         return json
     }
 
-    /// What `startMediaStream` binds: the types' metadata accessors and the `MediaStreamFunctions` entry points.
+    /// What `startMediaStream` binds: the types' metadata accessors and the `MediaStreamFunctions` entry points (its init is chosen apart).
     static let mediaStreamSymbols = [
         "$s10CoreDevice0B11MediaStreamV12StartRequestVMa",
         "$s10CoreDevice0B11MediaStreamV13StartResponseVMa",
         "$s10CoreDevice0B11MediaStreamV19SupportInfoResponseVMa",
         "$s10CoreDevice20MediaStreamFunctionsVN",
-        "$s10CoreDevice20MediaStreamFunctionsV6deviceAcA06RemoteB0C_tcfC",
         "$s10CoreDevice20MediaStreamFunctionsV05mediaD11SupportInfoAA0bcD0V0gH8ResponseVvgTu",
         "$s10CoreDevice20MediaStreamFunctionsV05startcD04withAA0bcD0V13StartResponseVAG0H7RequestV_tYaKFTu",
     ]

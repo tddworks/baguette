@@ -24,6 +24,18 @@ extension CoreDeviceFramework {
         return unsafeBitCast(unsafeBitCast(pointer, to: Accessor.self)(0).0, to: Any.Type.self)
     }
 
+    /// Whether CoreDevice's `RemoteDevice` is a subclass of its `Device` (CoreDevice 699 has both).
+    static func remoteDeviceIsDevice() -> Bool {
+        guard let remote = type("$s10CoreDevice06RemoteB0CMa") as? AnyClass,
+              let device = type("$s10CoreDevice0B0CMa") as? AnyClass else { return false }
+        var current: AnyClass? = remote
+        while let candidate = current {
+            if ObjectIdentifier(candidate) == ObjectIdentifier(device) { return true }
+            current = class_getSuperclass(candidate)
+        }
+        return false
+    }
+
     /// A CoreDevice or UniversalHID symbol (type metadata, a conformance).
     static func symbol(_ mangledName: String) -> UnsafeRawPointer? {
         dlsym(UnsafeMutableRawPointer(bitPattern: -2), mangledName).map(UnsafeRawPointer.init)

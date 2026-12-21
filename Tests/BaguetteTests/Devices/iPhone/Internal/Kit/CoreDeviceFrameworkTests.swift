@@ -53,6 +53,37 @@ struct CoreDeviceFrameworkTests {
             == "this Mac's CoreDevice cannot give touch")
     }
 
+    @Test func `should build the stream's functions the way an older CoreDevice does when it still can`() {
+        let present: Set<String> = [CoreDeviceFramework.mediaStreamInitOfRemoteDevice]
+
+        let chosen = CoreDeviceFramework.mediaStreamInit(
+            find: { present.contains($0) ? UnsafeRawPointer(bitPattern: 1) : nil }, remoteDeviceIsDevice: { false })
+
+        #expect(chosen == .remoteDevice)
+    }
+
+    @Test func `should build the stream's functions from a Device when CoreDevice 699 renamed the init and RemoteDevice is one`() {
+        let present: Set<String> = [CoreDeviceFramework.mediaStreamInitOfDevice]
+
+        let chosen = CoreDeviceFramework.mediaStreamInit(
+            find: { present.contains($0) ? UnsafeRawPointer(bitPattern: 1) : nil }, remoteDeviceIsDevice: { true })
+
+        #expect(chosen == .device)
+    }
+
+    @Test func `should not hand a RemoteDevice to an init that takes a Device when it is not one`() {
+        let present: Set<String> = [CoreDeviceFramework.mediaStreamInitOfDevice]
+
+        let chosen = CoreDeviceFramework.mediaStreamInit(
+            find: { present.contains($0) ? UnsafeRawPointer(bitPattern: 1) : nil }, remoteDeviceIsDevice: { false })
+
+        #expect(chosen == nil)
+    }
+
+    @Test func `should build the stream's functions no way at all when CoreDevice has neither init`() {
+        #expect(CoreDeviceFramework.mediaStreamInit(find: { _ in nil }, remoteDeviceIsDevice: { true }) == nil)
+    }
+
     @Test func `should open Universal HID by its own type and conformance`() {
         #expect(CapabilityKind.universalHID.typeSymbol == "$s10CoreDevice29UniversalHIDServiceCapabilityVN")
         #expect(CapabilityKind.universalHID.conformanceSymbol
