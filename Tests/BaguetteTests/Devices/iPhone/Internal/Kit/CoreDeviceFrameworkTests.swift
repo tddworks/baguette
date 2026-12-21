@@ -53,35 +53,24 @@ struct CoreDeviceFrameworkTests {
             == "this Mac's CoreDevice cannot give touch")
     }
 
-    @Test func `should build the stream's functions the way an older CoreDevice does when it still can`() {
-        let present: Set<String> = [CoreDeviceFramework.mediaStreamInitOfRemoteDevice]
-
-        let chosen = CoreDeviceFramework.mediaStreamInit(
-            find: { present.contains($0) ? UnsafeRawPointer(bitPattern: 1) : nil }, remoteDeviceIsDevice: { false })
-
-        #expect(chosen == .remoteDevice)
+    private func has(_ names: String...) -> (String) -> UnsafeRawPointer? {
+        { names.contains($0) ? UnsafeRawPointer(bitPattern: 1) : nil }
     }
 
-    @Test func `should build the stream's functions from a Device when CoreDevice 699 renamed the init and RemoteDevice is one`() {
-        let present: Set<String> = [CoreDeviceFramework.mediaStreamInitOfDevice]
+    @Test func `should start the stream through MediaStreamFunctions when CoreDevice still builds them`() {
+        let found = has(CoreDeviceFramework.mediaStreamFunctionsInit, CoreDeviceFramework.remoteDeviceStartMediaStream)
 
-        let chosen = CoreDeviceFramework.mediaStreamInit(
-            find: { present.contains($0) ? UnsafeRawPointer(bitPattern: 1) : nil }, remoteDeviceIsDevice: { true })
-
-        #expect(chosen == .device)
+        #expect(CoreDeviceFramework.mediaStreamRoute(find: found) == .functions)
     }
 
-    @Test func `should not hand a RemoteDevice to an init that takes a Device when it is not one`() {
-        let present: Set<String> = [CoreDeviceFramework.mediaStreamInitOfDevice]
+    @Test func `should start the stream on the RemoteDevice itself when CoreDevice 699 no longer builds MediaStreamFunctions from one`() {
+        let found = has(CoreDeviceFramework.remoteDeviceStartMediaStream)
 
-        let chosen = CoreDeviceFramework.mediaStreamInit(
-            find: { present.contains($0) ? UnsafeRawPointer(bitPattern: 1) : nil }, remoteDeviceIsDevice: { false })
-
-        #expect(chosen == nil)
+        #expect(CoreDeviceFramework.mediaStreamRoute(find: found) == .remoteDevice)
     }
 
-    @Test func `should build the stream's functions no way at all when CoreDevice has neither init`() {
-        #expect(CoreDeviceFramework.mediaStreamInit(find: { _ in nil }, remoteDeviceIsDevice: { true }) == nil)
+    @Test func `should have no way to start the stream when CoreDevice has neither`() {
+        #expect(CoreDeviceFramework.mediaStreamRoute(find: has()) == nil)
     }
 
     @Test func `should open Universal HID by its own type and conformance`() {
@@ -287,6 +276,23 @@ struct MediaStreamHandshakeTests {
         #expect(calls.request == Request(receiverPort: 50001))
         #expect((json?["streamConfig"] as? [String: String]) == ["SourceIP": "fd77::1"])
         #expect(alive.now == 0)
+    }
+
+    @Test func `should start the stream without asking for support info when there is no such call`() async throws {
+        let calls = Calls()
+
+        let json = try await handshake().run(
+            supportInfo: nil,
+            start: { result, request in
+                calls.said.append("start")
+                calls.request = request.assumingMemoryBound(to: Request.self).pointee
+                result.initializeMemory(as: Response.self, repeating: Response(streamConfig: ["SourceIP": "fd77::1"]), count: 1)
+            },
+            makeRequest: { calls.said.append("request"); return ["receiverPort": 50001] })
+
+        #expect(calls.said == ["request", "start"])
+        #expect(calls.request == Request(receiverPort: 50001))
+        #expect((json?["streamConfig"] as? [String: String]) == ["SourceIP": "fd77::1"])
     }
 
     @Test func `should not start the stream when its request can't be made`() async {

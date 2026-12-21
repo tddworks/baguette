@@ -21,6 +21,7 @@ exports:
       '_$s10CoreDevice20MediaStreamFunctionsV05startcD04withAA0bcD0V13StartResponseVAG0H7RequestV_tYaKF',
       '_$s10CoreDevice20MediaStreamFunctionsV05startcD04withAA0bcD0V13StartResponseVAG0H7RequestV_tYaKFTu',
       '_$s10CoreDevice20MediaStreamFunctionsV6deviceAcA06RemoteB0C_tcfC',
-      '_$s10CoreDevice20MediaStreamFunctionsV6deviceAcA0B0C_tcfC'
+      '_$s10CoreDevice06RemoteB0C16startMediaStream4withAA0beF0V13StartResponseVAG0H7RequestV_tYaKF',
+      '_$s10CoreDevice06RemoteB0C16startMediaStream4withAA0beF0V13StartResponseVAG0H7RequestV_tYaKFTu'
     ]
 ...

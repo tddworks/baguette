@@ -21,17 +21,18 @@ package enum CoreDeviceFramework {
         symbols.filter { find($0) == nil }
     }
 
-    /// `MediaStreamFunctions.init(device: RemoteDevice)`, as CoreDevice up to Xcode 27.2 exports it.
-    package static let mediaStreamInitOfRemoteDevice = "$s10CoreDevice20MediaStreamFunctionsV6deviceAcA06RemoteB0C_tcfC"
-    /// `MediaStreamFunctions.init(device: Device)`: the same init in CoreDevice 699 (Xcode 27.3), which takes the base class.
-    package static let mediaStreamInitOfDevice = "$s10CoreDevice20MediaStreamFunctionsV6deviceAcA0B0C_tcfC"
+    /// `MediaStreamFunctions.init(device: RemoteDevice)`: how CoreDevice up to Xcode 27.2 builds the stream's functions. In
+    /// CoreDevice 699 (Xcode 27.3) the init takes a `Device`, a class `RemoteDevice` doesn't inherit from.
+    package static let mediaStreamFunctionsInit = "$s10CoreDevice20MediaStreamFunctionsV6deviceAcA06RemoteB0C_tcfC"
+    /// `RemoteDevice.startMediaStream(with:) async throws`: there in CoreDevice 699, whose `MediaStreamFunctions` can't be
+    /// built from a `RemoteDevice`.
+    package static let remoteDeviceStartMediaStream =
+        "$s10CoreDevice06RemoteB0C16startMediaStream4withAA0beF0V13StartResponseVAG0H7RequestV_tYaKFTu"
 
-    /// Which init this CoreDevice has to build `MediaStreamFunctions` from a phone. The newer one is taken only when a
-    /// `RemoteDevice` is a `Device`: a class pointer handed to an init of its base class is the same pointer.
-    package static func mediaStreamInit(find: (String) -> UnsafeRawPointer?,
-                                        remoteDeviceIsDevice: () -> Bool) -> MediaStreamInit? {
-        if find(mediaStreamInitOfRemoteDevice) != nil { return .remoteDevice }
-        if find(mediaStreamInitOfDevice) != nil, remoteDeviceIsDevice() { return .device }
+    /// How this Mac's CoreDevice starts a phone's stream. The way that is known to work is kept whenever it is there.
+    package static func mediaStreamRoute(find: (String) -> UnsafeRawPointer?) -> MediaStreamRoute? {
+        if find(mediaStreamFunctionsInit) != nil { return .functions }
+        if find(remoteDeviceStartMediaStream) != nil { return .remoteDevice }
         return nil
     }
 
@@ -42,10 +43,11 @@ package enum CoreDeviceFramework {
     }
 }
 
-/// The `init(device:)` of CoreDevice's `MediaStreamFunctions` this Mac's CoreDevice has.
-package enum MediaStreamInit: Equatable {
+/// Where the stream is started: on CoreDevice's `MediaStreamFunctions` built from a phone (its support-info query first),
+/// or on the `RemoteDevice` itself.
+package enum MediaStreamRoute: Equatable {
+    case functions
     case remoteDevice
-    case device
 }
 
 /// A capability CoreDevice can open on a device: the Swift type that
