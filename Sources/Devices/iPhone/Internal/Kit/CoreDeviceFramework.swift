@@ -15,6 +15,17 @@ package enum CoreDeviceFramework {
         let witnesses = metadata.load(fromByteOffset: -8, as: UnsafeRawPointer.self)
         return witnesses.load(fromByteOffset: 8 * 8, as: Int.self)
     }
+
+    /// The symbols of `symbols` that `find` does not have: what this Mac's CoreDevice lacks of what a feature binds.
+    package static func missing(_ symbols: [String], find: (String) -> UnsafeRawPointer?) -> [String] {
+        symbols.filter { find($0) == nil }
+    }
+
+    /// The version of the CoreDevice framework Xcode installed on this Mac, when it can be read.
+    package static var version: String? {
+        Bundle(path: "/Library/Developer/PrivateFrameworks/CoreDevice.framework")?
+            .infoDictionary?["CFBundleShortVersionString"] as? String
+    }
 }
 
 /// A capability CoreDevice can open on a device: the Swift type that
@@ -50,12 +61,18 @@ package final class OpenedCapability: @unchecked Sendable {
 
 package enum CoreDeviceError: Error, CustomStringConvertible {
     case unavailable
+    /// CoreDevice is here but lacks something a feature binds by symbol: another Xcode's CoreDevice, older or newer than the one
+    /// Baguette was written against.
+    case incompatible(feature: String, missing: [String], version: String?)
     /// CoreDevice didn't answer in time: a phone asleep, or a stalled tunnel.
     case noAnswer(String)
 
     package var description: String {
         switch self {
         case .unavailable: "CoreDevice is not available on this Mac"
+        case let .incompatible(feature, missing, version):
+            "this Mac's CoreDevice\(version.map { " (\($0))" } ?? "") cannot give \(feature)"
+                + (missing.isEmpty ? "" : ": it lacks \(missing.joined(separator: ", "))")
         case let .noAnswer(what): "CoreDevice didn't answer \(what) in time"
         }
     }

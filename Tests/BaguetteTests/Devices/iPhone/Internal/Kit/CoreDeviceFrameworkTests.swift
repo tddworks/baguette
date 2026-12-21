@@ -35,6 +35,24 @@ struct CoreDeviceFrameworkTests {
             == "CoreDevice didn't answer starting the stream in time")
     }
 
+    @Test func `should name the symbols a feature binds that this Mac's CoreDevice lacks`() {
+        let present: Set<String> = ["$a", "$c"]
+        let missing = CoreDeviceFramework.missing(["$a", "$b", "$c", "$d"]) { name in
+            present.contains(name) ? UnsafeRawPointer(bitPattern: 1) : nil
+        }
+
+        #expect(missing == ["$b", "$d"])
+    }
+
+    @Test func `should say which feature CoreDevice cannot give and what it lacks`() {
+        let error = CoreDeviceError.incompatible(feature: "the live stream", missing: ["$s1", "$s2"], version: "651.1")
+
+        #expect(error.description
+            == "this Mac's CoreDevice (651.1) cannot give the live stream: it lacks $s1, $s2")
+        #expect(CoreDeviceError.incompatible(feature: "touch", missing: [], version: nil).description
+            == "this Mac's CoreDevice cannot give touch")
+    }
+
     @Test func `should open Universal HID by its own type and conformance`() {
         #expect(CapabilityKind.universalHID.typeSymbol == "$s10CoreDevice29UniversalHIDServiceCapabilityVN")
         #expect(CapabilityKind.universalHID.conformanceSymbol

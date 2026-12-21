@@ -18,7 +18,12 @@ struct RemoteDevice: @unchecked Sendable {
     func open(_ kind: CapabilityKind) throws -> OpenedCapability {
         guard let type = CoreDeviceFramework.symbol(kind.typeSymbol),
               let conformance = CoreDeviceFramework.symbol(kind.conformanceSymbol)
-        else { throw CoreDeviceError.unavailable }
+        else {
+            throw CoreDeviceError.incompatible(
+                feature: "touch and keys (Universal HID)",
+                missing: CoreDeviceFramework.missing([kind.typeSymbol, kind.conformanceSymbol], find: CoreDeviceFramework.symbol),
+                version: CoreDeviceFramework.version)
+        }
         let capability = OpenedCapability()
         let (object, symbols) = (self.object, Symbols(type: type, conformance: conformance))
         return try CoreDeviceAnswer.wait(upTo: 15, for: "opening \(kind.typeSymbol)") {
@@ -37,6 +42,10 @@ struct RemoteDevice: @unchecked Sendable {
     /// the tunnel is up; the answer is the `StartResponse`'s JSON (see
     /// `MediaStreamHandshake`). Blocks until CoreDevice answers.
     func startMediaStream(_ makeRequest: @escaping @Sendable () throws -> [String: Any]) throws -> [String: Any] {
+        let missing = CoreDeviceFramework.missing(Self.mediaStreamSymbols, find: CoreDeviceFramework.symbol)
+        guard missing.isEmpty else {
+            throw CoreDeviceError.incompatible(feature: "the live stream", missing: missing, version: CoreDeviceFramework.version)
+        }
         guard let requestType = CoreDeviceFramework.type("$s10CoreDevice0B11MediaStreamV12StartRequestVMa") as? Decodable.Type,
               let responseType = CoreDeviceFramework.type("$s10CoreDevice0B11MediaStreamV13StartResponseVMa"),
               let supportType = CoreDeviceFramework.type("$s10CoreDevice0B11MediaStreamV19SupportInfoResponseVMa"),
@@ -53,6 +62,17 @@ struct RemoteDevice: @unchecked Sendable {
         else { throw CoreDeviceError.unavailable }
         return json
     }
+
+    /// What `startMediaStream` binds: the types' metadata accessors and the `MediaStreamFunctions` entry points.
+    static let mediaStreamSymbols = [
+        "$s10CoreDevice0B11MediaStreamV12StartRequestVMa",
+        "$s10CoreDevice0B11MediaStreamV13StartResponseVMa",
+        "$s10CoreDevice0B11MediaStreamV19SupportInfoResponseVMa",
+        "$s10CoreDevice20MediaStreamFunctionsVN",
+        "$s10CoreDevice20MediaStreamFunctionsV6deviceAcA06RemoteB0C_tcfC",
+        "$s10CoreDevice20MediaStreamFunctionsV05mediaD11SupportInfoAA0bcD0V0gH8ResponseVvgTu",
+        "$s10CoreDevice20MediaStreamFunctionsV05startcD04withAA0bcD0V13StartResponseVAG0H7RequestV_tYaKFTu",
+    ]
 
     private struct Symbols: @unchecked Sendable {
         let type: UnsafeRawPointer
