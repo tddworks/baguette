@@ -49,6 +49,7 @@ has not been verified on iPhone Duo.
 | Numpad              | `Numpad0` … `Numpad9`, `NumpadDecimal`, `NumpadAdd`, `NumpadSubtract`, `NumpadMultiply`, `NumpadDivide`, `NumpadEnter`, `NumpadEqual` |
 | Named specials      | `Enter`, `Escape`, `Backspace`, `Tab`, `Space` |
 | Arrows              | `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight` |
+| Modifiers alone     | `ShiftLeft`, `ShiftRight`, `ControlLeft`, `ControlRight`, `AltLeft`, `AltRight`, `MetaLeft`, `MetaRight`: type nothing, tell the phone someone is there |
 | Punctuation (US)    | `Minus`, `Equal`, `BracketLeft`, `BracketRight`, `Backslash`, `Semicolon`, `Quote`, `Backquote`, `Comma`, `Period`, `Slash` |
 | Modifiers           | `shift`, `control`, `option`, `command`        |
 
