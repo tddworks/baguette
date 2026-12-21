@@ -42,7 +42,8 @@ struct RemoteDevice: @unchecked Sendable {
     /// `StartResponse`'s JSON (see `MediaStreamHandshake`). Blocks until CoreDevice answers.
     func startMediaStream(_ makeRequest: @escaping @Sendable () throws -> [String: Any]) throws -> [String: Any] {
         let route = CoreDeviceFramework.mediaStreamRoute(find: CoreDeviceFramework.symbol)
-        let missing = CoreDeviceFramework.missing(Self.mediaStreamSymbols(for: route ?? .functions), find: CoreDeviceFramework.symbol)
+        let missing = CoreDeviceFramework.missingForStream(Self.mediaStreamSymbols(for: route ?? .functions), route: route,
+                                                           find: CoreDeviceFramework.symbol)
         guard missing.isEmpty, let route else {
             throw CoreDeviceError.incompatible(feature: "the live stream", missing: missing, version: CoreDeviceFramework.version)
         }

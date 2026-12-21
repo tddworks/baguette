@@ -36,6 +36,13 @@ package enum CoreDeviceFramework {
         return nil
     }
 
+    /// What the stream lacks on this Mac's CoreDevice: the `prerequisites` that `find` does not have, and with no `route` the
+    /// routing symbols too (without them the prerequisites alone can all be there and the list would say nothing).
+    package static func missingForStream(_ prerequisites: [String], route: MediaStreamRoute?,
+                                         find: (String) -> UnsafeRawPointer?) -> [String] {
+        missing(prerequisites, find: find) + (route == nil ? [mediaStreamFunctionsInit, remoteDeviceStartMediaStream] : [])
+    }
+
     /// The version of the CoreDevice framework Xcode installed on this Mac, when it can be read.
     package static var version: String? {
         Bundle(path: "/Library/Developer/PrivateFrameworks/CoreDevice.framework")?

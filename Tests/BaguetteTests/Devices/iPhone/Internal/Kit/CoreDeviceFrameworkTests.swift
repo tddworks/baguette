@@ -69,6 +69,14 @@ struct CoreDeviceFrameworkTests {
         #expect(CoreDeviceFramework.mediaStreamRoute(find: found) == .remoteDevice)
     }
 
+    @Test func `should name the routing symbols too when CoreDevice has neither, and only what is missing otherwise`() {
+        let routes = [CoreDeviceFramework.mediaStreamFunctionsInit, CoreDeviceFramework.remoteDeviceStartMediaStream]
+
+        #expect(CoreDeviceFramework.missingForStream(["$a", "$b"], route: nil, find: has("$a")) == ["$b"] + routes)
+        #expect(CoreDeviceFramework.missingForStream(["$a"], route: nil, find: has("$a")) == routes)
+        #expect(CoreDeviceFramework.missingForStream(["$a", "$b"], route: .remoteDevice, find: has("$a")) == ["$b"])
+    }
+
     @Test func `should have no way to start the stream when CoreDevice has neither`() {
         #expect(CoreDeviceFramework.mediaStreamRoute(find: has()) == nil)
     }
