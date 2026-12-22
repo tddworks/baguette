@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+---
+
+## [0.6.1] - 2026-12-22
+
 ### Added
 
 - **`baguette key` takes a modifier alone** (`ShiftLeft`, `ControlLeft`, `AltLeft`, `MetaLeft` and their right-hand keys): it sends the key without typing text. Whether a phone counts it as activity for Auto-Lock is unverified. → [docs](docs/features/keyboard/README.md)
@@ -34,5 +38,6 @@ For releases prior to this changelog, see the
 
 [0.5](docs/changelog/0.5.md) · [0.4](docs/changelog/0.4.md) · [0.3](docs/changelog/0.3.md) · [0.2](docs/changelog/0.2.md) · [0.1](docs/changelog/0.1.md)
 
-[Unreleased]: https://github.com/tddworks/baguette/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/tddworks/baguette/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/tddworks/baguette/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/tddworks/baguette/compare/v0.5.9...v0.6.0
