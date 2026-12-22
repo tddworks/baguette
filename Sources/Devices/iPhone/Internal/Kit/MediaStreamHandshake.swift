@@ -19,18 +19,20 @@ package struct MediaStreamHandshake {
     }
 
     /// - Parameters:
-    ///   - supportInfo: writes a `supportType` into the address it is given.
+    ///   - supportInfo: writes a `supportType` into the address it is given; nil where CoreDevice has no such call.
     ///   - start: reads the request at its second address, writes a
     ///     `responseType` into its first.
     package func run(
-        supportInfo: (UnsafeMutableRawPointer) async throws -> Void,
+        supportInfo: ((UnsafeMutableRawPointer) async throws -> Void)?,
         start: (UnsafeMutableRawPointer, UnsafeRawPointer) async throws -> Void,
         makeRequest: () throws -> [String: Any]
     ) async throws -> [String: Any]? {
         let result = UnsafeMutableRawPointer.allocate(byteCount: 4096, alignment: 16)
         defer { result.deallocate() }
-        try await supportInfo(result)
-        RuntimeValue.destroy(at: result, as: supportType)
+        if let supportInfo {
+            try await supportInfo(result)
+            RuntimeValue.destroy(at: result, as: supportType)
+        }
         let request = try JSONDecoder().decode(
             requestType, from: JSONSerialization.data(withJSONObject: try makeRequest()))
         let held = BorrowedValue(request)

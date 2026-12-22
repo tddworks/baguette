@@ -39,5 +39,8 @@ class RemoteDeviceObject {
     @_silgen_name("$s10CoreDevice06RemoteB0C17getImplementation3for12ProtocolTypeQzAA22CapabilityStaticMemberVyxG_tYaKAA0bI0RzlFTj")
     final func implementation(_ result: UnsafeMutableRawPointer, _ member: UnsafeRawPointer,
                               _ type: UnsafeRawPointer, _ conformance: UnsafeRawPointer) async throws
+    /// RemoteDevice.startMediaStream(with:) async throws: the route CoreDevice 699 leaves (it exports it in 651 too; weak, so a CoreDevice without it leaves it null).
+    @_weakLinked @_silgen_name("$s10CoreDevice06RemoteB0C16startMediaStream4withAA0beF0V13StartResponseVAG0H7RequestV_tYaKF")
+    final func startMediaStream(_ result: UnsafeMutableRawPointer, _ request: UnsafeRawPointer) async throws
 }
 

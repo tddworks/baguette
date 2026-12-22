@@ -43,7 +43,9 @@ struct MediaStreamSession: Equatable, Sendable {
         [
             "timeout": 20, "type": "video", "direction": "output",
             "negotiatorOffer": offer.base64EncodedString(), "clientSupportedFeatures": 140,
+            // CoreDevice 699 (Xcode 27.3) calls them hostIP and hostPort; each version ignores the other's keys.
             "receiverIP": receiverIP, "receiverPort": Int(port),
+            "hostIP": receiverIP, "hostPort": Int(port),
             "options": [
                 "CoreDeviceVideoDisplayMode": ["string": "DisplayByID"],
                 "VideoStreamForDisplayID": ["int": 1],

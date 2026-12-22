@@ -29,6 +29,14 @@ struct MediaStreamSessionTests {
         #expect(options["avcMediaStreamOptionClientSessionID"]?["uuid"] as? String == session.uuidString)
     }
 
+    @Test func `should name this Mac's end both ways CoreDevice has asked for it`() {
+        let request = MediaStreamSession.startRequest(offer: Data(), receiverIP: "fdd3:48cf:f69f::2", port: 50001)
+
+        // CoreDevice 699 (Xcode 27.3) renamed receiverIP/receiverPort to hostIP/hostPort; each version ignores the other's keys.
+        #expect(request["hostIP"] as? String == "fdd3:48cf:f69f::2")
+        #expect(request["hostPort"] as? Int == 50001)
+    }
+
     @Test func `should read where the phone streams from out of CoreDevice's answer`() {
         let answer: [String: Any] = ["connection": ["streamConfig": [
             "SourceIP": "fdd3:48cf:f69f::1", "SourcePort": NSNumber(value: 61000),

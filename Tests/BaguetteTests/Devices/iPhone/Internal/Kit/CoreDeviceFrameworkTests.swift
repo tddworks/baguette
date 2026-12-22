@@ -35,6 +35,52 @@ struct CoreDeviceFrameworkTests {
             == "CoreDevice didn't answer starting the stream in time")
     }
 
+    @Test func `should name the symbols a feature binds that this Mac's CoreDevice lacks`() {
+        let present: Set<String> = ["$a", "$c"]
+        let missing = CoreDeviceFramework.missing(["$a", "$b", "$c", "$d"]) { name in
+            present.contains(name) ? UnsafeRawPointer(bitPattern: 1) : nil
+        }
+
+        #expect(missing == ["$b", "$d"])
+    }
+
+    @Test func `should say which feature CoreDevice cannot give and what it lacks`() {
+        let error = CoreDeviceError.incompatible(feature: "the live stream", missing: ["$s1", "$s2"], version: "651.1")
+
+        #expect(error.description
+            == "this Mac's CoreDevice (651.1) cannot give the live stream: it lacks $s1, $s2")
+        #expect(CoreDeviceError.incompatible(feature: "touch", missing: [], version: nil).description
+            == "this Mac's CoreDevice cannot give touch")
+    }
+
+    private func has(_ names: String...) -> (String) -> UnsafeRawPointer? {
+        { names.contains($0) ? UnsafeRawPointer(bitPattern: 1) : nil }
+    }
+
+    @Test func `should start the stream through MediaStreamFunctions when CoreDevice still builds them`() {
+        let found = has(CoreDeviceFramework.mediaStreamFunctionsInit, CoreDeviceFramework.remoteDeviceStartMediaStream)
+
+        #expect(CoreDeviceFramework.mediaStreamRoute(find: found) == .functions)
+    }
+
+    @Test func `should start the stream on the RemoteDevice itself when CoreDevice 699 no longer builds MediaStreamFunctions from one`() {
+        let found = has(CoreDeviceFramework.remoteDeviceStartMediaStream)
+
+        #expect(CoreDeviceFramework.mediaStreamRoute(find: found) == .remoteDevice)
+    }
+
+    @Test func `should name the routing symbols too when CoreDevice has neither, and only what is missing otherwise`() {
+        let routes = [CoreDeviceFramework.mediaStreamFunctionsInit, CoreDeviceFramework.remoteDeviceStartMediaStream]
+
+        #expect(CoreDeviceFramework.missingForStream(["$a", "$b"], route: nil, find: has("$a")) == ["$b"] + routes)
+        #expect(CoreDeviceFramework.missingForStream(["$a"], route: nil, find: has("$a")) == routes)
+        #expect(CoreDeviceFramework.missingForStream(["$a", "$b"], route: .remoteDevice, find: has("$a")) == ["$b"])
+    }
+
+    @Test func `should have no way to start the stream when CoreDevice has neither`() {
+        #expect(CoreDeviceFramework.mediaStreamRoute(find: has()) == nil)
+    }
+
     @Test func `should open Universal HID by its own type and conformance`() {
         #expect(CapabilityKind.universalHID.typeSymbol == "$s10CoreDevice29UniversalHIDServiceCapabilityVN")
         #expect(CapabilityKind.universalHID.conformanceSymbol
@@ -238,6 +284,23 @@ struct MediaStreamHandshakeTests {
         #expect(calls.request == Request(receiverPort: 50001))
         #expect((json?["streamConfig"] as? [String: String]) == ["SourceIP": "fd77::1"])
         #expect(alive.now == 0)
+    }
+
+    @Test func `should start the stream without asking for support info when there is no such call`() async throws {
+        let calls = Calls()
+
+        let json = try await handshake().run(
+            supportInfo: nil,
+            start: { result, request in
+                calls.said.append("start")
+                calls.request = request.assumingMemoryBound(to: Request.self).pointee
+                result.initializeMemory(as: Response.self, repeating: Response(streamConfig: ["SourceIP": "fd77::1"]), count: 1)
+            },
+            makeRequest: { calls.said.append("request"); return ["receiverPort": 50001] })
+
+        #expect(calls.said == ["request", "start"])
+        #expect(calls.request == Request(receiverPort: 50001))
+        #expect((json?["streamConfig"] as? [String: String]) == ["SourceIP": "fd77::1"])
     }
 
     @Test func `should not start the stream when its request can't be made`() async {
