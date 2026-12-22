@@ -12,6 +12,7 @@ For releases prior to this changelog, see the
 
 ### Added
 
+- **`baguette key` takes a modifier alone** (`ShiftLeft`, `ControlLeft`, `AltLeft`, `MetaLeft` and their right-hand keys): it sends the key without typing text. Whether a phone counts it as activity for Auto-Lock is unverified. → [docs](docs/features/keyboard/README.md)
 - **`baguette type` and `baguette key` work on a real iPhone**, typing as a hardware keyboard does. A phone reads keys with its keyboard layout: `BAGUETTE_PHONE_KEYBOARD=azerty` types on a French one. → [docs](docs/features/real-devices/README.md) ([#217](https://github.com/tddworks/baguette/pull/217))
 
 ### Fixed

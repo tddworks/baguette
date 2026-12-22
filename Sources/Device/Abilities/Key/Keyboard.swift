@@ -73,6 +73,9 @@ public struct KeyboardKey: Equatable, Hashable, Sendable {
             "ArrowLeft":   0x50,
             "ArrowDown":   0x51,
             "ArrowUp":     0x52,
+            // A modifier pressed alone types nothing: a key to press to tell the phone someone is there (page 7, 0xE0...0xE7).
+            "ControlLeft": 0xE0, "ShiftLeft": 0xE1, "AltLeft": 0xE2, "MetaLeft": 0xE3,
+            "ControlRight": 0xE4, "ShiftRight": 0xE5, "AltRight": 0xE6, "MetaRight": 0xE7,
         ]
         // Letters: KeyA..KeyZ → 0x04..0x1D
         for (i, c) in "ABCDEFGHIJKLMNOPQRSTUVWXYZ".enumerated() {

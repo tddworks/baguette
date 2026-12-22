@@ -13,6 +13,15 @@ struct KeyboardKeyTests {
         #expect(KeyboardKey.from(wireCode: "KeyZ")?.hidUsage == HIDUsage(page: 7, usage: 0x1D))
     }
 
+    @Test func `should map a modifier key code onto its own HID usage, to be pressed alone`() {
+        // The key a hand touches to say "someone is here" and nothing else: Shift types nothing, as a key of its own.
+        #expect(KeyboardKey.from(wireCode: "ShiftLeft")?.hidUsage == HIDUsage(page: 7, usage: 0xE1))
+        #expect(KeyboardKey.from(wireCode: "ShiftRight")?.hidUsage == HIDUsage(page: 7, usage: 0xE5))
+        #expect(KeyboardKey.from(wireCode: "ControlLeft")?.hidUsage == HIDUsage(page: 7, usage: 0xE0))
+        #expect(KeyboardKey.from(wireCode: "AltLeft")?.hidUsage == HIDUsage(page: 7, usage: 0xE2))
+        #expect(KeyboardKey.from(wireCode: "MetaLeft")?.hidUsage == HIDUsage(page: 7, usage: 0xE3))
+    }
+
     @Test func `should map digit key codes onto HID page 7 with 1 to 9 before 0`() {
         // HID quirk: Digit1 = 0x1E, Digit9 = 0x26, Digit0 = 0x27 (last).
         #expect(KeyboardKey.from(wireCode: "Digit1")?.hidUsage == HIDUsage(page: 7, usage: 0x1E))
