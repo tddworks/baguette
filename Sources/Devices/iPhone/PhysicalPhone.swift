@@ -3,7 +3,7 @@ import Foundation
 
 /// A real phone (or iPad, or watch) CoreDevice knows about — read from
 /// `xcrun devicectl list devices --json-output`. CoreDevice lists
-/// simulators too; only `reality: physical` entries are phones.
+/// simulators too, marked as such; every other entry is a phone.
 struct PhysicalPhone: Equatable, Sendable {
     /// The hardware UDID (`00008160-…`), which `devicectl --device` takes.
     let udid: String
@@ -44,7 +44,7 @@ extension PhysicalPhone {
     /// The physical devices in `devicectl`'s device list, in its order.
     static func list(fromDevicectlJSON data: Data) throws -> [PhysicalPhone] {
         try JSONDecoder().decode(Listing.self, from: data).result.devices
-            .filter { $0.hardwareProperties.reality == "physical" }
+            .filter(\.isPhysical)
             .map(PhysicalPhone.init(entry:))
     }
 
@@ -106,10 +106,29 @@ private struct Listing: Decodable {
             let marketingName: String?
             let platform: String?
         }
+        /// The fields replacing `hardwareProperties`, which devicectl deprecates.
+        struct Current: Decodable {
+            struct Hardware: Decodable {
+                let reality: String?
+                let fidelity: String?
+            }
+            let hardware: Hardware?
+        }
         let identifier: String?
+        let visibilityClass: String?
+        let properties: Current?
         let connectionProperties: Connection
         let deviceProperties: Properties
         let hardwareProperties: Hardware
+
+        /// devicectl always marks a simulator but can leave a real phone
+        /// unmarked, even wired and paired (#219), so silence means a phone.
+        var isPhysical: Bool {
+            let current = properties?.hardware
+            return (hardwareProperties.reality ?? current?.reality ?? "physical") == "physical"
+                && current?.fidelity != "simulated"
+                && visibilityClass != "simulators"
+        }
     }
     let result: Result
 }
