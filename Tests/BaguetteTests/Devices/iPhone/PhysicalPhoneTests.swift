@@ -35,6 +35,24 @@ struct PhysicalPhoneTests {
         #expect(phones.map(\.udid) == ["00008160-001239C43AA0000A"])
     }
 
+    @Test func `should list a paired phone on a cable when devicectl doesn't say it is physical`() throws {
+        let phones = try PhysicalPhone.list(fromDevicectlJSON: listing([phone(reality: nil)]))
+
+        #expect(phones.map(\.udid) == ["00008160-001239C43AA0000A"])
+        #expect(phones.first?.state == .ready)
+    }
+
+    @Test(arguments: [
+        #""properties":{"hardware":{"reality":"simulated"}}"#,
+        #""properties":{"hardware":{"fidelity":"simulated"}}"#,
+        #""visibilityClass":"simulators""#,
+    ])
+    func `should leave a simulator out when only devicectl's newer fields mark it`(mark: String) throws {
+        let phones = try PhysicalPhone.list(fromDevicectlJSON: listing([simulator(reality: nil, mark: mark), phone()]))
+
+        #expect(phones.map(\.udid) == ["00008160-001239C43AA0000A"])
+    }
+
     @Test func `should read a phone CoreDevice can't reach as unavailable`() throws {
         let phones = try PhysicalPhone.list(fromDevicectlJSON: listing([phone(tunnel: "unavailable")]))
 
@@ -82,24 +100,29 @@ extension PhysicalPhoneTests {
     private func phone(
         udid: String = "00008160-001239C43AA0000A", tunnel: String = "disconnected", tunnelAddress: String? = nil,
         pairing: String = "paired", developerMode: String = "enabled", boot: String = "booted",
-        platform: String = "iOS"
+        platform: String = "iOS", reality: String? = "physical"
     ) -> String {
         #"""
         {"identifier":"30546CC9-90DC-5F06-87D3-42D2C2E913D1",
          "connectionProperties":{"pairingState":"\#(pairing)","tunnelState":"\#(tunnel)","transportType":"wired"\#(tunnelAddress.map { #","tunnelIPAddress":"\#($0)""# } ?? "")},
          "deviceProperties":{"name":"Test iPhone","bootState":"\#(boot)","developerModeStatus":"\#(developerMode)","osVersionNumber":"27.0.1"},
-         "hardwareProperties":{"udid":"\#(udid)","reality":"physical","productType":"iPhone19,7",
+         "hardwareProperties":{"udid":"\#(udid)"\#(field("reality", reality)),"productType":"iPhone19,7",
            "marketingName":"iPhone 18 Pro Max","platform":"\#(platform)","deviceType":"iPhone"}}
         """#
     }
 
-    private func simulator() -> String {
+    /// `,"name":"value"`, or nothing when devicectl leaves the field out.
+    private func field(_ name: String, _ value: String?) -> String {
+        value.map { #","\#(name)":"\#($0)""# } ?? ""
+    }
+
+    private func simulator(reality: String? = "simulated", mark: String? = nil) -> String {
         #"""
         {"identifier":"139EAA99-7C84-43A1-9F43-DDCEDA236457",
          "connectionProperties":{"pairingState":"paired","tunnelState":"disconnected"},
          "deviceProperties":{"name":"iPhone 18 Pro Max","bootState":"booted"},
-         "hardwareProperties":{"udid":"139EAA99-7C84-43A1-9F43-DDCEDA236457","reality":"simulated",
-           "productType":"iPhone19,3","marketingName":"iPhone 18 Pro Max","platform":"iOS"}}
+         "hardwareProperties":{"udid":"139EAA99-7C84-43A1-9F43-DDCEDA236457"\#(field("reality", reality)),
+           "productType":"iPhone19,3","marketingName":"iPhone 18 Pro Max","platform":"iOS"}\#(mark.map { ",\($0)" } ?? "")}
         """#
     }
 }

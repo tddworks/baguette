@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Fixed
+
+- `baguette list` shows a paired iPhone even when Xcode's `devicectl` doesn't say it is a physical device. → [docs](docs/features/real-devices/README.md) ([#219](https://github.com/tddworks/baguette/issues/219))
+
 ---
 
 ## [0.6.1] - 2026-12-22
