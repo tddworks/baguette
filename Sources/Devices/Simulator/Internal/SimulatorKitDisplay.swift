@@ -15,6 +15,8 @@ final class SimulatorKitDisplay: Display, @unchecked Sendable {
     private let keys: (any DeviceKeys)?
     /// The buttons on the device's body, each with the usage it sends.
     private let body: [ButtonUsage]
+    /// Whether the guest's wheel works — see `SimulatorWheel`.
+    private let wheel: Bool
     /// When set, the lit panel is this one and the hinge is not asked —
     /// see `Displays.panel(_:)`.
     private let pinnedPanel: IntegratedPanel?
@@ -37,6 +39,7 @@ final class SimulatorKitDisplay: Display, @unchecked Sendable {
         hinge: any Hinge,
         keys: (any DeviceKeys)? = nil,
         body: [ButtonUsage] = ButtonUsage.iOS,
+        wheel: Bool = true,
         pinnedPanel: IntegratedPanel? = nil,
         rotates: Bool = true,
         guestHinge: (any Hinge)? = nil,
@@ -52,6 +55,7 @@ final class SimulatorKitDisplay: Display, @unchecked Sendable {
         self.hinge = hinge
         self.keys = keys
         self.body = body
+        self.wheel = wheel
         self.pinnedPanel = pinnedPanel
         self.guestHinge = guestHinge ?? CoreMotionHinge(udid: udid, deviceSetPath: deviceSetPath)
         self.readOrientation = readOrientation ?? (rotates
@@ -159,7 +163,8 @@ final class SimulatorKitDisplay: Display, @unchecked Sendable {
             ? IndigoHIDTouchTarget.panel(screenId: observed.binding.connectedScreenId)
             : IndigoHIDTouchTarget.phone
         let touches = IndigoHIDInput(
-            udid: udid, host: host, touchTarget: target, plane: kind, screenGuard: screenGuard, body: body)
+            udid: udid, host: host, touchTarget: target, plane: kind, screenGuard: screenGuard, body: body,
+            wheel: wheel)
         guard observed.multiplePanels, let keys else { return (touches, screenGuard) }
         return (FoldableInput(touches: touches, keys: keys), screenGuard)
     }
@@ -201,7 +206,8 @@ final class SimulatorKitDisplay: Display, @unchecked Sendable {
                 environment()["BAGUETTE_CARPLAY_TARGET"]
             )
         ) ?? IndigoHIDTouchTarget.phone
-        let touches = IndigoHIDInput(udid: udid, host: host, touchTarget: target, plane: kind, body: body)
+        let touches = IndigoHIDInput(
+            udid: udid, host: host, touchTarget: target, plane: kind, body: body, wheel: wheel)
         guard panel != nil, let keys else { return touches }
         return FoldableInput(touches: touches, keys: keys)
     }

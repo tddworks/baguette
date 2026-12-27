@@ -47,6 +47,14 @@ struct FoldableInputTests {
         #expect(presses.keys.map(\.2) == [0.25, 0.25, 0.25, 0.25, 2])
     }
 
+    @Test(arguments: [true, false])
+    func `should have a wheel on a foldable only when its panel has one`(works: Bool) {
+        let (input, touches, _) = make()
+        touches.hasWheel = works
+
+        #expect(input.hasWheel == works)
+    }
+
     @Test func `should lay out a foldable's body as Device Hub's buttons and keep the panel's toolbar`() {
         let (input, touches, _) = make()
         touches.layout = ButtonLayout([

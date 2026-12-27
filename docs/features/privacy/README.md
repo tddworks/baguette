@@ -31,15 +31,16 @@ The simulator must be booted. A change that fails says why and exits 1.
 
 ```bash
 baguette privacy revoke --udid <UDID> --bundle-id com.example.app --service camera
-baguette launch         --udid <UDID> --bundle-id com.example.app
-baguette describe-ui    --udid <UDID> --short
+baguette launch         --udid <UDID> --bundle-id com.example.app --then-describe-ui
 ```
 
-### Start every run with no prompts
+### Start every run without the prompts for these services
 
 ```bash
 baguette privacy grant --udid <UDID> --bundle-id com.example.app --service all
 ```
+
+An app that asks to send notifications still prompts ([gotchas](#gotchas)).
 
 ## Services
 

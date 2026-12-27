@@ -31,6 +31,9 @@ final class IndigoHIDInput: HID, Hand, @unchecked Sendable {
     private let screenGuard: InputScreenGuard?
     /// The buttons on the device's body, each with the usage it sends.
     private let body: [ButtonUsage]
+    /// Whether the guest takes `IndigoHIDMessageForScrollEvent`; see
+    /// `SimulatorWheel`. When it doesn't, none is ever sent.
+    let hasWheel: Bool
     private let channel: any IndigoChannel
     /// Sleeps for the given microseconds — `usleep` outside tests.
     private let wait: (UInt32) -> Void
@@ -51,11 +54,12 @@ final class IndigoHIDInput: HID, Hand, @unchecked Sendable {
         touchTarget: UInt32 = IndigoHIDTouchTarget.phone,
         plane: DisplayKind = .phone,
         screenGuard: InputScreenGuard? = nil,
-        body: [ButtonUsage] = ButtonUsage.iOS
+        body: [ButtonUsage] = ButtonUsage.iOS,
+        wheel: Bool = true
     ) {
         self.init(
             udid: udid, host: host, touchTarget: touchTarget, plane: plane, screenGuard: screenGuard, body: body,
-            channel: SimulatorKitIndigoChannel(), wait: { usleep($0) })
+            wheel: wheel, channel: SimulatorKitIndigoChannel(), wait: { usleep($0) })
     }
 
     init(
@@ -64,6 +68,7 @@ final class IndigoHIDInput: HID, Hand, @unchecked Sendable {
         plane: DisplayKind = .phone,
         screenGuard: InputScreenGuard? = nil,
         body: [ButtonUsage] = ButtonUsage.iOS,
+        wheel: Bool = true,
         channel: any IndigoChannel, wait: @escaping (UInt32) -> Void
     ) {
         self.udid = udid
@@ -72,6 +77,7 @@ final class IndigoHIDInput: HID, Hand, @unchecked Sendable {
         self.plane = plane
         self.screenGuard = screenGuard
         self.body = body
+        hasWheel = wheel
         self.channel = channel
         self.wait = wait
     }
@@ -323,7 +329,7 @@ final class IndigoHIDInput: HID, Hand, @unchecked Sendable {
     // MARK: - Scroll
 
     func scroll(deltaX: Double, deltaY: Double) -> Bool {
-        guard screenGuard?.allows(.move) != false, ensureWarm() else { return false }
+        guard hasWheel, screenGuard?.allows(.move) != false, ensureWarm() else { return false }
         return channel.send(.scroll(deltaX: deltaX, deltaY: deltaY, target: touchTarget)) == .delivered
     }
 

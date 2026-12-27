@@ -43,6 +43,16 @@ struct InputAbilitiesTests {
         #expect(ack == #"{"ok":false,"error":"Test iPhone can't do buttons"}"#)
     }
 
+    @Test func `should refuse a scroll by name on a screen whose wheel doesn't work`() {
+        let screen = InputMocks()
+        screen.hasWheel = false
+
+        let ack = GestureDispatcher(input: .input(of: "iPhone 17", all: screen))
+            .dispatch(line: #"{"type":"scroll","deltaX":0,"deltaY":-10}"#)
+
+        #expect(ack == #"{"ok":false,"error":"iPhone 17 can't do scroll"}"#)
+    }
+
     @Test func `should list only the input a device has`() {
         let phone = Abilities.input(of: "Test iPhone", touch: MockTouch())
         let sim = Abilities.input(of: "iPhone 17", all: AllInput())
