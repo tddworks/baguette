@@ -11,6 +11,7 @@ final class SimulatorKitDisplays: Displays, @unchecked Sendable {
     private let hinge: any Hinge
     private let keys: (any DeviceKeys)?
     private let body: [ButtonUsage]
+    private let wheel: Bool
     private let rotates: Bool
     private let angleReader: (any Hinge)?
     private let enumerateIO: () throws -> String
@@ -20,7 +21,7 @@ final class SimulatorKitDisplays: Displays, @unchecked Sendable {
     /// the hinge afresh when Core Device can't say which panel is lit.
     init(
         udid: String, host: any DeviceHost, hinge: any Hinge, keys: (any DeviceKeys)? = nil,
-        body: [ButtonUsage] = ButtonUsage.iOS, rotates: Bool = true,
+        body: [ButtonUsage] = ButtonUsage.iOS, wheel: Bool = true, rotates: Bool = true,
         angleReader: (any Hinge)? = nil, deviceSetPath: String? = nil
     ) {
         let enumerateIO = { try SimctlCapture.enumerate(udid: udid, deviceSetPath: deviceSetPath) }
@@ -30,6 +31,7 @@ final class SimulatorKitDisplays: Displays, @unchecked Sendable {
         self.hinge = hinge
         self.keys = keys
         self.body = body
+        self.wheel = wheel
         self.rotates = rotates
         self.angleReader = angleReader
         self.enumerateIO = enumerateIO
@@ -42,6 +44,7 @@ final class SimulatorKitDisplays: Displays, @unchecked Sendable {
             hinge: hinge,
             keys: keys,
             body: body,
+            wheel: wheel,
             rotates: rotates,
             guestHinge: angleReader
         )
@@ -57,6 +60,7 @@ final class SimulatorKitDisplays: Displays, @unchecked Sendable {
             hinge: hinge,
             keys: keys,
             body: body,
+            wheel: wheel,
             pinnedPanel: panel,
             rotates: rotates,
             guestHinge: angleReader

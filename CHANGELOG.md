@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Fixed
+
+- **`scroll` is refused on an iOS 27 or later simulator** (`can't do scroll`) instead of answering `ok` for a scroll that crashes `backboardd` (27.0) or moves nothing (27.2). Use a swipe; the browser page's wheel already sends fingers and still scrolls. → [docs](docs/wire.md#scroll) ([#138](https://github.com/tddworks/baguette/issues/138))
+
 ---
 
 ## [0.6.2] - 2026-12-25

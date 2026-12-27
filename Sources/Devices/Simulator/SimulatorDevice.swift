@@ -63,7 +63,7 @@ struct SimulatorDevice: Device {
             abilities.register(.hand, playedBy: .touch)
             abilities.register(.buttons) { hid.value.buttons }
             abilities.register(.key) { hid.value }
-            abilities.register(.scroll) { hid.value }
+            if SimulatorWheel.works(on: sim.runtime) { abilities.register(.scroll) { hid.value } }
             abilities.register(.typing) { KeystrokeTyping(key: hid.value) }
             abilities.register(.displays) { sim.displays() }
             abilities.register(.hinge) { sim.hinge() }

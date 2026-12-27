@@ -55,6 +55,8 @@ struct FoldableInput: HID, Hand {
         }
     }
 
+    var hasWheel: Bool { touches.hasWheel }
+
     func scroll(deltaX: Double, deltaY: Double) -> Bool {
         touches.scroll(deltaX: deltaX, deltaY: deltaY)
     }

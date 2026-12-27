@@ -127,6 +127,7 @@ final class CoreSimulator: Simulator, @unchecked Sendable {
             udid: udid, host: host, hinge: hinge(),
             keys: HIDButtonsKeys.forDevice(udid, deviceSetPath: deviceSetPath, path: programs.hidButtons),
             body: ButtonUsage.onBody(of: platform),
+            wheel: SimulatorWheel.works(on: runtime),
             rotates: platform != .tvOS,
             angleReader: CoreMotionHinge(udid: udid, deviceSetPath: deviceSetPath, path: programs.coreMotionAngle),
             deviceSetPath: deviceSetPath)
@@ -147,7 +148,7 @@ final class CoreSimulator: Simulator, @unchecked Sendable {
         let display = SimulatorKitDisplay(
             kind: .carPlay, udid: udid, deviceSetPath: deviceSetPath, host: host,
             enumerateIO: { try SimctlCapture.enumerate(udid: udid, deviceSetPath: deviceSetPath) },
-            hinge: hinge())
+            hinge: hinge(), wheel: SimulatorWheel.works(on: runtime))
         return SimulatorCarPlay.of(self, host: host, deviceSetPath: deviceSetPath, display: display)
     }
 

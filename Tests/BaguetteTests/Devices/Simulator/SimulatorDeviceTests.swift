@@ -80,6 +80,24 @@ struct SimulatorDeviceTests {
         ])
     }
 
+    @Test(arguments: ["iOS 27.0", "iOS 27.2", "iOS 28.0"])
+    func `should refuse a scroll by name when the simulator runs iOS 27 or later`(runtime: String) throws {
+        let sim = simulator(state: .booted, runtime: runtime)
+        let screen = InputMocks()
+        given(screen.scroll).scroll(deltaX: .any, deltaY: .any).willReturn(true)
+        given(sim).input().willReturn(screen)
+
+        let ack = GestureDispatcher(input: try SimulatorDevice(sim).input())
+            .dispatch(line: #"{"type":"scroll","deltaX":0,"deltaY":-10}"#)
+
+        #expect(ack == #"{"ok":false,"error":"\#(sim.name) can't do scroll"}"#)
+    }
+
+    @Test(arguments: ["iOS 18.2", "iOS 26.4", ""])
+    func `should take a scroll when the simulator runs an iOS before 27, or one the host didn't name`(runtime: String) {
+        #expect(SimulatorDevice(simulator(runtime: runtime)).abilities.names.contains("scroll"))
+    }
+
     @Test func `should register an Apple TV's remote and keyboard, and nothing to touch`() {
         let device = SimulatorDevice(simulator(runtime: "tvOS 27.2"))
 

@@ -9,6 +9,8 @@ final class InputMocks: HID, Hand, @unchecked Sendable {
     let hand = MockHand()
     /// The buttons this surface lays out; none unless a test gives some.
     var layout = ButtonLayout.none
+    /// Whether this surface's wheel works; it does unless a test says not.
+    var hasWheel = true
     let key = MockKey()
     let scroll = MockScroll()
 

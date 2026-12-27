@@ -81,6 +81,14 @@ struct LitPanelInputTests {
         verify(cover.hand).fingers(from: .any, to: .any, size: .any, duration: .any).called(0)
     }
 
+    @Test func `should have a wheel only when both panels have one`() {
+        let (input, _, unfolded, _) = make()
+        #expect(input.hasWheel)
+
+        unfolded.hasWheel = false
+        #expect(!input.hasWheel)
+    }
+
     @Test func `should send swipes, buttons, scrolls and two-finger paths to the unfolded panel when the device is unfolded`() throws {
         let (input, cover, unfolded, hinge) = make()
         hinge.lit = .secondary

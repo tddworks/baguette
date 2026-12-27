@@ -548,6 +548,14 @@ struct IndigoHIDGestureTests {
 
     // MARK: - scroll
 
+    @Test func `should send the simulator nothing for a scroll when its wheel doesn't work`() {
+        let (input, log) = Rig.make(wheel: false)
+
+        #expect(!input.scroll(deltaX: 0, deltaY: -10))
+        #expect(!input.hasWheel)
+        #expect(log.steps.isEmpty)
+    }
+
     @Test(arguments: [IndigoDelivery.unavailable, .unbuilt, .undelivered])
     func `should fail a scroll the simulator does not take`(answer: IndigoDelivery) {
         let (input, _) = Rig.make { _, index in index >= 2 ? answer : .delivered }
@@ -589,7 +597,7 @@ private enum Rig {
     /// slept.
     static func make(
         plane: DisplayKind = .phone, screenGuard: InputScreenGuard? = nil, connects: Bool = true,
-        body: [ButtonUsage] = ButtonUsage.iOS,
+        body: [ButtonUsage] = ButtonUsage.iOS, wheel: Bool = true,
         answer: @escaping @Sendable (IndigoMessage, Int) -> IndigoDelivery = { _, _ in .delivered }
     ) -> (IndigoHIDInput, Log) {
         let log = Log()
@@ -599,7 +607,7 @@ private enum Rig {
         given(channel).connect(to: .any).willReturn(connects)
         given(channel).send(.any).willProduce { message in answer(message, log.record(message)) }
         let input = IndigoHIDInput(
-            udid: "sim", host: host, plane: plane, screenGuard: screenGuard, body: body,
+            udid: "sim", host: host, plane: plane, screenGuard: screenGuard, body: body, wheel: wheel,
             channel: channel, wait: { log.wait($0) })
         return (input, log)
     }
