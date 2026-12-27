@@ -95,6 +95,9 @@ public protocol Simulator: Sendable {
     /// `simctl ui` invocation is stateless.
     func interface() -> any Interface
 
+    /// What the apps on this simulator may reach, set without a prompt.
+    func privacy() -> any Privacy
+
     /// Drive this simulator's simulated GPS location — pin a single
     /// point, run a moving route, or clear back to the live value. Each
     /// call returns a fresh handle; the underlying `simctl location`

@@ -8,7 +8,7 @@ Every `baguette` command and flag, generated from the binary. For how to use a f
 
 **Exit codes:** `0` on success, `1` on any error, `3` when an iPhone Duo `orientation` or `hinge` change is unconfirmed: its guest helper timed out, so the change may have landed and will not land later. Errors print `{"ok":false,"error":"…"}`, so parse stdout, not just the exit code.
 
-**Commands:** [list](#baguette-list) · [boot](#baguette-boot) · [shutdown](#baguette-shutdown) · [lifetime](#baguette-lifetime) · [launch](#baguette-launch) · [input](#baguette-input) · [stream](#baguette-stream) · [tap](#baguette-tap) · [double-tap](#baguette-double-tap) · [swipe](#baguette-swipe) · [pinch](#baguette-pinch) · [pan](#baguette-pan) · [fingers](#baguette-fingers) · [press](#baguette-press) · [key](#baguette-key) · [type](#baguette-type) · [fill](#baguette-fill) · [paste](#baguette-paste) · [clipboard](#baguette-clipboard) · [chrome](#baguette-chrome) · [screenshot](#baguette-screenshot) · [record](#baguette-record) · [render-3d](#baguette-render-3d) · [describe-ui](#baguette-describe-ui) · [logs](#baguette-logs) · [serve](#baguette-serve) · [orientation](#baguette-orientation) · [hinge](#baguette-hinge) · [shake](#baguette-shake) · [viewpoint](#baguette-viewpoint) · [status-bar](#baguette-status-bar) · [interface](#baguette-interface) · [location](#baguette-location) · [motion](#baguette-motion) · [network](#baguette-network) · [install](#baguette-install) · [add-media](#baguette-add-media) · [openurl](#baguette-openurl) · [notify](#baguette-notify) · [schemes](#baguette-schemes) · [plugin](#baguette-plugin) · [bakery](#baguette-bakery) · [diag-digitizer-trackpad](#baguette-diag-digitizer-trackpad) · [heal](#baguette-heal) · [defaults](#baguette-defaults)
+**Commands:** [list](#baguette-list) · [boot](#baguette-boot) · [shutdown](#baguette-shutdown) · [lifetime](#baguette-lifetime) · [launch](#baguette-launch) · [input](#baguette-input) · [stream](#baguette-stream) · [tap](#baguette-tap) · [double-tap](#baguette-double-tap) · [swipe](#baguette-swipe) · [pinch](#baguette-pinch) · [pan](#baguette-pan) · [fingers](#baguette-fingers) · [press](#baguette-press) · [key](#baguette-key) · [type](#baguette-type) · [fill](#baguette-fill) · [paste](#baguette-paste) · [clipboard](#baguette-clipboard) · [chrome](#baguette-chrome) · [screenshot](#baguette-screenshot) · [record](#baguette-record) · [render-3d](#baguette-render-3d) · [describe-ui](#baguette-describe-ui) · [logs](#baguette-logs) · [serve](#baguette-serve) · [orientation](#baguette-orientation) · [hinge](#baguette-hinge) · [shake](#baguette-shake) · [viewpoint](#baguette-viewpoint) · [status-bar](#baguette-status-bar) · [interface](#baguette-interface) · [privacy](#baguette-privacy) · [location](#baguette-location) · [motion](#baguette-motion) · [network](#baguette-network) · [install](#baguette-install) · [add-media](#baguette-add-media) · [openurl](#baguette-openurl) · [notify](#baguette-notify) · [schemes](#baguette-schemes) · [plugin](#baguette-plugin) · [bakery](#baguette-bakery) · [diag-digitizer-trackpad](#baguette-diag-digitizer-trackpad) · [heal](#baguette-heal) · [defaults](#baguette-defaults)
 
 ## baguette list
 
@@ -623,6 +623,65 @@ baguette interface text-size --udid <udid> [<value>]
 |---|---|---|---|
 | `--udid` | yes |  | Simulator UDID |
 | `<value>` |  |  | increment \| decrement \| a category (extra-small \| small \| medium \| large \| extra-large \| extra-extra-large \| extra-extra-extra-large \| accessibility-medium \| accessibility-large \| accessibility-extra-large \| accessibility-extra-extra-large \| accessibility-extra-extra-extra-large) — omit to read the current one One of: increment, decrement, extra-small, small, medium, large, extra-large, extra-extra-large, extra-extra-extra-large, accessibility-medium, accessibility-large, accessibility-extra-large, accessibility-extra-extra-large, accessibility-extra-extra-extra-large. |
+
+## baguette privacy
+
+Grant, revoke or reset an app's access to photos, the camera, location and more
+
+### baguette privacy grant
+
+Let an app use a service without asking
+
+```
+baguette privacy grant --udid <udid> --service <service> --bundle-id <bundle-id>
+```
+
+| Flag | Required | Default | Description |
+|---|---|---|---|
+| `--udid` | yes |  | Simulator UDID |
+| `--service` | yes |  | What the app may reach: photos, camera, location, … or all (`privacy services` lists them) |
+| `--bundle-id` | yes |  | The app's bundle identifier |
+
+### baguette privacy revoke
+
+Deny an app a service, as if the user said no
+
+```
+baguette privacy revoke --udid <udid> --service <service> --bundle-id <bundle-id>
+```
+
+| Flag | Required | Default | Description |
+|---|---|---|---|
+| `--udid` | yes |  | Simulator UDID |
+| `--service` | yes |  | What the app may reach: photos, camera, location, … or all (`privacy services` lists them) |
+| `--bundle-id` | yes |  | The app's bundle identifier |
+
+### baguette privacy reset
+
+Make an app ask again when it next needs a service
+
+```
+baguette privacy reset --udid <udid> --service <service> --bundle-id <bundle-id>
+```
+
+| Flag | Required | Default | Description |
+|---|---|---|---|
+| `--udid` | yes |  | Simulator UDID |
+| `--service` | yes |  | What the app may reach: photos, camera, location, … or all (`privacy services` lists them) |
+| `--bundle-id` | yes |  | The app's bundle identifier |
+
+### baguette privacy services
+
+List the services an app's access can be set for
+
+```
+baguette privacy services --udid <udid> [--json]
+```
+
+| Flag | Required | Default | Description |
+|---|---|---|---|
+| `--udid` | yes |  | Simulator UDID |
+| `--json` |  |  | Answer as JSON, with the actions and what can't be set |
 
 ## baguette location
 

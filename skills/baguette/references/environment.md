@@ -54,6 +54,19 @@ sockets (ably-cocoa, Starscream) and `WKWebView` / Safari page loads are not,
 and loss is per request. HTTP: `POST|GET|DELETE /simulators/<X>/network`. See
 [network](https://github.com/tddworks/baguette/blob/main/docs/features/network/README.md).
 
+## App permissions
+
+```bash
+baguette privacy grant  --udid <X> --bundle-id <app> --service photos   # no prompt
+baguette privacy revoke --udid <X> --bundle-id <app> --service camera   # as if the user said no
+baguette privacy reset  --udid <X> --bundle-id <app> --service all      # asks again
+```
+
+Set it, then launch: most changes quit the app if it is running. An `ok` with
+a mistyped bundle id changes nothing you can see, so check the id. Notifications
+can't be set. See
+[privacy](https://github.com/tddworks/baguette/blob/main/docs/features/privacy/README.md).
+
 ## Appearance, contrast, text size
 
 ```bash

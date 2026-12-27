@@ -68,7 +68,7 @@ Read only the reference for the job at hand.
 | get a device booted, sized, rotated, folded; fix input that lands nowhere | `references/devices.md` | `list` `boot` `shutdown` `heal` `orientation` `hinge` |
 | act like a user: touch, drag, press buttons, type, paste | `references/interact.md` | `tap` `double-tap` `swipe` `pinch` `pan` `input` `press` `type` `key` `paste` `clipboard` |
 | check what happened: see it, find an element, read logs, record | `references/observe.md` | `screenshot` `describe-ui` `logs` `record` `stream` `render-3d` |
-| set the conditions the app runs under | `references/environment.md` | `location` `motion` `network` `interface` `status-bar` `notify` `shake`, camera (WebSocket only) |
+| set the conditions the app runs under | `references/environment.md` | `location` `motion` `network` `interface` `privacy` `status-bar` `notify` `shake`, camera (WebSocket only) |
 | put an app and its data in place, launch it | `references/apps.md` | `install` `launch` `add-media` `openurl` `schemes` `defaults` |
 
 Two more, generated from the binary by `make docs` (never edit them here).

@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Added
+
+- **`baguette privacy grant | revoke | reset`** sets what an app on a simulator may reach (photos, camera, microphone, contacts, location and more) without tapping through its prompts; `--service all` covers every one. → [docs](docs/features/privacy/README.md) ([#95](https://github.com/tddworks/baguette/issues/95))
+
 ---
 
 ## [0.6.2] - 2026-12-25
