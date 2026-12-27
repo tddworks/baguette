@@ -222,6 +222,7 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | a headset's touch is the wearer's gaze through the point (a pinhole of focal length 0.505 × the width, turned with the head) held where the pinch began, and a pinched hand moved as far as the finger | `HeadsetHands` · `HeadPose.gaze` |
 | the hands' bytes: target 302, the left hand in the first slot and the right in the second, never touching | `PalomaHands` |
 | an Apple TV is sent nothing an iPhone's input surface would: no touch, scroll or displays are registered for it | `SimulatorDevice.abilities` |
+| an iOS simulator has a scroll wheel only before iOS 27; a screen without one is refused a scroll by name | `SimulatorWheel` · `HID.hasWheel` |
 | an Apple TV's profile with no chrome takes DeviceKit's `tv` bezel around its TVOut display; a Vision Pro's (family 7) takes it around its own integrated display, DeviceKit having no headset bezel | `DeviceProfile.parsing` |
 | a page definition carries a remote only for a device that lays out remote buttons, in the remote's order | `SimulatorDefinition.Remote.of(_:)` |
 | a page definition states the device's screen in points (`screen.points`, from the model's profile, set per lookup); its bezel geometry is the art's pixels and never a size | `DeviceChromeAssets.screenPoints` · `LiveChromes.assets` |

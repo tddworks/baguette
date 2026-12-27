@@ -70,6 +70,10 @@ public final class LitPanelInput: HID, Hand, @unchecked Sendable {
         lit.key(key, modifiers: modifiers, duration: duration)
     }
 
+    /// The input is made before a fold decides which panel is lit, so both
+    /// must have one.
+    public var hasWheel: Bool { cover.hasWheel && unfolded.hasWheel }
+
     public func scroll(deltaX: Double, deltaY: Double) -> Bool {
         lit.scroll(deltaX: deltaX, deltaY: deltaY)
     }

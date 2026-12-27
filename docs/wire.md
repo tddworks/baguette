@@ -115,6 +115,7 @@ waiting. → [mac-screen](features/mac-screen/README.md#input)
 ```
 
 Negative `deltaY` scrolls content up, as on macOS. Both deltas default to `0`.
+An iOS simulator on iOS 27 or later refuses it (`can't do scroll`): swipe instead.
 
 ### `button`
 
