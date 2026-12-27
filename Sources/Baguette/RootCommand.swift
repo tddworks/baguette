@@ -41,6 +41,7 @@ struct Baguette: AsyncParsableCommand {
             ViewpointCommand.self,
             StatusBarCommand.self,
             InterfaceCommand.self,
+            PrivacyCommand.self,
             LocationCommand.self,
             MotionCommand.self,
             NetworkCommand.self,

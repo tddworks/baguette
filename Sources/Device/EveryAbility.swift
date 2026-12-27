@@ -79,6 +79,10 @@ public extension Ability where Role == any Defaults {
     static var defaults: Self { .init(name: "defaults") }
 }
 
+public extension Ability where Role == any Privacy {
+    static var privacy: Self { .init(name: "privacy") }
+}
+
 public extension Ability where Role == any PhotoLibrary {
     static var photos: Self { .init(name: "photos") }
 }

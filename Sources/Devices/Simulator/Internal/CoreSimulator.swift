@@ -189,6 +189,10 @@ final class CoreSimulator: Simulator, @unchecked Sendable {
         SimctlInterface(udid: udid, deviceSetPath: deviceSetPath)
     }
 
+    func privacy() -> any Privacy {
+        SimctlPrivacy(udid: udid, deviceSetPath: deviceSetPath)
+    }
+
     func location() -> any Location {
         SimctlLocation(udid: udid, deviceSetPath: deviceSetPath)
     }

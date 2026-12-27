@@ -143,6 +143,7 @@ Simulators  ◆                               THE SIMULATOR FAMILY — a device 
     │   ├── notify → Notify  ◆              deliver(RemoteNotification ◇) — its own act, not app management
     │   ├── defaults → Defaults  ◆          read · write · delete — PreferenceEdit ◇ / PreferenceImport ◇
     │   │                                   apply with a Relaunch ◇ (never · always · whenNeeded)
+    │   ├── privacy → Privacy  ◆            grant · revoke · reset a PrivacyService ◇ — an app's access; never read back
     │   ├── pasteboard → Pasteboard  ◆      Paste ◇ (any unicode) · Copy ◇ (sim → host)
     │   └── photos → PhotoLibrary  ◆        MediaItem ◇
     ├── chrome(in: Chromes) → DeviceChromeAssets  ◇   the bezel, by device TYPE, per panel
@@ -197,6 +198,8 @@ CompanionPhones  ◆    the companion-app twin, one source of Devices — not wi
 | `network set · clear · status` | `network.apply` · `clear` · `current` | injected; `clear` reaches running apps |
 | `interface appearance · contrast · text-size` | `interface` get / set | no value reads |
 | `status-bar override · clear` | `statusBar.override` · `clear` | |
+| `privacy grant · revoke · reset` | `privacy.grant` · `revoke` · `reset` | each names one app; for `all`, a grant or revoke changes each service in turn and a reset is one request |
+| `privacy services` | `PrivacyService.allCases` | names no app; changes nothing |
 | `install` · `add-media` · `openurl` · `notify` | `apps.install` · `photos.add` · `apps.open(DeepLink)` · `RemoteNotification.deliver(to: notify)` | |
 | `defaults write · delete · import` | `PreferenceEdit` / `PreferenceImport` `.apply(on: defaults, apps:)` | `--relaunch-if-needed` is `Relaunch.whenNeeded` |
 

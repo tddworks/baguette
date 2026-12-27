@@ -83,6 +83,7 @@ struct SimulatorDevice: Device {
         abilities.register(.apps) { sim.apps() }
         abilities.register(.notify) { sim.notify() }
         abilities.register(.defaults) { sim.defaults() }
+        abilities.register(.privacy) { sim.privacy() }
         abilities.register(.photos) { sim.photos() }
         if !tv && !vision {
             abilities.register(.shake) { sim.shake() }

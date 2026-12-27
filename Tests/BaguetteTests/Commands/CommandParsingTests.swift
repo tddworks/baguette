@@ -24,7 +24,7 @@ struct CommandParsingTests {
             "orientation", "hinge", "shake", "viewpoint", "status-bar", "location", "motion", "network",
             "install", "add-media",
             "openurl", "schemes", "notify",
-            "plugin", "bakery", "diag-digitizer-trackpad", "lifetime", "interface",
+            "plugin", "bakery", "diag-digitizer-trackpad", "lifetime", "interface", "privacy",
             "heal", "defaults", "virtual-display", "main-display", "pointer-shapes",
         ])
     }

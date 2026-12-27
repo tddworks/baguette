@@ -75,7 +75,7 @@ struct SimulatorDeviceTests {
         #expect(device.abilities.names == [
             "power", "screen", "touch", "hand", "buttons", "key", "scroll", "type", "displays", "hinge", "carPlay",
             "accessibility", "logs", "orientation", "statusBar", "interface", "location",
-            "motion", "network", "inputSurface", "camera", "pasteboard", "apps", "notify", "defaults", "photos", "shake",
+            "motion", "network", "inputSurface", "camera", "pasteboard", "apps", "notify", "defaults", "privacy", "photos", "shake",
             "watchPairing",
         ])
     }
@@ -103,7 +103,7 @@ struct SimulatorDeviceTests {
 
         #expect(device.abilities.names == [
             "power", "screen", "buttons", "key", "type", "accessibility", "logs", "statusBar", "interface",
-            "location", "motion", "network", "inputSurface", "camera", "pasteboard", "apps", "notify", "defaults",
+            "location", "motion", "network", "inputSurface", "camera", "pasteboard", "apps", "notify", "defaults", "privacy",
             "photos",
         ])
     }
@@ -113,7 +113,7 @@ struct SimulatorDeviceTests {
 
         #expect(device.abilities.names == [
             "power", "screen", "buttons", "viewpoint", "touch", "accessibility", "logs", "statusBar", "interface",
-            "location", "motion", "network", "camera", "pasteboard", "apps", "notify", "defaults",
+            "location", "motion", "network", "camera", "pasteboard", "apps", "notify", "defaults", "privacy",
             "photos",
         ])
     }

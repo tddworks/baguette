@@ -10,6 +10,10 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Added
+
+- **`baguette privacy grant | revoke | reset`** sets what an app on a simulator may reach (photos, camera, microphone, contacts, location and more) without tapping through its prompts; `--service all` covers every one. → [docs](docs/features/privacy/README.md) ([#226](https://github.com/tddworks/baguette/pull/226))
+
 ### Fixed
 
 - **Breaking: `scroll` is refused on an iOS 27 or later simulator** (`can't do scroll`); it used to answer `ok` and crash `backboardd` (27.0) or move nothing (27.2). Swipe instead; the browser page's wheel still scrolls. → [docs](docs/wire.md#scroll) ([#138](https://github.com/tddworks/baguette/issues/138), [#224](https://github.com/tddworks/baguette/pull/224))
