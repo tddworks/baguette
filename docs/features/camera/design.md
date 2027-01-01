@@ -108,6 +108,14 @@ sees a normal camera:
   `+[AVCapturePhotoSettings photoSettings]`, so `AVCapturePhotoOutput`
   init doesn't crash on the fabricated format.
 
+- The fake device keeps **focus, exposure and white balance** state the way
+  a back camera does: every mode of each is supported (except custom
+  exposure), `focusPointOfInterest` / `exposurePointOfInterest` are stored
+  and validated, and a request (a point or mode change, a new exposure bias)
+  makes `isAdjustingFocus` / `isAdjustingExposure` / `isAdjustingWhiteBalance`
+  true for 0.4 s, with KVO, before a one-shot mode falls back to `.locked`.
+  Lens, sensor and scene are not simulated: the frames do not change.
+
 With this, an unmodified app gets a device, `AVCaptureSession` "runs",
 `onCameraReady`-style callbacks fire, and the preview + data-output show
 baguette's image/video — no app edits.
@@ -226,6 +234,10 @@ Three consequences worth knowing:
   future iOS may read a different accessor and crash the target app
   until that one is shimmed too — the trade-off of mocking private
   internals. Verified on iOS 26 with expo-camera 57.
+- **Focus, exposure and white balance are state only.** The picture never
+  goes out of focus or changes brightness, `lensPosition` only changes when
+  an app locks it, and `exposureDuration`, `iso` and the white-balance gains
+  are not provided (custom exposure is reported unsupported).
 - **No metadata/barcode delivery.** Feeding
   `AVCaptureMetadataOutput` (e.g. Vision QR detection over the frames)
   is a follow-up.

@@ -59,11 +59,167 @@ static void fdev_unlock(id s, SEL c) {}
 static CGFloat fdev_zoomOne(id s, SEL c) { return 1.0; }
 static void fdev_setZoom(id s, SEL c, CGFloat z) {}
 
-// Capability / state getters apps probe while configuring a device (NextLevel
-// reads these in `configureDevice` and KVO-observes several). The fake device
-// has no backing Fig source, so answer them deterministically instead of
-// letting the real getters read uninitialised state.
-static BOOL fdev_modeSupported2(id s, SEL c, NSInteger m) { return NO; }
+// MARK: Focus, exposure and white balance
+//
+// Apps probe these while configuring a device (NextLevel reads them in
+// `configureDevice` and KVO-observes several) and drive them on a tap. The fake
+// device has no backing Fig source, so the real getters would read
+// uninitialised state: answer them from a small state machine instead. Lens,
+// sensor and scene are simulated as state only — the frames are whatever the
+// source feeds — but the API behaves like a real back camera: points of
+// interest and modes are kept, a request makes `isAdjusting*` true for a moment
+// (with KVO), and a one-shot mode falls back to locked when it is done.
+
+enum { kAxisFocus, kAxisExposure, kAxisWhiteBalance, kAxisCount };
+
+// AVCaptureFocusMode / ExposureMode / WhiteBalanceMode all number locked 0,
+// one-shot auto 1, continuous auto 2 (exposure also has custom 3, unsupported).
+static NSInteger gMode[kAxisCount] = { 2, 2, 2 };
+static BOOL gAdjusting[kAxisCount];
+static NSUInteger gGeneration[kAxisCount];
+static CGPoint gFocusPoint = { 0.5, 0.5 };
+static CGPoint gExposurePoint = { 0.5, 0.5 };
+static float gLensPosition = 0.5f;
+static float gExposureBias = 0.0f;
+static BOOL gSubjectAreaMonitoring = NO;
+
+static NSString *const kAdjustingKey[kAxisCount] = { @"adjustingFocus", @"adjustingExposure", @"adjustingWhiteBalance" };
+static NSString *const kModeKey[kAxisCount] = { @"focusMode", @"exposureMode", @"whiteBalanceMode" };
+static const NSTimeInterval kAdjustSeconds = 0.4;
+static const float kExposureBiasLimit = 8.0f;
+
+static void SimCamChange(id dev, NSString *key, void (^change)(void)) {
+    [dev willChangeValueForKey:key];
+    @synchronized(dev) { change(); }
+    [dev didChangeValueForKey:key];
+}
+
+static void SimCamCallHandler(id handler) {
+    if (!handler) return;
+    void (^block)(CMTime) = handler;
+    block(CMClockGetTime(CMClockGetHostTimeClock()));
+}
+
+// A request that makes the device refocus / re-meter: adjusting for a moment,
+// then not. The latest request wins, and a one-shot mode locks when it ends.
+static void SimCamAdjust(id dev, int axis) {
+    __block NSUInteger generation = 0;
+    SimCamChange(dev, kAdjustingKey[axis], ^{ gAdjusting[axis] = YES; generation = ++gGeneration[axis]; });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kAdjustSeconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        __block BOOL latest = NO;
+        @synchronized(dev) { latest = gGeneration[axis] == generation; }
+        if (!latest) return;
+        SimCamChange(dev, kAdjustingKey[axis], ^{ gAdjusting[axis] = NO; });
+        BOOL oneShot = NO;
+        @synchronized(dev) { oneShot = gMode[axis] == 1; }
+        if (oneShot) SimCamChange(dev, kModeKey[axis], ^{ gMode[axis] = 0; });
+    });
+}
+
+static void SimCamSetMode(id dev, int axis, NSInteger mode, NSString *what) {
+    if (mode < 0 || mode > 2) {
+        [NSException raise:NSInvalidArgumentException format:@"*** -[AVCaptureDevice set%@Mode:]: unsupported %@ mode %ld", what, what, (long)mode];
+    }
+    SimCamChange(dev, kModeKey[axis], ^{ gMode[axis] = mode; });
+    if (mode != 0) SimCamAdjust(dev, axis);
+}
+
+static void SimCamCheckPoint(CGPoint p, NSString *what) {
+    if (!(p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1)) {
+        [NSException raise:NSInvalidArgumentException format:@"*** -[AVCaptureDevice set%@PointOfInterest:]: point (%g, %g) is outside (0,0)-(1,1)", what, p.x, p.y];
+    }
+}
+
+static BOOL fdev_yes(id s, SEL c) { return YES; }
+static BOOL fdev_autoModeSupported(id s, SEL c, NSInteger m) { return m >= 0 && m <= 2; }
+static BOOL fdev_exposureModeSupported(id s, SEL c, NSInteger m) { return m >= 0 && m <= 2; }
+
+static NSInteger fdev_focusMode(id s, SEL c) { return gMode[kAxisFocus]; }
+static NSInteger fdev_exposureMode(id s, SEL c) { return gMode[kAxisExposure]; }
+static NSInteger fdev_whiteBalanceMode(id s, SEL c) { return gMode[kAxisWhiteBalance]; }
+static void fdev_setFocusMode(id s, SEL c, NSInteger m) { SimCamSetMode(s, kAxisFocus, m, @"Focus"); }
+static void fdev_setExposureMode(id s, SEL c, NSInteger m) { SimCamSetMode(s, kAxisExposure, m, @"Exposure"); }
+static void fdev_setWhiteBalanceMode(id s, SEL c, NSInteger m) { SimCamSetMode(s, kAxisWhiteBalance, m, @"WhiteBalance"); }
+
+static BOOL fdev_adjustingFocus(id s, SEL c) { return gAdjusting[kAxisFocus]; }
+static BOOL fdev_adjustingExposure(id s, SEL c) { return gAdjusting[kAxisExposure]; }
+static BOOL fdev_adjustingWhiteBalance(id s, SEL c) { return gAdjusting[kAxisWhiteBalance]; }
+
+static CGPoint fdev_focusPoint(id s, SEL c) { return gFocusPoint; }
+static CGPoint fdev_exposurePoint(id s, SEL c) { return gExposurePoint; }
+static void fdev_setFocusPoint(id s, SEL c, CGPoint p) {
+    SimCamCheckPoint(p, @"Focus");
+    SimCamChange(s, @"focusPointOfInterest", ^{ gFocusPoint = p; });
+    if (gMode[kAxisFocus] != 0) SimCamAdjust(s, kAxisFocus);
+}
+static void fdev_setExposurePoint(id s, SEL c, CGPoint p) {
+    SimCamCheckPoint(p, @"Exposure");
+    SimCamChange(s, @"exposurePointOfInterest", ^{ gExposurePoint = p; });
+    if (gMode[kAxisExposure] != 0) SimCamAdjust(s, kAxisExposure);
+}
+
+static float fdev_lensPosition(id s, SEL c) { return gLensPosition; }
+static void fdev_setFocusLocked(id s, SEL c, float lens, id handler) {
+    // AVCaptureLensPositionCurrent (-1) keeps the lens where it is
+    if (lens != -1.0f && !(lens >= 0.0f && lens <= 1.0f)) {
+        [NSException raise:NSInvalidArgumentException format:@"*** -[AVCaptureDevice setFocusModeLockedWithLensPosition:completionHandler:]: lens position %g is outside 0...1", lens];
+    }
+    SimCamChange(s, kModeKey[kAxisFocus], ^{ gMode[kAxisFocus] = 0; });
+    if (lens != -1.0f) SimCamChange(s, @"lensPosition", ^{ gLensPosition = lens; });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ SimCamCallHandler(handler); });
+}
+
+static float fdev_exposureBias(id s, SEL c) { return gExposureBias; }
+static float fdev_exposureOffset(id s, SEL c) { return 0.0f; }
+static float fdev_minExposureBias(id s, SEL c) { return -kExposureBiasLimit; }
+static float fdev_maxExposureBias(id s, SEL c) { return kExposureBiasLimit; }
+static void fdev_setExposureBias(id s, SEL c, float bias, id handler) {
+    if (!(bias >= -kExposureBiasLimit && bias <= kExposureBiasLimit)) {
+        [NSException raise:NSInvalidArgumentException format:@"*** -[AVCaptureDevice setExposureTargetBias:completionHandler:]: bias %g is outside %g...%g", bias, -kExposureBiasLimit, kExposureBiasLimit];
+    }
+    SimCamChange(s, @"exposureTargetBias", ^{ gExposureBias = bias; });
+    SimCamAdjust(s, kAxisExposure);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kAdjustSeconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ SimCamCallHandler(handler); });
+}
+
+static BOOL fdev_subjectAreaMonitoring(id s, SEL c) { return gSubjectAreaMonitoring; }
+static void fdev_setSubjectAreaMonitoring(id s, SEL c, BOOL on) { @synchronized(s) { gSubjectAreaMonitoring = on; } }
+
+static void SimCamInstallDeviceControls(Class fDev) {
+    class_addMethod(fDev, @selector(isFocusModeSupported:), (IMP)fdev_autoModeSupported, "B@:q");
+    class_addMethod(fDev, @selector(isExposureModeSupported:), (IMP)fdev_exposureModeSupported, "B@:q");
+    class_addMethod(fDev, @selector(isWhiteBalanceModeSupported:), (IMP)fdev_autoModeSupported, "B@:q");
+    class_addMethod(fDev, @selector(isFocusPointOfInterestSupported), (IMP)fdev_yes, "B@:");
+    class_addMethod(fDev, @selector(isExposurePointOfInterestSupported), (IMP)fdev_yes, "B@:");
+    class_addMethod(fDev, @selector(isLockingFocusWithCustomLensPositionSupported), (IMP)fdev_yes, "B@:");
+
+    class_addMethod(fDev, @selector(focusMode), (IMP)fdev_focusMode, "q@:");
+    class_addMethod(fDev, @selector(setFocusMode:), (IMP)fdev_setFocusMode, "v@:q");
+    class_addMethod(fDev, @selector(exposureMode), (IMP)fdev_exposureMode, "q@:");
+    class_addMethod(fDev, @selector(setExposureMode:), (IMP)fdev_setExposureMode, "v@:q");
+    class_addMethod(fDev, @selector(whiteBalanceMode), (IMP)fdev_whiteBalanceMode, "q@:");
+    class_addMethod(fDev, @selector(setWhiteBalanceMode:), (IMP)fdev_setWhiteBalanceMode, "v@:q");
+
+    class_addMethod(fDev, @selector(isAdjustingFocus), (IMP)fdev_adjustingFocus, "B@:");
+    class_addMethod(fDev, @selector(isAdjustingExposure), (IMP)fdev_adjustingExposure, "B@:");
+    class_addMethod(fDev, @selector(isAdjustingWhiteBalance), (IMP)fdev_adjustingWhiteBalance, "B@:");
+
+    class_addMethod(fDev, @selector(focusPointOfInterest), (IMP)fdev_focusPoint, "{CGPoint=dd}@:");
+    class_addMethod(fDev, @selector(setFocusPointOfInterest:), (IMP)fdev_setFocusPoint, "v@:{CGPoint=dd}");
+    class_addMethod(fDev, @selector(exposurePointOfInterest), (IMP)fdev_exposurePoint, "{CGPoint=dd}@:");
+    class_addMethod(fDev, @selector(setExposurePointOfInterest:), (IMP)fdev_setExposurePoint, "v@:{CGPoint=dd}");
+
+    class_addMethod(fDev, @selector(lensPosition), (IMP)fdev_lensPosition, "f@:");
+    class_addMethod(fDev, @selector(setFocusModeLockedWithLensPosition:completionHandler:), (IMP)fdev_setFocusLocked, "v@:f@?");
+    class_addMethod(fDev, @selector(exposureTargetBias), (IMP)fdev_exposureBias, "f@:");
+    class_addMethod(fDev, @selector(exposureTargetOffset), (IMP)fdev_exposureOffset, "f@:");
+    class_addMethod(fDev, @selector(minExposureTargetBias), (IMP)fdev_minExposureBias, "f@:");
+    class_addMethod(fDev, @selector(maxExposureTargetBias), (IMP)fdev_maxExposureBias, "f@:");
+    class_addMethod(fDev, @selector(setExposureTargetBias:completionHandler:), (IMP)fdev_setExposureBias, "v@:f@?");
+
+    class_addMethod(fDev, @selector(isSubjectAreaChangeMonitoringEnabled), (IMP)fdev_subjectAreaMonitoring, "B@:");
+    class_addMethod(fDev, @selector(setSubjectAreaChangeMonitoringEnabled:), (IMP)fdev_setSubjectAreaMonitoring, "v@:B");
+}
 
 // Fake connection. Real AVCaptureOutputs hand back an AVCaptureConnection once
 // they are wired into a session with a live input. The virtual camera never
@@ -149,21 +305,16 @@ static void SimCamBuildObjectsOnce(void) {
     class_addMethod(fDev, @selector(hasTorch), (IMP)fdev_no, "B@:");
     class_addMethod(fDev, @selector(hasFlash), (IMP)fdev_no, "B@:");
     class_addMethod(fDev, @selector(isTorchModeSupported:), (IMP)fdev_modeSupported, "B@:q");
-    class_addMethod(fDev, @selector(isFocusModeSupported:), (IMP)fdev_modeSupported, "B@:q");
-    class_addMethod(fDev, @selector(isExposureModeSupported:), (IMP)fdev_modeSupported, "B@:q");
     class_addMethod(fDev, @selector(lockForConfiguration:), (IMP)fdev_lockForConfiguration, "B@:^@");
     class_addMethod(fDev, @selector(unlockForConfiguration), (IMP)fdev_unlock, "v@:");
     class_addMethod(fDev, NSSelectorFromString(@"videoZoomFactor"), (IMP)fdev_zoomOne, "d@:");
     class_addMethod(fDev, NSSelectorFromString(@"setVideoZoomFactor:"), (IMP)fdev_setZoom, "v@:d");
     class_addMethod(fDev, NSSelectorFromString(@"minAvailableVideoZoomFactor"), (IMP)fdev_zoomOne, "d@:");
     class_addMethod(fDev, NSSelectorFromString(@"maxAvailableVideoZoomFactor"), (IMP)fdev_zoomOne, "d@:");
-    class_addMethod(fDev, @selector(isWhiteBalanceModeSupported:), (IMP)fdev_modeSupported2, "B@:q");
     class_addMethod(fDev, @selector(isLowLightBoostSupported), (IMP)fdev_no, "B@:");
     class_addMethod(fDev, @selector(isFlashAvailable), (IMP)fdev_no, "B@:");
     class_addMethod(fDev, @selector(isTorchAvailable), (IMP)fdev_no, "B@:");
-    class_addMethod(fDev, @selector(isAdjustingFocus), (IMP)fdev_no, "B@:");
-    class_addMethod(fDev, @selector(isAdjustingExposure), (IMP)fdev_no, "B@:");
-    class_addMethod(fDev, @selector(isAdjustingWhiteBalance), (IMP)fdev_no, "B@:");
+    SimCamInstallDeviceControls(fDev);
     objc_registerClassPair(fDev);
     gFakeDevice = [fDev alloc];
 

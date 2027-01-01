@@ -10,6 +10,9 @@ For releases prior to this changelog, see the
 
 ## [Unreleased]
 
+### Fixed
+- The simulator's virtual camera now supports tap to focus, exposure and white balance: `focusPointOfInterest`, `exposurePointOfInterest`, the focus, exposure and white balance modes and `exposureTargetBias` are kept, and `isAdjustingFocus` (and the exposure and white balance ones) is true for a moment after a request, so apps such as NextLevel no longer see a camera that cannot focus. The picture itself does not change. → [docs](docs/features/camera/design.md)
+
 ---
 
 ## [0.3.0] - 2026-11-19
