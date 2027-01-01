@@ -115,6 +115,11 @@ sees a normal camera:
   makes `isAdjustingFocus` / `isAdjustingExposure` / `isAdjustingWhiteBalance`
   true for 0.4 s, with KVO, before a one-shot mode falls back to `.locked`.
   Lens, sensor and scene are not simulated: the frames do not change.
+  The preview layer converts a tap to that 0...1 point and back
+  (`captureDevicePointOfInterestForPoint:` / `pointForCaptureDevicePointOfInterest:`),
+  turning with the device orientation and taking the frame to fill the layer;
+  an unknown orientation (an app that never started orientation notifications)
+  means no rotation, as for captured photos.
 
 With this, an unmodified app gets a device, `AVCaptureSession` "runs",
 `onCameraReady`-style callbacks fire, and the preview + data-output show

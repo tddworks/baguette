@@ -36,6 +36,8 @@
 @end
 
 static IMP gOriginalSetSession = NULL;
+static IMP gOriginalDevicePointForLayerPoint = NULL;
+static IMP gOriginalLayerPointForDevicePoint = NULL;
 static IMP gOriginalCapturePhoto = NULL;
 static IMP gOriginalStartRunning = NULL;
 static IMP gOriginalStopRunning = NULL;
@@ -268,6 +270,55 @@ static UIImage *SimCamSensorImage(UIImage *upright, int *exifOut) {
     }];
 }
 
+#pragma mark - Layer point <-> device point of interest
+
+/// `captureDevicePointOfInterestForPoint:` and `pointForCaptureDevicePointOfInterest:` turn a tap on the
+/// preview into the 0...1 point of interest an app hands to `focusPointOfInterest` (and back). The real
+/// ones ask the layer's capture connection, which a layer fed by the virtual camera does not have: they
+/// return the point unchanged, and a tap at (266, 233) then trips `setFocusPointOfInterest:`'s range check.
+///
+/// The point of interest is in sensor space, always landscape with (0,0) at the top left of a camera held
+/// home button right; the layer shows the upright picture, so the mapping turns with the device, the same
+/// way `SimCamSensorImage` does. The frame is taken to fill the layer.
+static UIDeviceOrientation SimCamOrientationForPointMapping(void) {
+    if (NSThread.isMainThread) return SimCamResolvedDeviceOrientation();
+    __block UIDeviceOrientation orientation = UIDeviceOrientationPortrait;
+    dispatch_sync(dispatch_get_main_queue(), ^{ orientation = SimCamResolvedDeviceOrientation(); });
+    return orientation;
+}
+
+static CGFloat SimCamUnit(CGFloat v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+static CGPoint simcam_devicePointForLayerPoint(id self, SEL _cmd, CGPoint point) {
+    CALayer *layer = self;
+    if (objc_getAssociatedObject(layer, kSimCamDriverKey) == nil || layer.bounds.size.width <= 0 || layer.bounds.size.height <= 0) {
+        return ((CGPoint (*)(id, SEL, CGPoint))gOriginalDevicePointForLayerPoint)(self, _cmd, point);
+    }
+    CGFloat u = SimCamUnit(point.x / layer.bounds.size.width);
+    CGFloat v = SimCamUnit(point.y / layer.bounds.size.height);
+    switch (SimCamOrientationForPointMapping()) {
+        case UIDeviceOrientationPortrait:           return CGPointMake(v, 1 - u);
+        case UIDeviceOrientationPortraitUpsideDown: return CGPointMake(1 - v, u);
+        case UIDeviceOrientationLandscapeRight:     return CGPointMake(1 - u, 1 - v);
+        default:                                    return CGPointMake(u, v);
+    }
+}
+
+static CGPoint simcam_layerPointForDevicePoint(id self, SEL _cmd, CGPoint point) {
+    CALayer *layer = self;
+    if (objc_getAssociatedObject(layer, kSimCamDriverKey) == nil) {
+        return ((CGPoint (*)(id, SEL, CGPoint))gOriginalLayerPointForDevicePoint)(self, _cmd, point);
+    }
+    CGFloat x = SimCamUnit(point.x), y = SimCamUnit(point.y), u, v;
+    switch (SimCamOrientationForPointMapping()) {
+        case UIDeviceOrientationPortrait:           u = 1 - y; v = x; break;
+        case UIDeviceOrientationPortraitUpsideDown: u = y;     v = 1 - x; break;
+        case UIDeviceOrientationLandscapeRight:     u = 1 - x; v = 1 - y; break;
+        default:                                    u = x;     v = y; break;
+    }
+    return CGPointMake(u * layer.bounds.size.width, v * layer.bounds.size.height);
+}
+
 static void simcam_capturePhoto(id self,
         SEL _cmd,
         AVCapturePhotoSettings *settings,
@@ -498,6 +549,19 @@ static void simcam_install(void) {
             gOriginalSetSession = method_setImplementation(setSession, (IMP)simcam_setSession);
         } else {
             NSLog(@"[SimCamInject] -[AVCaptureVideoPreviewLayer setSession:] not found");
+        }
+
+        Method devicePointForLayerPoint = class_getInstanceMethod(
+                previewLayerClass, NSSelectorFromString(@"captureDevicePointOfInterestForPoint:"));
+        if (devicePointForLayerPoint) {
+            gOriginalDevicePointForLayerPoint =
+                    method_setImplementation(devicePointForLayerPoint, (IMP)simcam_devicePointForLayerPoint);
+        }
+        Method layerPointForDevicePoint = class_getInstanceMethod(
+                previewLayerClass, NSSelectorFromString(@"pointForCaptureDevicePointOfInterest:"));
+        if (layerPointForDevicePoint) {
+            gOriginalLayerPointForDevicePoint =
+                    method_setImplementation(layerPointForDevicePoint, (IMP)simcam_layerPointForDevicePoint);
         }
 
         Class photoOutputClass = NSClassFromString(@"AVCapturePhotoOutput");
